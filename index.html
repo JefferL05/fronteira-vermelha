@@ -745,51 +745,89 @@
   #bossName, #defenseName { width:fit-content; max-width:94vw; margin-left:auto; margin-right:auto;
     background:rgba(24,13,7,.82); padding:3px 10px; border-radius:999px; }
 
-  /* ---------- Expansão Fase 1: alerta de evento dinâmico ----------
-     Cartão compacto sob a HUD principal; não recebe toque e não desloca
-     vida, objetivo, joystick nem botões. A barra de defesa desce enquanto
-     o alerta está visível para os dois nunca se sobreporem. */
-  #eventAlert { position:absolute; z-index:24; left:50%; transform:translateX(-50%);
-    top:calc(112px + env(safe-area-inset-top, 0px)); width:min(560px, calc(100vw - 24px));
-    pointer-events:none; color:#fff3dd; background:rgba(24,13,7,.92);
-    border:3px solid var(--event-color, #ffd166); box-shadow:5px 5px 0 rgba(0,0,0,.45);
-    padding:8px 12px 9px; }
-  #eventAlert .event-top { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
-  #eventName { font-family:"Press Start 2P", monospace; font-size:11px; line-height:1.45;
-    color:var(--event-color, #ffd166); text-shadow:2px 2px 0 #000; }
-  #eventMeta { flex:0 0 auto; font-size:11px; font-weight:800; letter-spacing:.4px;
+  /* ---------- Alerta de evento: notificação no canto ----------
+     Pedido do aparelho real: o cartão grande parado no meio da tela
+     atrapalhava a gameplay. Agora é notificação no canto direito:
+     aparece expandida por poucos segundos (nome, raridade/ameaça,
+     objetivo, recompensa, progresso) e encolhe sozinha para uma
+     pílula mínima (ícone + nome curto + tempo + progresso). Tocar na
+     pílula reexpande; tocar expandida encolhe na hora. Ao encerrar o
+     evento, some. Nunca cobre o centro nem joystick/botões. */
+  #eventAlert { position:absolute; z-index:24;
+    right:calc(10px + env(safe-area-inset-right, 0px)); left:auto;
+    top:calc(66px + env(safe-area-inset-top, 0px));
+    width:min(320px, 62vw); pointer-events:auto; cursor:pointer;
+    color:#fff3dd; background:rgba(24,13,7,.92);
+    border:2px solid var(--event-color, #ffd166); border-radius:12px;
+    box-shadow:4px 4px 0 rgba(0,0,0,.45); padding:8px 11px 9px;
+    transition:width .25s ease, border-radius .25s ease, padding .25s ease,
+      background .25s ease; }
+  #eventAlert:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+  #eventAlert .event-top { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+  #eventName { font-family:"Press Start 2P", monospace; font-size:10.5px; line-height:1.5;
+    color:var(--event-color, #ffd166); text-shadow:2px 2px 0 #000; min-width:0; }
+  #eventMeta { font-size:11px; font-weight:800; letter-spacing:.4px;
     text-transform:uppercase; color:#ffe9c4; text-shadow:1px 1px 0 #000; }
-  #eventObjective { margin-top:3px; font-size:13px; font-weight:700; line-height:1.35;
-    text-shadow:1px 1px 0 #000; }
-  #eventReward { margin-top:2px; font-size:11.5px; line-height:1.35; color:#e8d3ae; }
-  #eventProgressWrap { height:7px; margin-top:7px; background:rgba(0,0,0,.62);
-    border:1px solid rgba(255,233,196,.55); overflow:hidden; }
+  #eventObjective { margin-top:4px; font-size:12.5px; font-weight:700; line-height:1.35;
+    text-shadow:1px 1px 0 #000; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; overflow:hidden; }
+  #eventReward { margin-top:2px; font-size:11px; line-height:1.35; color:#e8d3ae;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #eventHint { margin-top:5px; font-size:10px; font-weight:800; letter-spacing:.6px;
+    text-transform:uppercase; color:#bfe8e0; }
+  #eventProgressWrap { height:6px; margin-top:6px; background:rgba(0,0,0,.62);
+    border:1px solid rgba(255,233,196,.55); border-radius:999px; overflow:hidden; }
   #eventProgressFill { height:100%; width:0%; background:var(--event-color, #ffd166);
     transition:width .18s linear; }
-  body.event-active #defenseWrap { top:calc(222px + env(safe-area-inset-top, 0px)); }
-  /* barra do comandante (miniboss do evento) desce p/ não ficar atrás do alerta */
-  body.event-active #bossWrap { top:calc(214px + env(safe-area-inset-top, 0px)); z-index:23; }
+  /* forma mínima: pílula no canto, só o essencial */
+  #eventAlert.mini { width:min(238px, 60vw); border-radius:999px;
+    padding:6px 12px 7px; background:rgba(24,13,7,.85); }
+  #eventAlert.mini .event-top { flex-direction:row; align-items:center;
+    justify-content:space-between; gap:8px; }
+  #eventAlert.mini #eventName { font-size:9px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis; }
+  #eventAlert.mini #eventMeta { flex:0 0 auto; font-size:10.5px; }
+  #eventAlert.mini #eventObjective, #eventAlert.mini #eventReward,
+  #eventAlert.mini #eventHint { display:none; }
+  #eventAlert.mini #eventProgressWrap { height:4px; margin-top:5px; }
+  /* barras de chefe/defesa descem só o necessário p/ nunca ficar atrás
+     da notificação (expandida empurra mais; pílula, quase nada) */
+  body.event-active #bossWrap { top:calc(118px + env(safe-area-inset-top, 0px)); z-index:23; }
+  body.event-expanded #bossWrap { top:calc(214px + env(safe-area-inset-top, 0px)); }
+  body.event-expanded #defenseWrap { top:calc(222px + env(safe-area-inset-top, 0px)); }
+  #bossWrap, #defenseWrap { transition:top .25s ease; }
   @media (max-width:640px) {
-    #eventAlert { top:calc(198px + env(safe-area-inset-top, 0px)); padding:7px 10px 8px; }
+    /* retrato: abaixo do objetivo, encostada na direita (lateral) */
+    #eventAlert { top:calc(196px + env(safe-area-inset-top, 0px));
+      width:min(252px, 65vw); padding:7px 10px 8px; }
+    #eventAlert.mini { width:min(224px, 58vw); padding:6px 11px 7px; }
     #eventName { font-size:9.5px; }
     #eventMeta { font-size:10px; }
-    #eventObjective { font-size:12.5px; }
-    #eventReward { font-size:11px; }
-    body.event-active #defenseWrap { top:calc(304px + env(safe-area-inset-top, 0px)); }
-    body.event-active #bossWrap { top:calc(312px + env(safe-area-inset-top, 0px)); }
+    #eventObjective { font-size:12px; }
+    #eventReward { font-size:10.5px; }
+    /* chefe fica acima da notificação; defesa desce p/ baixo dela */
+    body.event-active #bossWrap { top:calc(150px + env(safe-area-inset-top, 0px)); }
+    body.event-expanded #bossWrap { top:calc(150px + env(safe-area-inset-top, 0px)); }
+    body.event-active #defenseWrap { top:calc(248px + env(safe-area-inset-top, 0px)); }
+    body.event-expanded #defenseWrap { top:calc(344px + env(safe-area-inset-top, 0px)); }
   }
   @media (max-height:480px) and (orientation:landscape) {
-    #eventAlert { top:calc(106px + env(safe-area-inset-top, 0px)); width:min(520px, 72vw);
-      padding:6px 10px 7px; }
+    #eventAlert { top:calc(58px + env(safe-area-inset-top, 0px));
+      width:min(300px, 40vw); padding:6px 10px 7px; }
+    #eventAlert.mini { width:min(230px, 34vw); padding:5px 11px 6px; }
     #eventName { font-size:9.5px; }
-    #eventObjective { font-size:12px; margin-top:2px; }
-    #eventReward { display:none; }
+    #eventObjective { font-size:11.5px; margin-top:2px; }
+    #eventReward, #eventHint { display:none; }
     #eventProgressWrap { margin-top:5px; }
-    body.event-active #defenseWrap { top:calc(178px + env(safe-area-inset-top, 0px)); }
-    body.event-active #bossWrap { top:calc(186px + env(safe-area-inset-top, 0px)); }
+    body.event-active #bossWrap { top:calc(108px + env(safe-area-inset-top, 0px)); }
+    body.event-expanded #bossWrap { top:calc(172px + env(safe-area-inset-top, 0px)); }
+    body.event-expanded #defenseWrap { top:calc(180px + env(safe-area-inset-top, 0px)); }
   }
-  @media (prefers-reduced-motion:reduce) { #eventProgressFill { transition:none; } }
-  body.reduced-fx #eventProgressFill { transition:none; }
+  @media (prefers-reduced-motion:reduce) {
+    #eventProgressFill, #eventAlert, #bossWrap, #defenseWrap { transition:none; }
+  }
+  body.reduced-fx #eventProgressFill, body.reduced-fx #eventAlert,
+  body.reduced-fx #bossWrap, body.reduced-fx #defenseWrap { transition:none; }
 </style>
 </head>
 <body>
@@ -826,10 +864,12 @@
     <div id="defenseName">DEFESA</div>
     <div class="bar"><div id="defenseFill"></div></div>
   </div>
-  <div id="eventAlert" class="hidden" role="status" aria-live="polite" aria-label="Evento dinâmico">
+  <div id="eventAlert" class="hidden" role="button" tabindex="0" aria-expanded="true"
+       aria-label="Evento dinâmico — toque para encolher ou ver detalhes">
     <div class="event-top"><span id="eventName">EVENTO</span><span id="eventMeta"></span></div>
     <div id="eventObjective"></div>
     <div id="eventReward"></div>
+    <div id="eventHint">toque para encolher ▴</div>
     <div id="eventProgressWrap" aria-hidden="true"><div id="eventProgressFill"></div></div>
   </div>
   <div id="banner" aria-live="polite"></div>
@@ -3982,7 +4022,8 @@ function startDynamicEvent(id, opts) {
   dir.active = ev;
   dir.plan = null;
   dir.lastDecision = "ativo: " + def.id + " (preparação)";
-  showBanner(ev.alertText, ev.objectiveText);
+  /* sem banner central: a notificação de canto expandida já anuncia
+     nome + objetivo sem tampar o meio da tela */
   AudioSys.eventAlert();
   burst(ev.x, ev.y, SETTINGS.reducedFx ? 8 : 18,
     [def.color, "#ffe9c4", "#57c7b8"], 105, 0.65, 4);
@@ -4910,6 +4951,37 @@ function eventObjectiveText(ev) {
       (eventEnemyCount(ev.instanceId) + ev.pendingSpawns);
   return ev.def.objective + " · impactos " + ev.impactsResolved;
 }
+/* Notificação de evento no canto: expandida por poucos segundos ao
+   surgir, depois encolhe sozinha para a pílula
+   mínima; toque reexpande/encolhe. Só apresentação — nenhuma
+   mecânica, valor ou save muda. */
+var EVENT_SHORT_NAMES = {
+  chuva_meteoros: "Meteoros", tempestade_eletrica: "Tempestade",
+  area_contaminada: "Contaminação", tesouro_guardado: "Tesouro guardado",
+  portal_dimensional: "Portal", invasao_alienigena: "Invasão",
+  zumbis_roboticos: "Zumbis robóticos", touro_multiplicador: "Touro mutante"
+};
+var eventAlertState = { instanceId: null, phase: null, expandedUntil: 0 };
+function expandEventAlert(ms) {
+  eventAlertState.expandedUntil = performance.now() + (ms || 3800);
+}
+function toggleEventAlert() {
+  if (!ui.eventAlert || ui.eventAlert.classList.contains("hidden")) return;
+  if (performance.now() < eventAlertState.expandedUntil)
+    eventAlertState.expandedUntil = 0;
+  else expandEventAlert(4200);
+  updateEventAlert();
+}
+if (ui.eventAlert) {
+  ui.eventAlert.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault(); ev.stopPropagation(); toggleEventAlert();
+  });
+  ui.eventAlert.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault(); toggleEventAlert();
+    }
+  });
+}
 function updateEventAlert() {
   if (!ui.eventAlert) return;
   var ev = G && G.eventDirector ? G.eventDirector.active : null;
@@ -4932,16 +5004,35 @@ function updateEventAlert() {
   if (!ev || G.state === "menu") {
     ui.eventAlert.classList.add("hidden");
     document.body.classList.remove("event-active");
+    document.body.classList.remove("event-expanded");
+    eventAlertState.instanceId = null;
+    eventAlertState.phase = null;
+    eventAlertState.expandedUntil = 0;
     return;
   }
   var rarity = EVENT_RARITIES[ev.def.rarity];
   ui.eventAlert.classList.remove("hidden");
   document.body.classList.add("event-active");
   ui.eventAlert.style.setProperty("--event-color", ev.def.color || rarity.color);
+  if (eventAlertState.instanceId !== ev.instanceId) {
+    eventAlertState.instanceId = ev.instanceId;
+    expandEventAlert(3800);
+  }
+  var expanded = performance.now() < eventAlertState.expandedUntil;
+  if (hudCache.eventExpanded !== expanded) {
+    hudCache.eventExpanded = expanded;
+    ui.eventAlert.classList.toggle("mini", !expanded);
+    document.body.classList.toggle("event-expanded", expanded);
+    ui.eventAlert.setAttribute("aria-expanded", expanded ? "true" : "false");
+  }
   var secs = Math.max(0, Math.ceil(ev.t));
-  var name = ev.def.icon + " " + (ev.alertText || ev.def.alert);
-  var meta = rarity.name + " · ameaça " + rarity.threat + "/5 · " +
-    (ev.phase === "prep" ? "começa em " + secs + "s" : secs + "s");
+  var name = expanded
+    ? ev.def.icon + " " + (ev.alertText || ev.def.alert)
+    : ev.def.icon + " " + (EVENT_SHORT_NAMES[ev.id] || ev.def.name);
+  var meta = expanded
+    ? rarity.name + " · ameaça " + rarity.threat + "/5 · " +
+      (ev.phase === "prep" ? "começa em " + secs + "s" : secs + "s")
+    : (ev.phase === "prep" ? "em " + secs + "s" : secs + "s") + " ▾";
   var objective = eventObjectiveText(ev);
   var reward = "Recompensa: " + eventRewardText(ev.def) +
     (ev.id === "portal_dimensional" && ev.def.coreReward
