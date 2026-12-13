@@ -570,19 +570,186 @@
   .vol-row output { min-width:48px; text-align:right; font-weight:800; color:var(--ouro);
     font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
   .audio-note { margin-top:10px; font-size:12.5px; line-height:1.55; color:#bfe8e0; text-align:left; }
+
+  /* ---------- Evolução Visual Fase 2: HUD mobile ----------
+     Topo legível (vida/escudo/moedas/capítulo/onda/objetivo), centro livre,
+     joystick à esquerda, ações à direita com anel de cooldown + segundos,
+     combo junto aos botões, feedback de dano nas bordas. IDs e resposta dos
+     controles intactos; desktop (>860px) só ganha escudo/feedback, sem
+     redesenho (isso é a Fase 3). */
+  #hud { padding-left: calc(12px + env(safe-area-inset-left, 0px));
+    padding-right: calc(12px + env(safe-area-inset-right, 0px)); }
+  #hud::before { content:""; position:absolute; left:0; right:0; top:0;
+    height: calc(100% + 30px); z-index:-1; pointer-events:none;
+    background: linear-gradient(180deg, rgba(20,10,5,.58), rgba(20,10,5,.28) 62%, rgba(20,10,5,0)); }
+  /* escudo: barra própria sob a vida, sempre visível (sem pulo de layout) */
+  #shieldRow { display:flex; align-items:center; gap:6px; margin-top:5px; }
+  #shieldRow .shield-ico { font-size:12px; line-height:1; color:#bfe8e0;
+    text-shadow:1px 1px 0 rgba(0,0,0,.85); }
+  #shieldBar { flex:1; height:9px; margin-top:0; }
+  #shieldFill { background: repeating-linear-gradient(90deg, #57c7b8 0 8px, #2e9a8c 8px 16px); width:0%; }
+  #shieldNum { font-family:"Press Start 2P", monospace; font-size:9px; color:#bfe8e0;
+    text-shadow:2px 2px 0 rgba(0,0,0,.85); min-width:44px; }
+  #shieldRow.empty { opacity:.55; }
+  #hpFill.low { animation: hpLow .8s ease-in-out infinite alternate; }
+  @keyframes hpLow { from { filter:brightness(.82); } to { filter:brightness(1.35); } }
+  .bar.hurt-shake { animation: hpShake .28s ease-in-out; }
+  @keyframes hpShake { 25% { transform:translateX(-3px); } 55% { transform:translateX(3px); }
+    80% { transform:translateX(-2px); } }
+  /* feedback de dano: vinheta vermelha nas bordas (teal quando o escudo segura) */
+  #hurtVignette { position:absolute; inset:0; z-index:19; pointer-events:none; opacity:0;
+    transition: opacity .5s ease-out;
+    background: radial-gradient(ellipse at center, rgba(160,20,10,0) 52%, rgba(190,30,18,.62) 100%); }
+  #hurtVignette.shield-hit {
+    background: radial-gradient(ellipse at center, rgba(31,111,102,0) 55%, rgba(87,199,184,.5) 100%); }
+  /* botões de ação: anel de cooldown (preenche) + véu que recua + segundos */
+  .tbtn { position:relative; }
+  .tbtn .tbtn-label { position:relative; z-index:2; display:block; line-height:1.25;
+    text-shadow:2px 2px 0 rgba(0,0,0,.55); pointer-events:none; }
+  .tbtn .cd-num { position:absolute; left:0; right:0; bottom:7px; z-index:2;
+    font-family:"Sora", sans-serif; font-size:13px; font-weight:800; color:#fff3dd;
+    text-shadow:1px 1px 0 rgba(0,0,0,.9); pointer-events:none; }
+  #btnAttack { --ring:#ffd166; overflow:hidden; }
+  #btnDodge { --ring:#57c7b8; }
+  #btnAbility { --ring:#e3a8d8; }
+  #btnAttack::before, #btnDodge::before, #btnAbility::before { content:"";
+    position:absolute; inset:3px; border-radius:50%; z-index:1; pointer-events:none;
+    background: conic-gradient(var(--ring) calc((100 - var(--cd, 0)) * 1%), rgba(255,243,221,.16) 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); }
+  #btnAttack::after { content:""; position:absolute; inset:0; border-radius:50%; z-index:1;
+    background: conic-gradient(rgba(0,0,0,.42) calc(var(--cd, 0) * 1%), transparent 0);
+    pointer-events:none; }
+  #btnDodge::after, #btnAbility::after { background: conic-gradient(rgba(0,0,0,.42) calc(var(--cd, 0) * 1%), transparent 0); }
+  /* joystick: base com cruz-guia, zona morta tracejada, knob de terra */
+  #joyBase { left: calc(20px + env(safe-area-inset-left, 0px));
+    border-color: rgba(255,233,196,.65);
+    background:
+      linear-gradient(rgba(255,233,196,.20), rgba(255,233,196,.20)) center / 2px 62% no-repeat,
+      linear-gradient(rgba(255,233,196,.20), rgba(255,233,196,.20)) center / 62% 2px no-repeat,
+      radial-gradient(circle, rgba(24,13,7,.30) 0 58%, rgba(24,13,7,.55) 100%);
+    box-shadow: inset 0 0 0 3px rgba(13,7,4,.35), 4px 4px 0 rgba(0,0,0,.35); }
+  #joyBase::before { content:""; position:absolute; left:50%; top:50%; width:22px; height:22px;
+    margin:-12px 0 0 -12px; border-radius:50%; border:2px dashed rgba(255,209,102,.75);
+    pointer-events:none; }
+  #joyBase.active { border-color:#ffd166; background-color: rgba(122,29,20,.30); }
+  #joyKnob { background: radial-gradient(circle at 38% 32%, #fff3dd, #e8c87a 62%, #c9a86a);
+    border-color: rgba(122,29,20,.9); }
+  #joyKnob::after { content:""; position:absolute; left:50%; top:50%; width:12px; height:12px;
+    margin:-6px 0 0 -6px; border-radius:50%; background:#b93a2b;
+    box-shadow: inset 0 0 0 2px rgba(13,7,4,.55); }
+  .touch-btns { right: calc(14px + env(safe-area-inset-right, 0px)); }
+  #btnTalk { right: calc(24px + env(safe-area-inset-right, 0px)); }
+  /* painel de teste nunca rouba toque de tela do jogador (achado da Fase 1) */
+  body:has(.overlay:not(.hidden)) #debugPanel { pointer-events:none; opacity:.35; }
+
+  /* combo junto aos botões quando a HUD de toque está em cena */
+  @media (max-width: 860px) {
+    #comboRow { position:fixed; z-index:31; pointer-events:none;
+      right: calc(12px + env(safe-area-inset-right, 0px));
+      bottom: calc(122px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      margin-top:0; padding:7px 10px; border-radius:999px; gap:4px;
+      background:rgba(24,13,7,.85); border:2px solid rgba(255,209,102,.6);
+      box-shadow:3px 3px 0 rgba(0,0,0,.45); }
+    #comboRow .combo-txt { font-size:9px; }
+    #comboRow .pip { width:15px; height:15px; }
+    #comboBarWrap { flex:none; width:38px; height:6px; }
+    #btnTalk { bottom: calc(172px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  }
+
+  /* retrato: topo em duas linhas — vida/escudo + pausa/mudo, depois
+     capítulo/onda + objetivo em largura cheia; centro livre abaixo */
+  @media (max-width: 640px) {
+    #hud { display:grid; grid-template-columns: minmax(0,1fr) auto; column-gap:10px;
+      padding-top: calc(8px + env(safe-area-inset-top, 0px)); }
+    .hud-left { min-width:0; max-width:216px; flex:none; width:min(54vw, 216px);
+      grid-column:1; grid-row:1; }
+    .hp-label { font-size:10px; margin-bottom:4px; }
+    .bar { height:18px; }
+    #shieldBar { height:10px; }
+    .bar.small { height:8px; margin-top:5px; }
+    .dodge-label { display:none; }
+    #coinRow, #abilityRow { display:inline-block; margin-top:5px; margin-right:6px;
+      background:rgba(24,13,7,.78); border-radius:999px; padding:4px 10px; }
+    #coinRow { border:1.5px solid rgba(255,209,102,.55); font-size:10px; }
+    #abilityRow { border:1.5px solid rgba(227,168,216,.55); font-size:10px; }
+    .hud-right { gap:8px; grid-column:2; grid-row:1; }
+    .icon-btn { width:52px; height:52px; min-height:52px; border-radius:12px; font-size:15px; }
+    #muteBtn { min-width:58px; font-size:10px; padding:0 8px; }
+    .hud-center { grid-column:1 / -1; grid-row:2; flex-direction:row; flex-wrap:wrap;
+      justify-content:center; align-items:center; gap:6px; margin-top:7px; }
+    #wavePill { font-size:9px; padding:7px 10px; }
+    #objective { font-size:12.5px; padding:5px 12px; max-width:100%; }
+    #bossWrap { top: calc(150px + env(safe-area-inset-top, 0px)); width:min(520px, 94vw); }
+    #defenseWrap { top: calc(198px + env(safe-area-inset-top, 0px)); }
+    #banner { top:32%; }
+    #joyZone { width:52vw; max-width:260px; height:260px; }
+    #joyBase { width:128px; height:128px;
+      bottom: calc(26px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .touch-btns { gap:10px;
+      bottom: calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #btnAttack { width:88px; height:88px; font-size:11px; }
+    #btnDodge, #btnAbility { width:68px; height:68px; font-size:9px; }
+    #dialogue { bottom: calc(196px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  }
+
+  /* paisagem baixa: uma linha compacta no topo, controles menores,
+     objetivo ao lado do selo sem invadir vida/botões */
+  @media (max-height: 480px) and (orientation: landscape) {
+    #hud { padding-top: calc(6px + env(safe-area-inset-top, 0px)); gap:10px; }
+    .hud-left { min-width:0; flex:0 1 196px; }
+    .hp-label { margin-bottom:3px; }
+    .bar { height:14px; }
+    #shieldRow { margin-top:4px; }
+    #shieldBar { height:8px; }
+    .bar.small { margin-top:4px; }
+    .dodge-label { display:none; }
+    #coinRow, #abilityRow { display:inline-block; margin-top:4px; margin-right:5px;
+      background:rgba(24,13,7,.78); border-radius:999px; padding:3px 9px; }
+    #coinRow { border:1.5px solid rgba(255,209,102,.55); font-size:9.5px; }
+    #abilityRow { border:1.5px solid rgba(227,168,216,.55); font-size:9.5px; }
+    .hud-center { flex-direction:row; flex-wrap:wrap; justify-content:center;
+      align-items:center; gap:6px; }
+    #wavePill { font-size:9.5px; padding:7px 10px; }
+    #objective { font-size:11.5px; max-width:40vw; padding:4px 10px; }
+    .icon-btn { width:46px; height:46px; min-height:46px; border-radius:11px; }
+    #muteBtn { min-width:52px; font-size:10px; }
+    #bossWrap { top: calc(96px + env(safe-area-inset-top, 0px)); width:min(460px, 72vw); }
+    #defenseWrap { top: calc(140px + env(safe-area-inset-top, 0px)); }
+    #banner { top:30%; }
+    #comboRow { bottom: calc(108px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #joyZone { height:200px; }
+    #joyBase { width:112px; height:112px;
+      bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    .touch-btns { gap:9px;
+      bottom: calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #btnAttack { width:80px; height:80px; }
+    #btnDodge, #btnAbility { width:64px; height:64px; }
+    #btnTalk { width:66px; height:66px;
+      bottom: calc(156px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #hpFill.low, .bar.hurt-shake { animation:none; }
+    #hurtVignette { transition:none; }
+  }
+  body.reduced-fx #hpFill.low, body.reduced-fx .bar.hurt-shake { animation:none !important; }
+  #bossName, #defenseName { width:fit-content; max-width:94vw; margin-left:auto; margin-right:auto;
+    background:rgba(24,13,7,.82); padding:3px 10px; border-radius:999px; }
 </style>
 </head>
 <body>
 <div id="game">
   <canvas id="cv" aria-label="Área do jogo Fronteira Vermelha"></canvas>
 
+  <div id="hurtVignette" aria-hidden="true"></div>
   <div id="hud" class="hidden">
     <div class="hud-left">
       <div class="hp-label"><span>VIDA</span><span id="hpNum">120/120</span></div>
-      <div class="bar"><div id="hpFill"></div></div>
+      <div class="bar" id="hpBar"><div id="hpFill"></div></div>
+      <div id="shieldRow" class="empty"><span class="shield-ico" aria-hidden="true">🛡</span><div class="bar" id="shieldBar"><div id="shieldFill"></div></div><span id="shieldNum">ESCUDO 0</span></div>
       <div class="bar small"><div id="dodgeFill"></div></div>
       <div class="dodge-label" id="dodgeLabel">Esquiva pronta</div>
-      <div id="comboRow" class="off" aria-hidden="true"><span class="combo-txt">COMBO</span><span class="pip"></span><span class="pip"></span><span class="pip"></span><div id="comboBarWrap"><div id="comboBarFill"></div></div></div>
+      <div id="comboRow" class="off" aria-hidden="true"><span class="combo-txt" id="comboTxt">COMBO</span><span class="pip"></span><span class="pip"></span><span class="pip"></span><div id="comboBarWrap"><div id="comboBarFill"></div></div></div>
       <div id="coinRow"><span class="coin-dot"></span><span id="coinNum">0</span> moedas</div>
       <div id="abilityRow">Habilidade pronta</div>
     </div>
@@ -608,11 +775,11 @@
 
   <div id="touchControls">
     <div id="joyZone" aria-label="Joystick de movimento"><div id="joyBase"><div id="joyKnob"></div></div></div>
-    <button class="tbtn hidden" id="btnTalk" type="button">FALAR</button>
+    <button class="tbtn hidden" id="btnTalk" type="button" aria-label="Falar"><span class="tbtn-label">FALAR</span></button>
     <div class="touch-btns">
-      <button class="tbtn" id="btnAbility" type="button">HABIL.</button>
-      <button class="tbtn" id="btnDodge" type="button">ESQUIVA</button>
-      <button class="tbtn" id="btnAttack" type="button">ATAQUE</button>
+      <button class="tbtn" id="btnAbility" type="button" aria-label="Usar habilidade"><span class="tbtn-label">HABIL.</span><span class="cd-num" id="cdAbility"></span></button>
+      <button class="tbtn" id="btnDodge" type="button" aria-label="Esquivar"><span class="tbtn-label">ESQUIVA</span><span class="cd-num" id="cdDodge"></span></button>
+      <button class="tbtn" id="btnAttack" type="button" aria-label="Atacar"><span class="tbtn-label">ATAQUE</span></button>
     </div>
   </div>
 
@@ -970,6 +1137,9 @@ var ui = {
   wavePill: $("wavePill"), objective: $("objective"), bossWrap: $("bossWrap"), bossFill: $("bossFill"),
   banner: $("banner"), controls: $("touchControls"), joyZone: $("joyZone"), joyBase: $("joyBase"), joyKnob: $("joyKnob"),
   comboRow: $("comboRow"), comboBar: $("comboBarFill"), comboPips: document.querySelectorAll("#comboRow .pip"),
+  comboTxt: $("comboTxt"), hpBar: $("hpBar"), shieldRow: $("shieldRow"),
+  shieldFill: $("shieldFill"), shieldNum: $("shieldNum"), hurtVignette: $("hurtVignette"),
+  cdDodge: $("cdDodge"), cdAbility: $("cdAbility"),
   coinNum: $("coinNum"), abilityRow: $("abilityRow"), btnAbility: $("btnAbility"),
   btnAttack: $("btnAttack"), btnDodge: $("btnDodge"), btnTalk: $("btnTalk"),
   dialogue: $("dialogue"), dlgText: $("dlgText"),
@@ -1987,6 +2157,7 @@ function joyCenter() {
 ui.joyZone.addEventListener("pointerdown", function (ev) {
   ev.preventDefault(); AudioSys.init();
   joy.active = true; joy.id = ev.pointerId;
+  ui.joyBase.classList.add("active");
   try { ui.joyZone.setPointerCapture(ev.pointerId); } catch (e) {}
   joyMove(ev);
 });
@@ -1994,6 +2165,7 @@ ui.joyZone.addEventListener("pointermove", function (ev) { if (joy.active && ev.
 function joyEnd(ev) {
   if (ev.pointerId !== joy.id) return;
   joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+  ui.joyBase.classList.remove("active");
   ui.joyKnob.style.transform = "translate(0px,0px)";
 }
 ui.joyZone.addEventListener("pointerup", joyEnd);
@@ -3007,6 +3179,7 @@ function damagePlayer(amount, fromAngle, source) {
       p.flash = 0.1; p.iframes = BALANCE.player.hurtIframes;
       p.shieldRegenT = 5;
       AudioSys.tone(740, 0.12, "triangle", 0.05, 520);
+      if (typeof hudHurtFx === "function") hudHurtFx("shield", absorbed);
       updateHUD();
       return;
     }
@@ -3032,6 +3205,7 @@ function damagePlayer(amount, fromAngle, source) {
   burst(p.x, p.y, 10, ["#c93a2b", "#8e1f1f"], 120, 0.45, 4);
   AudioSys.hurt();
   fxHurt(amount, fromAngle);
+  if (typeof hudHurtFx === "function") hudHurtFx("hurt", dmg);
   updateHUD();
   if (p.hp <= 0 && p.flags.revive && !p.reviveUsed) {
     p.reviveUsed = true;
@@ -4099,6 +4273,25 @@ function updateBoss(e, dt, dist, ang) {
    updateHUD roda todo quadro; só escreve no DOM quando o valor muda
    (auditoria Fase 0: textContent/width repetidos custavam layout à toa). */
 var hudCache = {};
+/* Fase 2 HUD mobile: feedback de dano nas bordas + tremida da barra de vida.
+   Só apresentação — nenhum valor de dano muda. reducedFx = véu fraco, sem tremida. */
+var hurtFxT = 0;
+function hudHurtFx(kind, amt) {
+  var v = ui.hurtVignette;
+  if (!v) return;
+  v.classList.toggle("shield-hit", kind === "shield");
+  v.style.transition = "none";
+  v.style.opacity = String(SETTINGS.reducedFx ? 0.35
+    : Math.min(1, 0.45 + (amt || 0) / 40));
+  void v.offsetWidth;
+  v.style.transition = "";
+  clearTimeout(hurtFxT);
+  hurtFxT = setTimeout(function () { v.style.opacity = "0"; }, SETTINGS.reducedFx ? 60 : 110);
+  if (kind === "hurt" && !SETTINGS.reducedFx && ui.hpBar) {
+    ui.hpBar.classList.remove("hurt-shake"); void ui.hpBar.offsetWidth;
+    ui.hpBar.classList.add("hurt-shake");
+  }
+}
 function hudText(el, key, val) { if (hudCache[key] !== val) { hudCache[key] = val; el.textContent = val; } }
 function hudWidth(el, key, pct) {
   var v = Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10;
@@ -4109,20 +4302,41 @@ function updateHUD() {
   var p = G.player;
   hudWidth(ui.hpFill, "hp", p.hp / p.maxHp * 100);
   hudText(ui.hpNum, "hpNum", Math.ceil(p.hp) + "/" + p.maxHp);
+  var hpLow = !p.dead && p.hp <= p.maxHp * 0.28;
+  if (hudCache.hpLow !== hpLow) { hudCache.hpLow = hpLow; ui.hpFill.classList.toggle("low", hpLow); }
+  /* escudo em barra própria (escala 0–60, número exato ao lado) */
+  hudWidth(ui.shieldFill, "shield", Math.min(100, p.shield / 60 * 100));
+  hudText(ui.shieldNum, "shieldNum", "ESCUDO " + Math.max(0, Math.ceil(p.shield)));
+  var shieldEmpty = p.shield <= 0.5;
+  if (hudCache.shieldEmpty !== shieldEmpty) {
+    hudCache.shieldEmpty = shieldEmpty;
+    ui.shieldRow.classList.toggle("empty", shieldEmpty);
+  }
   var dpct = p.dodgeCdMax ? (1 - p.dodgeCd / p.dodgeCdMax) * 100 : 100;
   hudWidth(ui.dodgeFill, "dodge", dpct);
   hudText(ui.dodgeLabel, "dodgeLabel", p.dodgeCd <= 0 ? "Esquiva pronta" : "Esquiva...");
   var cd = Math.round(100 - dpct);
   if (hudCache.cd !== cd) { hudCache.cd = cd; ui.btnDodge.style.setProperty("--cd", String(cd)); }
+  hudText(ui.cdDodge, "cdDodge", p.dodgeCd > 0.05
+    ? (Math.ceil(p.dodgeCd * 10) / 10).toFixed(1).replace(".", ",") : "");
   var acd = p.abilityCdMax ? Math.round(p.abilityCd / p.abilityCdMax * 100) : 0;
   if (hudCache.acd !== acd) { hudCache.acd = acd; ui.btnAbility.style.setProperty("--cd", String(acd)); }
+  hudText(ui.cdAbility, "cdAbility", p.abilityCd > 0 ? Math.ceil(p.abilityCd) + "s" : "");
+  /* anel do ataque acompanha a recarga do golpe (só leitura, sem mudar valor) */
+  var atkCdMax = p.comboStep === 0 && p.comboShown === 3 ? p.atkCdMax * 1.45 : p.atkCdMax;
+  var kcd = atkCdMax ? Math.round(Math.max(0, Math.min(1, p.atkCd / atkCdMax)) * 100) : 0;
+  if (hudCache.kcd !== kcd) { hudCache.kcd = kcd; ui.btnAttack.style.setProperty("--cd", String(kcd)); }
+  var compactHud = view.w < 640 || view.h <= 480;
+  var abilityName = ABILITIES[p.ability] ? ABILITIES[p.ability].name : "Habilidade";
   hudText(ui.abilityRow, "abilityRow",
-    (ABILITIES[p.ability] ? ABILITIES[p.ability].name : "Habilidade") +
-    (p.abilityCd <= 0 ? " pronta (L)" : " em " + Math.ceil(p.abilityCd) + "s") +
-    (p.shield > 0.5 ? " · escudo " + Math.ceil(p.shield) : ""));
+    (compactHud ? abilityName.split(" ")[0] : abilityName) +
+    (p.abilityCd <= 0 ? (compactHud ? " pronta" : " pronta (L)")
+      : " em " + Math.ceil(p.abilityCd) + "s"));
   if (hudCache.comboShown !== p.comboShown) {
     hudCache.comboShown = p.comboShown;
     ui.comboRow.classList.toggle("off", p.comboShown === 0);
+    hudText(ui.comboTxt, "comboTxt", p.comboShown === 3 ? "COMBO ×1,6"
+      : "COMBO " + Math.max(1, p.comboShown) + "/3");
     for (var ci = 0; ci < 3; ci++) {
       ui.comboPips[ci].className = "pip" + (ci < p.comboShown ? " on" + (ci === 2 ? " big" : "") : "");
     }
@@ -4145,7 +4359,7 @@ function updateHUD() {
   if (G.node && G.mission) {
     var chName = G.chapter === 2 ? "MATA E RIO" : "PRAÇA E ESTRADA";
     hudText(ui.wavePill, "pill", narrow
-      ? "CAP." + G.chapter + " · " + remaining
+      ? "CAP." + G.chapter + " " + (G.chapter === 2 ? "MATA/RIO" : "PRAÇA") + " · RESTAM " + remaining
       : "CAP. " + G.chapter + " " + chName + " · RESTAM " + remaining);
     hudText(ui.objective, "obj", missionObjectiveText());
   } else if (G.wave === 0) {
@@ -4158,12 +4372,12 @@ function updateHUD() {
       ? "O Touro Bravo vem aí — pegue as moedas!"
       : "Pegue moedas e cura · onda " + G.intermission.next + "/5 em " + secs + "s");
   } else if (G.wave >= 6) {
-    hudText(ui.wavePill, "pill", "CHEFE FINAL");
+    hudText(ui.wavePill, "pill", "CAP.1 · CHEFE FINAL");
     hudText(ui.objective, "obj", "Derrube o Touro Bravo!");
   } else {
     hudText(ui.wavePill, "pill", narrow
-      ? "ONDA " + G.wave + "/5 · " + remaining
-      : "ONDA " + G.wave + "/5 · RESTAM " + remaining);
+      ? "CAP.1 · ONDA " + G.wave + "/5 · RESTAM " + remaining
+      : "CAP. 1 · ONDA " + G.wave + "/5 · RESTAM " + remaining);
     hudText(ui.objective, "obj", G.tornado
       ? (G.tornado.phase === "warn" ? "Vento vindo — olhe o trajeto no chão!"
          : G.tornado.kind === "tornado" ? "Atraia a horda para o tornado!" : "Use o redemoinho a seu favor!")
@@ -7910,12 +8124,25 @@ function drawBoss(e) {
   }
 }
 
-function drawArrow(cx, cy, a, color, count, labelText) {
+function drawArrow(cx, cy, a, color, count, labelText, shape) {
+  /* Fase 2: forma + cor — losango atrás da seta marca elite/chefe fora da
+     tela (não depende só da cor); "!" marca grupo já preparando golpe. */
+  if (shape === "diamond") {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "rgba(24,13,7,.92)"; ctx.strokeStyle = color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.rect(-15, -15, 30, 30); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
   ctx.save(); ctx.translate(cx, cy); ctx.rotate(a);
   ctx.fillStyle = color; ctx.strokeStyle = "rgba(13,7,4,.85)"; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(-9, -10); ctx.lineTo(-4, 0); ctx.lineTo(-9, 10); ctx.closePath();
   ctx.fill(); ctx.stroke();
   ctx.restore();
+  if (shape === "danger") {
+    ctx.fillStyle = "#ff3b2f"; ctx.font = "800 18px Sora, sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(13,7,4,.9)";
+    ctx.strokeText("!", cx, cy - 20); ctx.fillText("!", cx, cy - 20);
+  }
   if (count > 1) { /* selo com a quantidade daquele lado (horda legível) */
     ctx.fillStyle = "rgba(24,13,7,.92)";
     ctx.beginPath(); ctx.arc(cx + 13, cy - 13, 11, 0, Math.PI * 2); ctx.fill();
@@ -7923,13 +8150,18 @@ function drawArrow(cx, cy, a, color, count, labelText) {
     ctx.fillStyle = "#ffe9c4"; ctx.font = "800 11px Sora, sans-serif"; ctx.textAlign = "center";
     ctx.fillText(String(count), cx + 13, cy - 9);
   }
-  if (labelText) label(cx, cy - 22, labelText);
+  if (labelText) label(Math.max(48, Math.min(view.w - 48, cx)), cy - 22, labelText);
 }
 function offscreenPos(x, y) {
   var sx = x - RC.x, sy = y - RC.y, m = 34;
   if (sx > -20 && sx < view.w + 20 && sy > -20 && sy < view.h + 20) return null;
+  /* Fase 2: seta nunca nasce atrás da HUD do topo nem dos controles de baixo */
+  var topM = view.w < 640 ? 156 : (view.h <= 480 ? 104 : 96);
+  if (G.boss && !G.boss.dead) topM += 56; /* seta abaixo da barra do chefe */
+  else if (G.defense && G.mission && (G.mission.kind === "defend" || G.mission.kind === "escort")) topM += 42;
+  var botM = view.w < 640 ? 176 : (view.h <= 480 ? 152 : (view.w <= 860 ? 132 : 40));
   var cx = Math.max(m, Math.min(view.w - m, sx));
-  var cy = Math.max(m + 56, Math.min(view.h - m, sy));
+  var cy = Math.max(topM, Math.min(view.h - botM, sy));
   return { cx: cx, cy: cy, a: Math.atan2(sy - cy, sx - cx), d: Math.hypot(sx - cx, sy - cy) };
 }
 function drawIndicators() {
@@ -7958,17 +8190,25 @@ function drawIndicators() {
   G.enemies.forEach(function (e) {
     var pos = offscreenPos(e.x, e.y);
     if (!pos) return;
-    if (e.type === "boss") { drawArrow(pos.cx, pos.cy, pos.a, "#ff3b2f", 1, null); return; }
+    if (e.type === "boss") { drawArrow(pos.cx, pos.cy, pos.a, "#ff3b2f", 1, "CHEFE", "diamond"); return; }
+    if (e.elite) {
+      var M = ELITES[e.elite];
+      drawArrow(pos.cx, pos.cy, pos.a, M.color, 1, M.icon + " " + M.name, "diamond");
+      return;
+    }
     if (e.type === "horn") { drawArrow(pos.cx, pos.cy, pos.a, "#ffd166", 1, "Berrante!"); return; }
     var sector = Math.round(((pos.a + Math.PI) / (Math.PI * 2)) * 8) % 8;
     var g = sectors[sector];
-    if (!g) g = sectors[sector] = { count: 0, best: pos };
+    if (!g) g = sectors[sector] = { count: 0, danger: 0, best: pos };
     g.count++;
+    if (e.state === "windup") g.danger++;
     if (pos.d < g.best.d) g.best = pos;
   });
   for (var k in sectors) {
     var g2 = sectors[k];
-    drawArrow(g2.best.cx, g2.best.cy, g2.best.a, "#e2574c", g2.count, null);
+    drawArrow(g2.best.cx, g2.best.cy, g2.best.a,
+      g2.danger > 0 ? "#ff3b2f" : "#e2574c", g2.count, null,
+      g2.danger > 0 ? "danger" : null);
   }
 }
 
