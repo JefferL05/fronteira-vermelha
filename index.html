@@ -758,6 +758,8 @@
   #eventProgressFill { height:100%; width:0%; background:var(--event-color, #ffd166);
     transition:width .18s linear; }
   body.event-active #defenseWrap { top:calc(222px + env(safe-area-inset-top, 0px)); }
+  /* barra do comandante (miniboss do evento) desce p/ não ficar atrás do alerta */
+  body.event-active #bossWrap { top:calc(214px + env(safe-area-inset-top, 0px)); z-index:23; }
   @media (max-width:640px) {
     #eventAlert { top:calc(198px + env(safe-area-inset-top, 0px)); padding:7px 10px 8px; }
     #eventName { font-size:9.5px; }
@@ -765,6 +767,7 @@
     #eventObjective { font-size:12.5px; }
     #eventReward { font-size:11px; }
     body.event-active #defenseWrap { top:calc(304px + env(safe-area-inset-top, 0px)); }
+    body.event-active #bossWrap { top:calc(312px + env(safe-area-inset-top, 0px)); }
   }
   @media (max-height:480px) and (orientation:landscape) {
     #eventAlert { top:calc(106px + env(safe-area-inset-top, 0px)); width:min(520px, 72vw);
@@ -774,6 +777,7 @@
     #eventReward { display:none; }
     #eventProgressWrap { margin-top:5px; }
     body.event-active #defenseWrap { top:calc(178px + env(safe-area-inset-top, 0px)); }
+    body.event-active #bossWrap { top:calc(186px + env(safe-area-inset-top, 0px)); }
   }
   @media (prefers-reduced-motion:reduce) { #eventProgressFill { transition:none; } }
   body.reduced-fx #eventProgressFill { transition:none; }
@@ -872,7 +876,7 @@
       <div class="controls-help">
         <div><b>Celular:</b> joystick à esquerda, botões <b>ATAQUE</b> e <b>ESQUIVA</b> à direita.</div>
         <div><b>Teclado:</b> <kbd>WASD</kbd>/<kbd>setas</kbd> move · <kbd>J</kbd> ou <kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala.</div>
-        <div class="wide"><b>Run:</b> mapa com bifurcações, combate, elite, comerciante, descanso, evento e chefe em cada capítulo. <b>Build:</b> 3 personagens, 4 armas, habilidade ativa e 30 relíquias em 5 famílias. <b>Progressão:</b> Poeira de Estrada, desbloqueios e conquistas ficam salvos neste aparelho — dá para continuar a run depois. Se o céu escurecer, vem redemoinho: ele também pega os bichos!</div>
+        <div class="wide"><b>Run:</b> mapa com bifurcações, combate, elite, comerciante, descanso, evento e chefe em cada capítulo. <b>Build:</b> 3 personagens, 4 armas, habilidade ativa e 30 relíquias em 5 famílias. <b>Progressão:</b> Poeira de Estrada, desbloqueios e conquistas ficam salvos neste aparelho — dá para continuar a run depois. Se o céu escurecer, vem redemoinho: ele também pega os bichos! Se um portal roxo abrir, destrua o núcleo para recompensa maior; se cápsulas descerem dos feixes de luz, derrube o Comandante para encerrar a invasão.</div>
       </div>
       <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
       <p class="credit">Arte e música originais, geradas por código · Efeitos: pixelfx (patch-gg) · MIT</p>
@@ -1144,6 +1148,8 @@
       <button type="button" data-dbg="eventStorm">Evento: tempestade elétrica</button>
       <button type="button" data-dbg="eventContaminated">Evento: área contaminada</button>
       <button type="button" data-dbg="eventTreasure">Evento: tesouro guardado</button>
+      <button type="button" data-dbg="eventPortal">Evento: portal dimensional</button>
+      <button type="button" data-dbg="eventInvasion">Evento: invasão alienígena</button>
       <button type="button" data-dbg="eventEnd">Encerrar evento</button>
       <button type="button" data-dbg="relic">Dar relíquia</button>
       <button type="button" data-dbg="merchant">Comerciante</button>
@@ -1469,7 +1475,15 @@ var AudioSys = {
   objective: function () { var s=this; [659,880,1046].forEach(function(f,i){setTimeout(function(){s.tone(f,0.2,"triangle",0.07);},i*95);}); },
   eventAlert: function () { var s=this; [392,392,587].forEach(function(f,i){setTimeout(function(){s.tone(f,0.16,"square",0.045);},i*120);}); },
   thunder: function () { this.noise(0.5,0.11,240); this.tone(72,0.45,"triangle",0.1,38); },
-  meteor: function () { this.noise(0.34,0.1,420); this.tone(180,0.32,"sawtooth",0.055,52); }
+  meteor: function () { this.noise(0.34,0.1,420); this.tone(180,0.32,"sawtooth",0.055,52); },
+  portalOpen: function () { var s=this; [196,294,440,587].forEach(function(f,i){setTimeout(function(){s.tone(f,0.34,"sawtooth",0.045,f*1.5);},i*95);}); this.noise(0.55,0.06,1500); },
+  portalClose: function () { var s=this; [587,440,294,196].forEach(function(f,i){setTimeout(function(){s.tone(f,0.3,"sawtooth",0.045,f*0.66);},i*90);}); this.noise(0.45,0.07,700); },
+  discharge: function () { this.noise(0.28,0.09,2600); this.tone(1240,0.22,"square",0.035,240); },
+  plasma: function () { this.tone(980,0.16,"sawtooth",0.04,320); },
+  capsule: function () { this.noise(0.4,0.11,300); this.tone(92,0.4,"triangle",0.1,46); },
+  shipPass: function () { this.noise(1.2,0.05,480); this.tone(140,1.1,"sine",0.045,210); },
+  commander: function () { var s=this; [262,262,392,523].forEach(function(f,i){setTimeout(function(){s.tone(f,0.26,"square",0.05);},i*130);}); },
+  coreHit: function () { this.noise(0.09,0.07,1900); this.tone(660,0.1,"square",0.04,440); }
 };
 
 /* ---------------- Mundo / obstáculos ---------------- */
@@ -1631,7 +1645,17 @@ var ENEMIES = {
   brute:  { name: "Brutamontes",        cost: 4, hp: 122, speed: 84,  dmg: 16, r: 21, atkRange: 52, windup: 0.62, cd: 1.55, coins: 4 },
   fire:   { name: "Fogo-corredor",      cost: 4, hp: 84,  speed: 152, dmg: 10, r: 15, atkRange: 40, windup: 0.42, cd: 1.2,  coins: 4 },
   horn:   { name: "Tocador de berrante",cost: 5, hp: 96,  speed: 108, dmg: 8,  r: 15, atkRange: 44, windup: 1.0,  cd: 6.0,  coins: 6 },
-  boss:   { name: "Touro Bravo",        cost: 0, hp: 480, speed: 100, dmg: 20, r: 40, atkRange: 76, windup: 0.50, cd: 1.15, coins: 0 }
+  boss:   { name: "Touro Bravo",        cost: 0, hp: 480, speed: 100, dmg: 20, r: 40, atkRange: 76, windup: 0.50, cd: 1.15, coins: 0 },
+  /* Expansão Fase 2 — portal/invasão. Valores comparáveis aos atuais por
+     capítulo (soldado≈carcará atirador, robô≈brutamontes, tanque≈2×brute
+     com blindagem, comandante = miniboss do evento). Hipóteses p/ teste. */
+  alien_soldier:  { name: "Soldado alienígena",   cost: 3, hp: 54,  speed: 150, dmg: 11, r: 15, atkRange: 320, windup: 0.65, cd: 2.0, coins: 3 },
+  combat_robot:   { name: "Robô de combate",      cost: 4, hp: 112, speed: 94,  dmg: 14, r: 19, atkRange: 54,  windup: 0.60, cd: 1.5, coins: 4, armor: 0.9 },
+  alien_scout:    { name: "Batedor alienígena",   cost: 2, hp: 34,  speed: 198, dmg: 8,  r: 13, atkRange: 38,  windup: 0.32, cd: 1.0, coins: 2 },
+  alien_warrior:  { name: "Guerreiro alienígena", cost: 3, hp: 80,  speed: 140, dmg: 13, r: 16, atkRange: 46,  windup: 0.48, cd: 1.3, coins: 3 },
+  alien_plasma:   { name: "Atirador de plasma",   cost: 3, hp: 46,  speed: 144, dmg: 12, r: 14, atkRange: 370, windup: 0.75, cd: 2.3, coins: 3 },
+  alien_tank:     { name: "Tanque alienígena",    cost: 6, hp: 215, speed: 68,  dmg: 18, r: 26, atkRange: 66,  windup: 0.80, cd: 1.9, coins: 6, armor: 0.75 },
+  alien_commander:{ name: "Comandante extraterrestre", cost: 0, hp: 350, speed: 120, dmg: 16, r: 24, atkRange: 60, windup: 0.55, cd: 1.4, coins: 0, armor: 0.9 }
 };
 var ELITES = {
   swift:     { name: "Veloz",     hpMult: 1.2, speedMult: 1.38, dmgMult: 1.1, scale: 0.94, color: "#57c7b8", icon: "»" },
@@ -1691,8 +1715,9 @@ var TORNADO_DEF = {
    tornado e elites continuam nos sistemas atuais e entram aqui como
    registros legados (scheduled:false): o diretor os reconhece para não
    sobrepor eventos maiores, sem duplicar spawner nem mudar seus valores.
-   Portal, invasão, zumbis robóticos e touro multiplicador ficam apenas
-   como pontos de extensão desligados para as Fases 2–3. */
+   Fase 2 liga portal dimensional e invasão alienígena (com núcleo
+   destrutível, cápsulas e comandante-miniboss). Zumbis robóticos e touro
+   multiplicador seguem como extensões desligadas para a Fase 3. */
 var EVENT_RARITIES = {
   comum:    { name: "Comum",    color: "#e8c87a", threat: 1 },
   incomum:  { name: "Incomum",  color: "#57c7b8", threat: 2 },
@@ -1755,15 +1780,37 @@ var DYNAMIC_EVENTS = [
     reward: { coins: 0, heal: 0, dust: 0 }, scheduled: false, major: false,
     legacy: "ELITES + spawnEnemy" },
   { id: "portal_dimensional", name: "Portal Dimensional", icon: "◉", rarity: "lendario",
-    weight: 0, prepTime: 4, duration: 45, minDifficulty: 5, chapters: [1, 2],
-    nodeKinds: [], objective: "Fase 2: destruir o núcleo do portal",
-    endCondition: "não implementado nesta fase", reward: { coins: 90, heal: 36, dust: 3 },
-    scheduled: false, major: true, futurePhase: 2 },
+    weight: 7, prepTime: 4, duration: 50, minDifficulty: 4, chapters: [1, 2],
+    nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Destrua o núcleo do portal (recompensa maior) ou sobreviva até ele fechar",
+    endCondition: "destruir o núcleo ou sobreviver até o portal fechar sozinho",
+    reward: { coins: 55, heal: 30, dust: 2 },
+    coreReward: { coins: 45, heal: 0, dust: 1 },
+    scheduled: true, major: true,
+    alert: "ALERTA: ANOMALIA DIMENSIONAL DETECTADA", color: "#b388ff",
+    params: { radius: 150, coreHp: 440, coreR: 34, waveEvery: 6.5, maxWaves: 5,
+      wavePlan: [["alien_soldier", "alien_soldier"],
+        ["alien_soldier", "combat_robot"],
+        ["alien_soldier", "alien_soldier", "combat_robot"],
+        ["combat_robot", "alien_soldier", "alien_soldier"],
+        ["alien_soldier", "combat_robot", "alien_soldier", "combat_robot"]],
+      dischargeEvery: 3.4, telegraph: 0.95, impactR: 58,
+      playerDmg: 9, enemyDmg: 22 } },
   { id: "invasao_alienigena", name: "Invasão Alienígena", icon: "◍", rarity: "lendario",
-    weight: 0, prepTime: 4, duration: 50, minDifficulty: 6, chapters: [1, 2],
-    nodeKinds: [], objective: "Fase 2: derrotar o comandante",
-    endCondition: "não implementado nesta fase", reward: { coins: 100, heal: 36, dust: 3 },
-    scheduled: false, major: true, futurePhase: 2 },
+    weight: 6, prepTime: 4.5, duration: 80, minDifficulty: 5, chapters: [1, 2],
+    nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Derrote o Comandante extraterrestre para encerrar a invasão",
+    endCondition: "derrotar o comandante antes do tempo acabar",
+    reward: { coins: 100, heal: 36, dust: 3 },
+    scheduled: true, major: true,
+    alert: "INVASÃO ALIENÍGENA IDENTIFICADA", color: "#7dffcb",
+    params: { radius: 270, groupEvery: 12, commanderAt: 22,
+      capsuleTelegraph: 1.5, impactR: 56, playerDmg: 8, enemyDmg: 18,
+      groups: [["alien_scout", "alien_warrior", "alien_plasma", "alien_scout"],
+        ["alien_warrior", "alien_scout", "alien_plasma"],
+        ["alien_tank", "alien_warrior", "alien_scout"],
+        ["alien_plasma", "alien_warrior", "alien_tank"]],
+      commanderEscort: ["alien_scout", "alien_scout"] } },
   { id: "zumbis_roboticos", name: "Zumbis Robóticos", icon: "✦", rarity: "epico",
     weight: 0, prepTime: 3.5, duration: 45, minDifficulty: 5, chapters: [1, 2],
     nodeKinds: [], objective: "Fase 3: conter a infecção mecânica",
@@ -1779,7 +1826,7 @@ var DYNAMIC_EVENT_BY_ID = {};
 DYNAMIC_EVENTS.forEach(function (def) { DYNAMIC_EVENT_BY_ID[def.id] = def; });
 var EVENT_DIRECTOR_RULES = {
   chancePerNode: 0.58, earliest: 9, latest: 18, maxPerNode: 1,
-  maxAliveEventEnemies: 6, anchorMinPlayerDist: 300, anchorMaxPlayerDist: 760
+  maxAliveEventEnemies: 8, anchorMinPlayerDist: 300, anchorMaxPlayerDist: 760
 };
 function newPlayer() {
   var B = BALANCE.player;
@@ -2549,7 +2596,9 @@ function buildWaveQueue(def) {
   return q;
 }
 function startWave(n) {
-  if (dynamicEventActive()) cancelDynamicEvent("nova onda", true);
+  /* Fase 2: evento maior em andamento atravessa a virada de onda legada
+     (portal/invasão duram mais que uma onda curta); ele pausa nas telas
+     de relíquia/comerciante e só encerra no fim da run ou com chefe. */
   G.wave = n; G.waveActive = true; G.spawnT = 0.4; G.intermission = null;
   if (G.player.flags.waveShield) {
     G.player.shield = Math.max(G.player.shield, G.player.flags.waveShield);
@@ -2567,7 +2616,7 @@ function startWave(n) {
     showBanner("TOURO BRAVO", "Quando ele baixar a cabeça, saia da frente!");
     AudioSys.roar();
   }
-  planDynamicEvent("legacy");
+  if (!dynamicEventActive()) planDynamicEvent("legacy");
   updateHUD();
 }
 function startIntermission(nextWave) {
@@ -2626,6 +2675,9 @@ function spawnEnemy(type, opts) {
   e.isHuntTarget = !!opts.huntTarget; e.huntName = opts.huntName || null;
   e.dynamicEventId = opts.dynamicEventId || null;
   e.dynamicEventRole = opts.dynamicEventRole || null;
+  e.armorMult = ENEMIES[type].armor || 1;
+  e.holdX = opts.holdX; e.holdY = opts.holdY;
+  e.atkKind = null; e.cmdPhase = 1; e.plasmaCd = 2.4;
   e.targetKind = "player";
   if (G.mission && (G.mission.kind === "defend" || G.mission.kind === "escort") &&
       type !== "boss" && gameRandom() < 0.4) e.targetKind = "defense";
@@ -2691,8 +2743,7 @@ function spawnEnemy(type, opts) {
 function waveCleared() {
   G.waveActive = false;
   if (G.node) { nodeWaveCleared(); return; }
-  if (G.wave >= 6 || G.wave === 2 || G.wave === 3 || G.wave === 5)
-    cancelDynamicEvent("onda principal concluída");
+  if (G.wave >= 6) cancelDynamicEvent("onda principal concluída");
   if (G.wave >= 6) { endGame(true); return; }
   if (G.wave === 3) { /* Seu Firmino monta a banca no respiro da onda 3 */
     dropWaveRewards(G.wave);
@@ -3091,6 +3142,14 @@ function tryAttack() {
        é a de fuga, não a do tiro */
     if (d < bestD) { bestD = d; best = e; }
   });
+  var coreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+  if (coreEv) {
+    var coreD = Math.hypot(coreEv.core.x - p.x, coreEv.core.y - p.y);
+    if (coreD < bestD && coreD < (W.kind === "ranged" ? W.range : 170)) {
+      best = null;
+      p.facing = Math.atan2(coreEv.core.y - p.y, coreEv.core.x - p.x);
+    }
+  }
   if (best) p.facing = Math.atan2(best.y - p.y, best.x - p.x);
   var step = p.comboStep;
   p.atkStep = step;
@@ -3133,6 +3192,13 @@ function tryAttack() {
       var areaR = p.flags.hoeArea ? 152 : 122;
       burst(p.x, p.y + 10, 26, ["#c9a06b", "#a97e4c", "#e2c491"], 190, 0.6, 5);
       fxDirt(p.x, p.y + 26, 0.85, false);
+      var hoeCoreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+      if (hoeCoreEv && Math.hypot(hoeCoreEv.core.x - p.x, hoeCoreEv.core.y - p.y) <
+          areaR + hoeCoreEv.core.r) {
+        p.hitSet.push(hoeCoreEv.core); p.swingHits++;
+        damageEventCore(hoeCoreEv, p.curDmg,
+          Math.atan2(hoeCoreEv.core.y - p.y, hoeCoreEv.core.x - p.x), 2, "player");
+      }
       G.enemies.slice().forEach(function (e) {
         if (e.dead || e.state === "spawn") return;
         var d = Math.hypot(e.x - p.x, e.y - p.y);
@@ -3171,6 +3237,11 @@ function tryAbility() {
     AudioSys.shout(); addShake(4);
     burst(p.x, p.y - 10, 30, ["#ffd166", "#ffe9c4", "#e2c491"], 260, 0.55, 5);
     floater(p.x, p.y - 56, "GRITO DE FRONTEIRA!", "#ffd166", 17);
+    var shoutCoreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+    if (shoutCoreEv && Math.hypot(shoutCoreEv.core.x - p.x, shoutCoreEv.core.y - p.y) <
+        A.radius + shoutCoreEv.core.r)
+      damageEventCore(shoutCoreEv, A.dmg,
+        Math.atan2(shoutCoreEv.core.y - p.y, shoutCoreEv.core.x - p.x), 0, "ability");
     G.enemies.slice().forEach(function (e) {
       if (e.dead || e.state === "spawn") return;
       var d = Math.hypot(e.x - p.x, e.y - p.y);
@@ -3205,6 +3276,19 @@ function updateShots(dt) {
     var stepLen = Math.hypot(sh.vx, sh.vy) * dt;
     sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.traveled += stepLen; sh.life -= dt;
     var dead = sh.life <= 0 || collides(sh.x, sh.y, 4, true);
+    if (!dead) {
+      var shotCoreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+      if (shotCoreEv && Math.hypot(shotCoreEv.core.x - sh.x, shotCoreEv.core.y - sh.y) <
+          shotCoreEv.core.r + 8) {
+        var shotP = G.player;
+        var shotF = shotP.flags.noFalloff ? 1
+          : sh.traveled < 150 ? W.nearBonus
+          : sh.traveled > 330 ? W.farMult : 1;
+        damageEventCore(shotCoreEv, Math.round(sh.dmg * shotF),
+          Math.atan2(sh.vy, sh.vx), sh.step, "player");
+        dead = true;
+      }
+    }
     if (!dead) {
       for (var j = 0; j < G.enemies.length; j++) {
         var e = G.enemies[j];
@@ -3416,12 +3500,15 @@ function damageEnemy(e, dmg, angle, step, source) {
     e.burnT = Math.max(e.burnT || 0, G.player.mods.burnDur || 2.5);
     e.burnDps = Math.max(e.burnDps || 0, G.player.mods.burnDps * G.player.mods.burnMult);
   }
+  if (e.armorMult && e.armorMult < 1) dmg = Math.max(1, Math.round(dmg * e.armorMult));
   e.hp -= dmg; e.flash = 0.14;
   var killed = e.hp <= 0;
   /* knockback consistente: cão voa, brutamontes recua, chefe mal se mexe;
      o 3º golpe empurra 70% mais */
-  var kbBase = e.type === "boss" ? (e.mode === "landed" || e.mode === "recover" ? 55 : 22) : e.type === "brute" ? 95 :
-    (e.type === "boar" || e.type === "horn") ? 130 : 170;
+  var kbBase = e.type === "boss" ? (e.mode === "landed" || e.mode === "recover" ? 55 : 22)
+    : (e.type === "brute" || e.type === "combat_robot" || e.type === "alien_commander") ? 95
+    : e.type === "alien_tank" ? 45
+    : (e.type === "boar" || e.type === "horn") ? 130 : 170;
   if (e.elite === "armored") kbBase *= 0.35;
   var kb = kbBase * (step === 2 ? 1.7 : 1) * (byPlayer ? 1 : 0.45) *
     (byPlayer && G.player.mods ? G.player.mods.knockMult : 1);
@@ -3700,8 +3787,30 @@ function startDynamicEvent(id, opts) {
     zones: [], flashes: [], impactT: 0.35, impacts: 0, impactsResolved: 0,
     pendingSpawns: 0, spawnT: 0, spawnedTotal: 0, targetTotal: 0,
     channel: 0, tickT: 0, seed: opts.anchorSeed || 0,
-    forced: !!opts.force, difficulty: eventDifficulty()
+    forced: !!opts.force, difficulty: eventDifficulty(),
+    /* Fase 2: portal (núcleo/ondas/descargas) e invasão (cápsulas/nave/comandante) */
+    core: null, spawnQueue: [], waveIdx: 0, waveT: 0, dischargeT: 2.2,
+    capsules: [], groupIdx: 0, groupT: 0, commander: null,
+    commanderSpawned: false, ship: null, shipT: 0, holdPoints: [],
+    closeT: 0, closeSuccess: false, closeReason: "", rewardOverride: null
   };
+  if (def.id === "portal_dimensional") {
+    var coreHp = Math.round(def.params.coreHp *
+      (1 + Math.max(0, ev.difficulty - 4) * 0.08) * (G.chapter === 2 ? 1.14 : 1));
+    ev.core = { x: ev.x, y: ev.y - 46, r: def.params.coreR,
+      hp: coreHp, maxHp: coreHp, flash: 0 };
+  }
+  if (def.id === "invasao_alienigena") {
+    var hrng = rngFromSeed((ev.seed || 777) ^ 0x51ab);
+    for (var hi = 0; hi < 3; hi++) {
+      var ha = hi / 3 * Math.PI * 2 + hrng() * 0.7;
+      ev.holdPoints.push({
+        x: clampWorld(ev.x + Math.cos(ha) * 190, 60),
+        y: clampWorldY(ev.y + Math.sin(ha) * 140, 60) });
+    }
+    ev.ship = { x: ev.x - 760, y: ev.y - 120, vx: 300, active: true };
+    AudioSys.shipPass();
+  }
   dir.active = ev;
   dir.plan = null;
   dir.lastDecision = "ativo: " + def.id + " (preparação)";
@@ -3722,6 +3831,21 @@ function activateDynamicEvent(ev) {
     ev.pendingSpawns = ev.targetTotal;
     ev.spawnT = 0;
     spawnDynamicEventEnemies(ev);
+  }
+  if (ev.id === "portal_dimensional") {
+    ev.waveT = 0.7; ev.dischargeT = 2.4;
+    ev.targetTotal = ev.def.params.wavePlan.reduce(function (a, w) { return a + w.length; }, 0);
+    addShake(6);
+    burst(ev.x, ev.y - 60, SETTINGS.reducedFx ? 16 : 42,
+      ["#b388ff", "#7dd8ff", "#fff3dd"], 230, 0.85, 5);
+    floater(ev.x, ev.y - 170, "◉ O PORTAL ABRIU — destrua o núcleo!", "#d9c2ff", 17);
+    AudioSys.portalOpen();
+  }
+  if (ev.id === "invasao_alienigena") {
+    ev.groupT = 0.5; ev.shipT = 13;
+    ev.targetTotal = ev.def.params.groups.reduce(function (a, g) { return a + g.length; }, 0) +
+      1 + ev.def.params.commanderEscort.length;
+    floater(ev.x, ev.y - 150, "◍ Cápsulas a caminho — olhe os feixes de luz!", "#b8ffe0", 16);
   }
   floater(ev.x, ev.y - ev.radius * 0.45 - 24, ev.def.icon + " " + ev.def.name,
     ev.def.color, 17);
@@ -3783,26 +3907,29 @@ function eventRewardText(def) {
   if (r.dust) parts.push(r.dust + " de Poeira de Estrada");
   return parts.join(" · ");
 }
-function finishDynamicEvent(success, reason) {
+function finishDynamicEvent(success, reason, rewardOverride) {
   var dir = eventDirector(), ev = dir.active;
   if (!ev) return null;
   var def = ev.def;
+  var reward = rewardOverride || ev.rewardOverride || def.reward;
   cleanupDynamicEventEnemies(ev, true);
   ev.zones.length = 0;
   ev.flashes.length = 0;
+  ev.capsules.length = 0;
+  ev.spawnQueue.length = 0;
   dir.active = null;
   dir.lastResult = { id: ev.id, success: !!success, reason: reason || "",
-    reward: success ? { coins: def.reward.coins, heal: def.reward.heal, dust: def.reward.dust } : null };
+    reward: success ? { coins: reward.coins, heal: reward.heal, dust: reward.dust } : null };
   if (success) {
     dir.completed++;
-    var gained = gainCoins(def.reward.coins);
-    var dust = def.reward.dust && typeof awardDust === "function"
-      ? awardDust(def.reward.dust, "evento") : 0;
-    if (def.reward.heal)
-      addPickup("heal", clampWorld(ev.x, 18), clampWorldY(ev.y, 18), def.reward.heal);
+    var gained = gainCoins(reward.coins);
+    var dust = reward.dust && typeof awardDust === "function"
+      ? awardDust(reward.dust, "evento") : 0;
+    if (reward.heal)
+      addPickup("heal", clampWorld(ev.x, 18), clampWorldY(ev.y, 18), reward.heal);
     showBanner("EVENTO VENCIDO!", def.name + " · +" + gained + " moedas" +
       (dust ? " · +" + dust + " de Poeira" : "") +
-      (def.reward.heal ? " · cura no chão" : ""));
+      (reward.heal ? " · cura no chão" : ""));
     floater(G.player.x, G.player.y - 58, "+" + gained + " moedas do evento", "#ffd166", 17);
     burst(ev.x, ev.y, SETTINGS.reducedFx ? 12 : 30,
       [def.color, "#ffd166", "#fff3dd"], 150, 0.8, 5);
@@ -3824,6 +3951,8 @@ function cancelDynamicEvent(reason, silent) {
   cleanupDynamicEventEnemies(ev, !silent);
   ev.zones.length = 0;
   ev.flashes.length = 0;
+  ev.capsules.length = 0;
+  ev.spawnQueue.length = 0;
   dir.active = null;
   dir.cancelled++;
   dir.lastResult = { id: ev.id, success: false, cancelled: true, reason: reason || "" };
@@ -3863,10 +3992,12 @@ function resolveEventImpact(ev, zone) {
   if (ev.flashes.length > 6) ev.flashes.shift();
   burst(zone.x, zone.y, SETTINGS.reducedFx || QUALITY.tier >= 2 ? 9 : 22,
     ev.id === "tempestade_eletrica" ? ["#dff6ff", "#7dd8ff", "#fff3dd"]
+      : ev.id === "portal_dimensional" ? ["#d9c2ff", "#b388ff", "#7dd8ff"]
       : ["#ff8a3d", "#ffd166", "#8a5f34"],
     175, 0.62, 5);
   addShake(ev.id === "tempestade_eletrica" ? 2.2 : 3.2);
   if (ev.id === "tempestade_eletrica") AudioSys.thunder();
+  else if (ev.id === "portal_dimensional") AudioSys.discharge();
   else AudioSys.meteor();
   if (!p.dead && p.dodgeT <= 0 &&
       Math.hypot(p.x - zone.x, p.y - zone.y) < zone.r + p.r * 0.35) {
@@ -3881,6 +4012,254 @@ function resolveEventImpact(ev, zone) {
       Math.atan2(e.y - zone.y, e.x - zone.x), 0, "dynamic_event");
   });
 }
+
+/* ===== Expansão Fase 2 — portal dimensional e invasão alienígena =====
+   Mesmo diretor, mesmo spawner: inimigos nascem por spawnEnemy marcados
+   com dynamicEventId (fora da contagem da missão), tetos de vivos e de
+   partículas respeitados, composição/posições semeadas pelo plano do nó
+   (Desafio do Dia igual para todo mundo). */
+function eventPendingCount(ev) {
+  var n = ev.spawnQueue ? ev.spawnQueue.length : 0;
+  if (ev.capsules) ev.capsules.forEach(function (c) { n += c.types.length; });
+  return n;
+}
+function eventSpawnRoom(ev) {
+  return Math.min(EVENT_DIRECTOR_RULES.maxAliveEventEnemies - eventEnemyCount(ev.instanceId),
+    HORDE.maxAlive - G.enemies.length);
+}
+function spawnEventEnemyAt(ev, type, x, y, role) {
+  var hold = null;
+  if (ev.holdPoints && ev.holdPoints.length)
+    hold = ev.holdPoints[ev.spawnedTotal % ev.holdPoints.length];
+  var enemy = spawnEnemy(type, { x: x, y: y, dynamicEventId: ev.instanceId,
+    dynamicEventRole: role,
+    holdX: hold ? hold.x : undefined, holdY: hold ? hold.y : undefined });
+  enemy.targetKind = "player";
+  ev.spawnedTotal++;
+  return enemy;
+}
+function beginCloseDynamicEvent(ev, success, reason, rewardOverride) {
+  if (ev.phase === "closing") return;
+  ev.phase = "closing";
+  ev.closeT = 1.25;
+  ev.t = ev.closeT;
+  ev.closeSuccess = !!success;
+  ev.closeReason = reason || "";
+  ev.rewardOverride = rewardOverride || null;
+  ev.zones.length = 0;
+  ev.capsules.length = 0;
+  ev.spawnQueue.length = 0;
+  ev.pendingSpawns = 0;
+  if (ev.id === "portal_dimensional") {
+    AudioSys.portalClose();
+    burst(ev.x, ev.y - 60, SETTINGS.reducedFx ? 14 : 36,
+      ["#b388ff", "#7dd8ff", "#fff3dd"], 210, 0.8, 5);
+    floater(ev.x, ev.y - 170, success && reason === "núcleo destruído"
+      ? "◉ NÚCLEO DESTRUÍDO!" : "◉ O portal está fechando…", "#d9c2ff", 17);
+  } else if (ev.id === "invasao_alienigena") {
+    AudioSys.shipPass();
+    floater(ev.x, ev.y - 150, success
+      ? "◍ A nave está recuando!" : "◍ A invasão dominou o ponto…", "#b8ffe0", 16);
+  }
+  updateEventAlert();
+}
+function damageEventCore(ev, dmg, angle, step, source) {
+  if (!ev || ev.id !== "portal_dimensional" || ev.phase !== "active" ||
+      !ev.core || ev.core.hp <= 0) return false;
+  var core = ev.core;
+  dmg = Math.max(1, Math.round(dmg));
+  core.hp -= dmg;
+  core.flash = 0.14;
+  floater(core.x, core.y - core.r - 16, "-" + dmg, "#d9c2ff", step === 2 ? 18 : 15);
+  burst(core.x, core.y, SETTINGS.reducedFx ? 5 : 11,
+    ["#b388ff", "#7dd8ff", "#fff3dd"], 150, 0.5, 4);
+  AudioSys.coreHit();
+  if (core.hp <= 0) {
+    core.hp = 0;
+    addShake(9);
+    AudioSys.explosion();
+    burst(core.x, core.y, SETTINGS.reducedFx ? 20 : 48,
+      ["#b388ff", "#7dd8ff", "#ffd166", "#fff3dd"], 260, 0.95, 6);
+    var total = {
+      coins: ev.def.reward.coins + (ev.def.coreReward ? ev.def.coreReward.coins : 0),
+      heal: ev.def.reward.heal + (ev.def.coreReward ? ev.def.coreReward.heal : 0),
+      dust: ev.def.reward.dust + (ev.def.coreReward ? ev.def.coreReward.dust : 0)
+    };
+    beginCloseDynamicEvent(ev, true, "núcleo destruído", total);
+  }
+  updateEventAlert();
+  return true;
+}
+function activePortalCore() {
+  var ev = G && G.eventDirector ? G.eventDirector.active : null;
+  return ev && ev.id === "portal_dimensional" && ev.phase === "active" &&
+    ev.core && ev.core.hp > 0 ? ev : null;
+}
+function updatePortalEvent(ev, dt) {
+  var def = ev.def, p = G.player;
+  if (ev.core) ev.core.flash = Math.max(0, ev.core.flash - dt);
+  /* ondas limitadas saindo da boca do portal */
+  ev.waveT -= dt;
+  if (ev.waveIdx < def.params.maxWaves && ev.waveT <= 0) {
+    var plan = def.params.wavePlan[ev.waveIdx];
+    plan.forEach(function (t) { ev.spawnQueue.push(t); });
+    ev.waveIdx++;
+    ev.waveT = def.params.waveEvery;
+    floater(ev.x, ev.y - 165, "◉ Onda do portal " + ev.waveIdx + "/" +
+      def.params.maxWaves, "#d9c2ff", 15);
+    AudioSys.discharge();
+  }
+  if (ev.spawnQueue.length) {
+    ev.spawnT -= dt;
+    if (ev.spawnT <= 0 && eventSpawnRoom(ev) > 0) {
+      ev.spawnT = 0.55;
+      var type = ev.spawnQueue.shift();
+      var rng = rngFromSeed((ev.seed || 4242) + ev.spawnedTotal * 131 + 7);
+      var a = rng() * Math.PI * 2;
+      var sx = clampWorld(ev.x + Math.cos(a) * 46, 30);
+      var sy = clampWorldY(ev.y + 26 + Math.abs(Math.sin(a)) * 34, 30);
+      if (collides(sx, sy, ENEMIES[type].r)) { sx = clampWorld(ev.x + 70, 30); sy = clampWorldY(ev.y + 40, 30); }
+      spawnEventEnemyAt(ev, type, sx, sy, "portal");
+      burst(sx, sy - 10, SETTINGS.reducedFx ? 4 : 10,
+        ["#b388ff", "#7dd8ff"], 110, 0.5, 4);
+    }
+  }
+  /* descargas elétricas telegrafadas no chão (forma + cor + símbolo) */
+  ev.dischargeT -= dt;
+  if (ev.dischargeT <= 0 && ev.zones.length < 4) {
+    ev.dischargeT = def.params.dischargeEvery;
+    var pt = eventImpactPoint(ev);
+    ev.impacts++;
+    ev.zones.push({ x: pt.x, y: pt.y, r: def.params.impactR,
+      t: def.params.telegraph, max: def.params.telegraph, seed: ev.impacts * 1.7 });
+  }
+  for (var zi = ev.zones.length - 1; zi >= 0; zi--) {
+    ev.zones[zi].t -= dt;
+    if (ev.zones[zi].t <= 0) {
+      var zone = ev.zones.splice(zi, 1)[0];
+      resolveEventImpact(ev, zone);
+      if (!eventDirector().active) return;
+    }
+  }
+  if (!SETTINGS.reducedFx && QUALITY.tier < 2 && Math.random() < 0.3)
+    burst(ev.x + (Math.random() * 90 - 45), ev.y - 30 - Math.random() * 90,
+      1, ["#b388ff", "#7dd8ff"], 40, 0.55, 3);
+  ev.pendingSpawns = eventPendingCount(ev);
+  if (ev.elapsed >= ev.duration) {
+    beginCloseDynamicEvent(ev, true, "portal fechou sozinho");
+  }
+}
+function invasionCapsulePoint(ev, idx) {
+  var rng = rngFromSeed((ev.seed || 999) ^ (0xca95 + idx * 7919));
+  for (var tr = 0; tr < 40; tr++) {
+    var a = rng() * Math.PI * 2, d = 200 + rng() * 330;
+    var x = clampWorld(ev.x + Math.cos(a) * d, 70);
+    var y = clampWorldY(ev.y + Math.sin(a) * d * 0.75, 70);
+    if (validEventPoint(x, y, 48, 190)) return { x: x, y: y };
+  }
+  var hold = ev.holdPoints[idx % ev.holdPoints.length];
+  return { x: hold.x, y: hold.y };
+}
+function launchCapsule(ev, types, kind) {
+  var idx = ev.groupIdx + (kind === "commander" ? 40 : 0);
+  var pt = invasionCapsulePoint(ev, idx);
+  ev.capsules.push({ x: pt.x, y: pt.y, t: ev.def.params.capsuleTelegraph,
+    max: ev.def.params.capsuleTelegraph, types: types.slice(), kind: kind || "group" });
+  AudioSys.shipPass();
+}
+function resolveCapsule(ev, cap) {
+  var def = ev.def;
+  ev.flashes.push({ x: cap.x, y: cap.y, r: def.params.impactR, t: 0.25, max: 0.25,
+    seed: cap.x * 0.01, kind: "capsule" });
+  if (ev.flashes.length > 6) ev.flashes.shift();
+  burst(cap.x, cap.y, SETTINGS.reducedFx ? 10 : 26,
+    ["#7dffcb", "#b8ffe0", "#e2c491"], 190, 0.65, 5);
+  addShake(4);
+  AudioSys.capsule();
+  var p = G.player;
+  if (!p.dead && p.dodgeT <= 0 &&
+      Math.hypot(p.x - cap.x, p.y - cap.y) < def.params.impactR + p.r * 0.35)
+    damagePlayer(def.params.playerDmg, Math.atan2(p.y - cap.y, p.x - cap.x), null);
+  G.enemies.slice().forEach(function (e) {
+    if (e.dead || e.type === "boss" || e.state === "spawn" || e.dynamicEventId) return;
+    if (Math.hypot(e.x - cap.x, e.y - cap.y) < def.params.impactR + e.r * 0.35)
+      damageEnemy(e, def.params.enemyDmg, Math.atan2(e.y - cap.y, e.x - cap.x), 0, "dynamic_event");
+  });
+  var roomNow = eventSpawnRoom(ev);
+  var toSpawn = cap.types.slice(0, Math.max(1, roomNow));
+  cap.types.slice(toSpawn.length).forEach(function (t) { ev.spawnQueue.push(t); });
+  toSpawn.forEach(function (type, i) {
+    var a = i / Math.max(1, toSpawn.length) * Math.PI * 2 + 0.5;
+    var sx = clampWorld(cap.x + Math.cos(a) * (i === 0 ? 0 : 52), 30);
+    var sy = clampWorldY(cap.y + Math.sin(a) * (i === 0 ? 0 : 40), 30);
+    if (collides(sx, sy, ENEMIES[type].r)) { sx = clampWorld(cap.x + 64, 30); sy = clampWorldY(cap.y, 30); }
+    var enemy = spawnEventEnemyAt(ev, type, sx, sy,
+      type === "alien_commander" ? "commander" : "invader");
+    if (type === "alien_commander") {
+      ev.commander = enemy;
+      floater(enemy.x, enemy.y - 78, "◍ COMANDANTE EXTRATERRESTRE", "#7dffcb", 17);
+      showBanner("O COMANDANTE CHEGOU!", "Derrube ele para encerrar a invasão");
+      AudioSys.commander();
+    }
+  });
+}
+function updateInvasionEvent(ev, dt) {
+  var def = ev.def;
+  /* sombra da nave: passa na preparação e volta de tempos em tempos */
+  if (ev.ship && ev.ship.active) {
+    ev.ship.x += ev.ship.vx * dt;
+    if (ev.ship.x > ev.x + 820) { ev.ship.active = false; ev.shipT = 13; }
+  } else {
+    ev.shipT -= dt;
+    if (ev.shipT <= 0) {
+      ev.ship = { x: ev.x - 760, y: ev.y - 140 + Math.random() * 80, vx: 300, active: true };
+      AudioSys.shipPass();
+    }
+  }
+  ev.groupT -= dt;
+  if (ev.groupIdx < def.params.groups.length && ev.groupT <= 0) {
+    launchCapsule(ev, def.params.groups[ev.groupIdx], "group");
+    ev.groupIdx++;
+    ev.groupT = def.params.groupEvery;
+    floater(ev.x, ev.y - 150, "◍ Grupo de invasão " + ev.groupIdx + "/" +
+      def.params.groups.length + " descendo", "#b8ffe0", 15);
+  }
+  if (!ev.commanderSpawned && ev.elapsed >= def.params.commanderAt) {
+    ev.commanderSpawned = true;
+    launchCapsule(ev, ["alien_commander"].concat(def.params.commanderEscort), "commander");
+    floater(ev.x, ev.y - 150, "◍ Cápsula de comando descendo!", "#7dffcb", 16);
+  }
+  for (var ci = ev.capsules.length - 1; ci >= 0; ci--) {
+    var cap = ev.capsules[ci];
+    cap.t -= dt;
+    if (cap.t <= 0) {
+      if (eventSpawnRoom(ev) < 1) { cap.t = 0.6; continue; }
+      ev.capsules.splice(ci, 1);
+      resolveCapsule(ev, cap);
+      if (!eventDirector().active) return;
+    }
+  }
+  if (ev.spawnQueue.length && eventSpawnRoom(ev) > 0) {
+    ev.spawnT -= dt;
+    if (ev.spawnT <= 0) {
+      ev.spawnT = 0.6;
+      var qtype = ev.spawnQueue.shift();
+      var qpt = invasionCapsulePoint(ev, 60 + ev.spawnedTotal);
+      spawnEventEnemyAt(ev, qtype, qpt.x, qpt.y, "invader");
+      burst(qpt.x, qpt.y - 10, SETTINGS.reducedFx ? 4 : 10,
+        ["#7dffcb", "#b8ffe0"], 110, 0.5, 4);
+    }
+  }
+  ev.pendingSpawns = eventPendingCount(ev);
+  if (ev.commander && ev.commander.dead) {
+    beginCloseDynamicEvent(ev, true, "comandante derrotado");
+    return;
+  }
+  if (ev.elapsed >= ev.duration) {
+    beginCloseDynamicEvent(ev, false, "tempo esgotado");
+  }
+}
+
 function updateDynamicEvent(dt) {
   var dir = eventDirector();
   if (G.state !== "playing" || G.player.dead) return;
@@ -3906,8 +4285,20 @@ function updateDynamicEvent(dt) {
   if (G.boss && !G.boss.dead) { cancelDynamicEvent("chefe em cena"); return; }
   ev.flashes.forEach(function (f) { f.t -= dt; });
   ev.flashes = ev.flashes.filter(function (f) { return f.t > 0; });
+  if (ev.phase === "closing") {
+    ev.closeT -= dt;
+    ev.t = Math.max(0, ev.closeT);
+    if (ev.ship && ev.ship.active) ev.ship.x += ev.ship.vx * dt;
+    if (!SETTINGS.reducedFx && QUALITY.tier < 2 && Math.random() < 0.4)
+      burst(ev.x + (Math.random() * 80 - 40), ev.y - 40 - Math.random() * 70,
+        1, [ev.def.color, "#fff3dd"], 60, 0.5, 3);
+    if (ev.closeT <= 0)
+      finishDynamicEvent(ev.closeSuccess, ev.closeReason, ev.rewardOverride);
+    return;
+  }
   if (ev.phase === "prep") {
     ev.t -= dt;
+    if (ev.ship && ev.ship.active) ev.ship.x += ev.ship.vx * dt;
     if (!SETTINGS.reducedFx && QUALITY.tier < 2 && Math.random() < 0.35)
       burst(ev.x + (Math.random() * 120 - 60), ev.y + (Math.random() * 70 - 35),
         1, [ev.def.color], 45, 0.45, 3);
@@ -3988,11 +4379,24 @@ function updateDynamicEvent(dt) {
       finishDynamicEvent(false, "tempo esgotado");
       return;
     }
+  } else if (ev.id === "portal_dimensional") {
+    updatePortalEvent(ev, dt);
+  } else if (ev.id === "invasao_alienigena") {
+    updateInvasionEvent(ev, dt);
   }
 }
 function eventProgress(ev) {
   if (!ev) return 0;
   if (ev.phase === "prep") return 1 - Math.max(0, ev.t) / ev.def.prepTime;
+  if (ev.phase === "closing") return 1;
+  if (ev.id === "portal_dimensional" && ev.core)
+    return Math.max(1 - ev.core.hp / ev.core.maxHp,
+      Math.min(0.5, ev.elapsed / ev.duration * 0.5));
+  if (ev.id === "invasao_alienigena") {
+    if (ev.commander)
+      return 0.5 + 0.5 * (1 - Math.max(0, ev.commander.hp) / ev.commander.maxHp);
+    return ev.groupIdx / Math.max(1, ev.def.params.groups.length) * 0.5;
+  }
   if (ev.id === "area_contaminada") {
     var left = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
     return ev.targetTotal ? 1 - left / ev.targetTotal : 0;
@@ -4004,6 +4408,21 @@ function eventProgress(ev) {
 function eventObjectiveText(ev) {
   if (ev.phase === "prep")
     return "Preparação: " + ev.def.objective;
+  if (ev.phase === "closing")
+    return ev.id === "portal_dimensional"
+      ? "O portal está fechando…" : "A nave está recuando…";
+  if (ev.id === "portal_dimensional" && ev.core)
+    return "Destrua o núcleo: " + Math.max(0, Math.ceil(ev.core.hp)) + "/" +
+      ev.core.maxHp + " · onda " + ev.waveIdx + "/" + ev.def.params.maxWaves +
+      " · ou sobreviva até fechar";
+  if (ev.id === "invasao_alienigena") {
+    if (ev.commander && !ev.commander.dead)
+      return "Derrote o Comandante: " + Math.max(0, Math.ceil(ev.commander.hp)) +
+        "/" + ev.commander.maxHp + " de vida";
+    if (ev.commanderSpawned) return "Cápsula de comando descendo — prepare-se!";
+    return "Contenha os grupos (" + ev.groupIdx + "/" +
+      ev.def.params.groups.length + ") · o comandante vem aí";
+  }
   if (ev.id === "area_contaminada") {
     var left = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
     return ev.def.objective + " · restam " + left + "/" + ev.targetTotal;
@@ -4017,6 +4436,19 @@ function eventObjectiveText(ev) {
 function updateEventAlert() {
   if (!ui.eventAlert) return;
   var ev = G && G.eventDirector ? G.eventDirector.active : null;
+  var cmd = ev && ev.id === "invasao_alienigena" && ev.commander &&
+    !ev.commander.dead ? ev.commander : null;
+  if (cmd && !(G.boss && !G.boss.dead)) {
+    ui.bossWrap.classList.remove("hidden");
+    if (hudCache.cmdName !== 1) {
+      hudCache.cmdName = 1;
+      ui.bossName.textContent = "◍ COMANDANTE EXTRATERRESTRE";
+    }
+    hudWidth(ui.bossFill, "boss", Math.max(0, cmd.hp) / cmd.maxHp * 100);
+  } else if (hudCache.cmdName) {
+    hudCache.cmdName = 0;
+    if (!(G.boss && !G.boss.dead)) ui.bossWrap.classList.add("hidden");
+  }
   if (!ev || G.state === "menu") {
     ui.eventAlert.classList.add("hidden");
     document.body.classList.remove("event-active");
@@ -4032,7 +4464,13 @@ function updateEventAlert() {
     (ev.phase === "prep" ? "começa em " + secs + "s" : secs + "s");
   var objective = eventObjectiveText(ev);
   var reward = "Recompensa: " + eventRewardText(ev.def) +
-    " · inimigos do evento: " + (eventEnemyCount(ev.instanceId) + ev.pendingSpawns);
+    (ev.id === "portal_dimensional" && ev.def.coreReward
+      ? " · núcleo: +" + ev.def.coreReward.coins + " moedas" +
+        (ev.def.coreReward.dust ? " e +" + ev.def.coreReward.dust + " de Poeira" : "")
+      : "") +
+    " · inimigos do evento: " + (eventEnemyCount(ev.instanceId) +
+      (ev.id === "portal_dimensional" || ev.id === "invasao_alienigena"
+        ? eventPendingCount(ev) : ev.pendingSpawns));
   if (hudCache.eventName !== name) { hudCache.eventName = name; ui.eventName.textContent = name; }
   if (hudCache.eventMeta !== meta) { hudCache.eventMeta = meta; ui.eventMeta.textContent = meta; }
   if (hudCache.eventObjective !== objective) {
@@ -4059,7 +4497,17 @@ function dynamicEventSnapshot() {
       pendingSpawns: dir.active.pendingSpawns,
       spawnedTotal: dir.active.spawnedTotal, targetTotal: dir.active.targetTotal,
       channel: dir.active.channel, progress: eventProgress(dir.active),
-      objective: eventObjectiveText(dir.active), forced: dir.active.forced
+      objective: eventObjectiveText(dir.active), forced: dir.active.forced,
+      core: dir.active.core ? { hp: dir.active.core.hp,
+        maxHp: dir.active.core.maxHp, x: dir.active.core.x, y: dir.active.core.y } : null,
+      waveIdx: dir.active.waveIdx || 0, groupIdx: dir.active.groupIdx || 0,
+      capsules: dir.active.capsules ? dir.active.capsules.length : 0,
+      commanderSpawned: !!dir.active.commanderSpawned,
+      commander: dir.active.commander ? { hp: dir.active.commander.hp,
+        maxHp: dir.active.commander.maxHp, dead: dir.active.commander.dead,
+        x: dir.active.commander.x, y: dir.active.commander.y } : null,
+      ship: dir.active.ship ? { x: dir.active.ship.x, y: dir.active.ship.y,
+        active: dir.active.ship.active } : null
     } : null,
     plan: dir.plan ? { id: dir.plan.id, triggerAt: dir.plan.triggerAt,
       elapsed: dir.plan.elapsed, waited: dir.plan.waited, anchorSeed: dir.plan.anchorSeed,
@@ -4178,6 +4626,17 @@ function update(dt) {
   // golpe corpo a corpo em arco (vizinhos pela grade espacial)
   if (p.atkT > 0) {
     p.atkT -= dtP;
+    var meleeCoreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+    if (meleeCoreEv && p.hitSet.indexOf(meleeCoreEv.core) < 0) {
+      var mdx = meleeCoreEv.core.x - p.x, mdy = meleeCoreEv.core.y - p.y;
+      var md = Math.hypot(mdx, mdy);
+      if (md < p.curRange + meleeCoreEv.core.r &&
+          Math.abs(angleDiff(Math.atan2(mdy, mdx), p.facing)) < p.curArc / 2) {
+        p.hitSet.push(meleeCoreEv.core);
+        p.swingHits++;
+        damageEventCore(meleeCoreEv, p.curDmg, Math.atan2(mdy, mdx), p.atkStep, "player");
+      }
+    }
     queryGrid(p.x, p.y, p.curRange + 48, function (e) {
       if (e.dead || e.state === "spawn" || p.hitSet.indexOf(e) >= 0) return;
       var dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
@@ -4469,7 +4928,8 @@ function updateProjectiles(dt) {
       dead = true;
     }
     if (dead) {
-      burst(pr.x, pr.y, 5, ["#c9a06b", "#8d7a63"], 70, 0.3, 3);
+      burst(pr.x, pr.y, 5, pr.kind === "plasma"
+        ? ["#7dffcb", "#b388ff", "#fff3dd"] : ["#c9a06b", "#8d7a63"], 70, 0.3, 3);
       G.projectiles.splice(i, 1);
     }
   }
@@ -4869,6 +5329,207 @@ function updateEnemy(e, dt) {
       e.state = "windup"; e.stateT = e.windupMax; e.summonCd = e.cdMax;
       AudioSys.horn();
       floater(e.x, e.y - 52, "Ele vai chamar reforços!", "#ff9a3d", 15);
+    }
+    return;
+  }
+
+
+  /* ===== Expansão Fase 2 — IA dos invasores e do portal =====
+     Invasor longe do jogador ocupa o ponto de domínio da cápsula; perto,
+     cada classe luta do seu jeito, sempre com preparo telegrafado. */
+  if (e.dynamicEventRole === "invader" && dist > 460 &&
+      e.holdX !== undefined && e.state !== "windup" && e.state !== "strike") {
+    var hdx = e.holdX - e.x, hdy = e.holdY - e.y, hd = Math.hypot(hdx, hdy);
+    e.facing = ang;
+    if (hd > 26) { steerMove(e, Math.atan2(hdy, hdx), esp(e) * 0.8, dt); e.walk += dt * 11; }
+    else e.walk += dt * 3; /* de guarda no ponto, olhando o jogador */
+    return;
+  }
+  if (e.type === "alien_scout") { /* batedor: zigue-zague e bote curto */
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "strike"; e.stateT = 0.16; e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      moveEntity(e, e.strikeDx * 460 * dt, e.strikeDy * 460 * dt);
+      e.walk += dt * 22;
+      if (!e.strikeHit && dist < e.r + tgt.r + 9) { e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng); }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.34; e.atkCd = e.cdMax; }
+      return;
+    }
+    e.facing = ang;
+    if (dist < e.atkRange + p.r + 24 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    var szig = Math.sin(G.time * 6.4 + e.phase * 3) * 0.7;
+    steerMove(e, ang + (dist > 120 ? szig * 0.5 : szig), esp(e), dt);
+    e.walk += dt * 19;
+    return;
+  }
+  if (e.type === "alien_warrior") { /* guerreiro: avanço e corte em arco curto */
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "strike"; e.stateT = 0.2; e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+        AudioSys.swing(1);
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      moveEntity(e, e.strikeDx * 330 * dt, e.strikeDy * 330 * dt);
+      e.walk += dt * 17;
+      if (!e.strikeHit && dist < e.r + tgt.r + 16) { e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng); }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.42; e.atkCd = e.cdMax; }
+      return;
+    }
+    e.facing = ang;
+    if (dist < e.atkRange + p.r + 30 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    if (dist > e.r + tgt.r - 2) {
+      var worb = dist > 110 && dist < 240 && e.atkCd > 0.3
+        ? ang + e.orbitDir * 0.8 : ang;
+      steerMove(e, worb, esp(e), dt);
+      e.walk += dt * 14;
+    }
+    return;
+  }
+  if (e.type === "alien_soldier" || e.type === "alien_plasma") {
+    /* atiradores: mantêm distância e disparam plasma telegrafado */
+    e.facing = ang;
+    var keepNear = e.type === "alien_plasma" ? 250 : 215;
+    var keepFar = e.type === "alien_plasma" ? 375 : 335;
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.3) e.lockAng = ang;
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "recover"; e.stateT = 0.42; e.atkCd = e.cdMax;
+        AudioSys.plasma();
+        var pspd = e.type === "alien_plasma" ? 430 : 390;
+        G.projectiles.push({
+          x: e.x + Math.cos(e.lockAng) * 22, y: e.y - 16 + Math.sin(e.lockAng) * 22,
+          vx: Math.cos(e.lockAng) * pspd, vy: Math.sin(e.lockAng) * pspd,
+          dmg: e.dmg, life: 1.5, source: e, targetKind: "player", kind: "plasma"
+        });
+      }
+      return;
+    }
+    if (dist < keepNear) steerMove(e, ang + Math.PI, esp(e), dt);
+    else if (dist > keepFar) steerMove(e, ang, esp(e), dt);
+    else steerMove(e, ang + e.orbitDir * Math.PI / 2, esp(e) * 0.55, dt);
+    e.walk += dt * 11;
+    e.orbitT -= dt;
+    if (e.orbitT <= 0) { e.orbitDir *= -1; e.orbitT = 2 + Math.random() * 2; }
+    if (dist < e.atkRange + 60 && dist > 110 && e.atkCd <= 0 &&
+        !lineBlocked(e.x, e.y, tgt.x, tgt.y, 5)) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+    }
+    return;
+  }
+  if (e.type === "combat_robot" || e.type === "alien_tank") {
+    /* pesados: pancada em área com preparo longo e recuperação longa */
+    var slamR = e.type === "alien_tank" ? 98 : 80;
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (Math.random() < 0.4)
+        burst(e.x, e.y - e.r - 8, 1, ["#7dd8ff", "#ffd166"], 60, 0.35, 3);
+      if (e.stateT <= 0) {
+        e.state = "recover"; e.stateT = e.type === "alien_tank" ? 0.75 : 0.6;
+        e.atkCd = e.cdMax;
+        AudioSys.slam();
+        addShake(dist < 220 ? 5 : 2);
+        burst(e.x + Math.cos(e.lockAng) * 34, e.y + 20, 15,
+          ["#7dd8ff", "#c9a06b", "#e2c491"], 150, 0.55, 5);
+        if (dist < slamR + p.r * 0.4)
+          hitTarget(e, e.dmg, Math.atan2(tgt.y - e.y, tgt.x - e.x));
+      }
+      return;
+    }
+    e.facing = ang;
+    if (dist < slamR - 8 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+      AudioSys.grunt();
+      return;
+    }
+    if (dist > e.r + tgt.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 8; }
+    return;
+  }
+  if (e.type === "alien_commander") {
+    /* miniboss do evento: fases simples por vida, sem virar chefe de capítulo */
+    var frac = e.hp / e.maxHp;
+    var phase = frac > 0.66 ? 1 : frac > 0.33 ? 2 : 3;
+    if (phase !== e.cmdPhase) {
+      e.cmdPhase = phase;
+      e.speed = ENEMIES.alien_commander.speed * (phase === 3 ? 1.3 : phase === 2 ? 1.14 : 1);
+      floater(e.x, e.y - 84, phase === 3 ? "◍ O COMANDANTE ENFURECEU!"
+        : "◍ O comandante mudou de tática!", "#7dffcb", 16);
+      AudioSys.commander();
+      burst(e.x, e.y - 20, SETTINGS.reducedFx ? 10 : 24,
+        ["#7dffcb", "#b388ff", "#fff3dd"], 170, 0.6, 5);
+    }
+    e.plasmaCd = Math.max(0, (e.plasmaCd || 0) - dt);
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.35) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        if (e.atkKind === "plasma") {
+          e.state = "recover"; e.stateT = 0.55; e.atkCd = e.cdMax;
+          e.plasmaCd = phase === 3 ? 2.6 : phase === 2 ? 3.4 : 4.2;
+          AudioSys.plasma();
+          var shots = phase === 1 ? 3 : 5;
+          for (var psi = 0; psi < shots; psi++) {
+            var pa = e.lockAng + (psi - (shots - 1) / 2) * 0.17;
+            G.projectiles.push({
+              x: e.x + Math.cos(pa) * 26, y: e.y - 20 + Math.sin(pa) * 26,
+              vx: Math.cos(pa) * 410, vy: Math.sin(pa) * 410,
+              dmg: 11, life: 1.5, source: e, targetKind: "player", kind: "plasma"
+            });
+          }
+        } else {
+          e.state = "strike"; e.stateT = 0.22; e.strikeHit = false;
+          e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+          AudioSys.swing(2);
+        }
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      moveEntity(e, e.strikeDx * 380 * dt, e.strikeDy * 380 * dt);
+      e.walk += dt * 16;
+      if (!e.strikeHit && dist < e.r + tgt.r + 18) { e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng); }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.5; e.atkCd = e.cdMax; }
+      return;
+    }
+    e.facing = ang;
+    if (dist > 190 && dist < 430 && e.plasmaCd <= 0 && e.atkCd <= 0 &&
+        !lineBlocked(e.x, e.y, tgt.x, tgt.y, 6)) {
+      e.state = "windup"; e.stateT = 0.7; e.windupMax = 0.7;
+      e.atkKind = "plasma"; e.lockAng = ang;
+      floater(e.x, e.y - 84, "◍ Rajada de plasma!", "#7dffcb", 14);
+      return;
+    }
+    if (dist < e.atkRange + p.r + 34 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = ENEMIES.alien_commander.windup;
+      e.windupMax = ENEMIES.alien_commander.windup;
+      e.atkKind = "slash"; e.lockAng = ang;
+      return;
+    }
+    if (dist > e.r + tgt.r - 2) {
+      var corb = dist > 150 && dist < 300 && e.atkCd > 0.4
+        ? ang + e.orbitDir * 0.75 : ang;
+      steerMove(e, corb, esp(e), dt);
+      e.walk += dt * 12;
     }
     return;
   }
@@ -8528,6 +9189,153 @@ function drawEliteMark(e) {
   ctx.strokeText(M.icon, e.x, iy);
   ctx.fillStyle = M.color; ctx.fillText(M.icon, e.x, iy);
 }
+
+/* ===== Expansão Fase 2 — sprites originais por código =====
+   Silhueta + cor + símbolo por classe: batedor fino com antenas, guerreiro
+   de lâmina, atiradores de canhão de plasma, tanque blindado largo,
+   comandante com capa e crista. Preparo sempre telegrafado no chão/linha. */
+function drawAlien(e) {
+  var kind = e.type;
+  var big = kind === "alien_tank" || kind === "alien_commander";
+  var scale = kind === "alien_tank" ? 1.45 : kind === "alien_commander" ? 1.3
+    : kind === "alien_scout" ? 0.88 : 1;
+  /* telegrafia do preparo */
+  if (e.state === "windup") {
+    var prog = 1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax);
+    if (kind === "alien_soldier" || kind === "alien_plasma" ||
+        (kind === "alien_commander" && e.atkKind === "plasma")) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(125,255,203," + (0.35 + prog * 0.55) + ")";
+      ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y - 16);
+      ctx.lineTo(e.x + Math.cos(e.lockAng) * 300, e.y - 16 + Math.sin(e.lockAng) * 300);
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.restore();
+    } else if (kind === "alien_tank") {
+      ctx.fillStyle = "rgba(214,58,47," + (0.12 + prog * 0.22) + ")";
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, 98, 45, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, 98, 45, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.save(); ctx.translate(e.x, e.y + 8); ctx.rotate(e.lockAng);
+      ctx.fillStyle = "rgba(214,58,47," + (0.14 + prog * 0.2) + ")";
+      ctx.fillRect(14, -14, 96, 28);
+      ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 2.5; ctx.setLineDash([10, 7]);
+      ctx.strokeRect(14, -14, 96, 28); ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+  var bob = Math.abs(Math.sin(e.walk)) * (big ? 2 : 3.5);
+  shadow(e.x, e.y + 16 * scale, 17 * scale);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.state === "spawn") ctx.globalAlpha = 0.5;
+  ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * scale, scale);
+  var C = function (c) { return e.flash > 0 ? flashColor() : c; };
+  var skin = kind === "alien_tank" ? "#5f8f6a" : kind === "alien_commander" ? "#7ac74f" : "#69b96b";
+  var suit = kind === "alien_commander" ? "#3d2b63" : kind === "alien_tank" ? "#37474f"
+    : kind === "alien_warrior" ? "#5b3a6e" : "#2e5e63";
+  var trim = kind === "alien_commander" ? "#ffd166" : "#7dffcb";
+  var leg = Math.sin(e.walk) * 6;
+  if (kind === "alien_commander") { /* capa atrás */
+    R(-20, -24 - bob, 12, 38, C("#6e2b4f"));
+    R(-20, 8 - bob, 12, 6, C("#ffd166"));
+  }
+  R(-8 + leg * 0.6, 4 - bob, 7, 12, C(suit)); R(2 - leg * 0.6, 4 - bob, 7, 12, C(suit));
+  R(-10 + leg * 0.6, 14 - bob, 10, 5, C("#263238")); R(1 - leg * 0.6, 14 - bob, 10, 5, C("#263238"));
+  var torsoW = kind === "alien_tank" ? 38 : 24;
+  R(-torsoW / 2, -17 - bob, torsoW, 22, C(suit));
+  R(-torsoW / 2, -17 - bob, torsoW, 6, C(trim));
+  R(-4, -9 - bob, 8, 8, C("#b388ff")); /* núcleo no peito */
+  if (kind === "alien_tank") {
+    R(-24, -22 - bob, 12, 26, C("#546e7a")); R(12, -22 - bob, 12, 26, C("#546e7a"));
+    R(-24, -22 - bob, 12, 6, C("#7dffcb")); R(12, -22 - bob, 12, 6, C("#7dffcb"));
+  }
+  /* braços e arma por classe */
+  var raise = e.state === "windup" ? -12 : 0;
+  R(-torsoW / 2 - 6, -13 - bob, 6, 15, C(skin));
+  if (kind === "alien_warrior" || kind === "alien_commander") {
+    R(torsoW / 2, -14 - bob + raise, 6, 14, C(skin));
+    ctx.save(); ctx.translate(torsoW / 2 + 4, -12 - bob + raise);
+    ctx.rotate(e.state === "strike" ? 0.9 : e.state === "windup" ? -0.9 : 0.25);
+    R(0, -2, 26, 5, C("#cfd8dd")); R(22, -4, 8, 9, C("#7dffcb"));
+    ctx.restore();
+  } else if (kind === "alien_soldier" || kind === "alien_plasma") {
+    R(torsoW / 2, -12 - bob, 14, 7, C("#37474f"));
+    R(torsoW / 2 + 12, -14 - bob, 8, 11, C("#263238"));
+    var charge = e.state === "windup"
+      ? 3 + (1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax)) * 6 : 3;
+    ctx.fillStyle = e.flash > 0 ? flashColor() : "#7dffcb";
+    ctx.beginPath(); ctx.arc(torsoW / 2 + 22, -9 - bob, charge, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === "alien_tank") {
+    R(18, -16 - bob + raise, 10, 24, C("#546e7a"));
+    R(16, 6 - bob + raise, 14, 8, C("#37474f"));
+  } else { /* batedor: garras */
+    R(torsoW / 2, -12 - bob + raise, 6, 13, C(skin));
+    R(torsoW / 2 + 4, -2 - bob + raise, 9, 3, C("#eafff5"));
+    R(torsoW / 2 + 4, 3 - bob + raise, 9, 3, C("#eafff5"));
+  }
+  /* cabeça alongada, olhos grandes, antenas */
+  R(-7, -34 - bob, 16, 17, C(skin));
+  R(2, -22 - bob, 9, 6, C(skin));
+  R(3, -29 - bob, 6, 7, C("#12241a"));
+  R(4, -28 - bob, 3, 3, C("#7dffcb"));
+  ctx.strokeStyle = C(skin); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-3, -34 - bob); ctx.lineTo(-9, -46 - bob); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, -34 - bob); ctx.lineTo(6, -47 - bob); ctx.stroke();
+  ctx.fillStyle = C(trim);
+  ctx.beginPath(); ctx.arc(-9, -47 - bob, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -48 - bob, 3.5, 0, Math.PI * 2); ctx.fill();
+  if (kind === "alien_commander") { /* crista dourada */
+    R(-8, -42 - bob, 18, 6, C("#ffd166"));
+    R(-4, -50 - bob, 5, 9, C("#ffd166")); R(3, -52 - bob, 5, 11, C("#ffd166"));
+  }
+  if (kind === "alien_tank") R(-10, -38 - bob, 22, 7, C("#546e7a"));
+  ctx.restore();
+  if (kind === "alien_commander") {
+    label(e.x, e.y - 86, "◍ COMANDANTE");
+    hpBar(e, 64, -72);
+  } else if (kind === "alien_tank") hpBar(e, 54, -62);
+  else hpBar(e, 38, -54);
+}
+function drawRobot(e) {
+  if (e.state === "windup") {
+    var prog = 1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax);
+    ctx.fillStyle = "rgba(214,58,47," + (0.12 + prog * 0.22) + ")";
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, 80, 37, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, 80, 37, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  var bob = Math.abs(Math.sin(e.walk)) * 2;
+  shadow(e.x, e.y + 18, 22);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.state === "spawn") ctx.globalAlpha = 0.5;
+  ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
+  var C = function (c) { return e.flash > 0 ? flashColor() : c; };
+  var leg = Math.sin(e.walk) * 7;
+  R(-13 + leg * 0.6, 6 - bob, 10, 13, C("#455a64")); R(4 - leg * 0.6, 6 - bob, 10, 13, C("#37474f"));
+  R(-15 + leg * 0.6, 17 - bob, 13, 5, C("#263238")); R(3 - leg * 0.6, 17 - bob, 13, 5, C("#263238"));
+  R(-17, -20 - bob, 34, 27, C("#546e7a"));
+  R(-17, -20 - bob, 34, 7, C("#78909c"));
+  R(-6, -10 - bob, 12, 10, C("#263238"));
+  ctx.fillStyle = C("#b388ff");
+  ctx.beginPath(); ctx.arc(0, -5 - bob, 4.5, 0, Math.PI * 2); ctx.fill();
+  var raise = e.state === "windup" ? -16 : 0;
+  R(-24, -17 - bob, 8, 22, C("#455a64")); R(-26, 3 - bob, 12, 8, C("#37474f"));
+  R(16, -17 - bob + raise, 8, 22, C("#455a64")); R(14, 3 - bob + raise, 12, 8, C("#37474f"));
+  R(-11, -38 - bob, 22, 17, C("#607d8b"));
+  R(-11, -38 - bob, 22, 5, C("#78909c"));
+  R(0, -31 - bob, 9, 5, C("#ff3b2f")); /* olho único vermelho */
+  ctx.strokeStyle = C("#90a4ae"); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-6, -38 - bob); ctx.lineTo(-12, -50 - bob); ctx.stroke();
+  ctx.fillStyle = C("#7dd8ff");
+  ctx.beginPath(); ctx.arc(-12, -51 - bob, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  hpBar(e, 46, -58);
+}
+
 function drawEnemyDispatch(e) {
   if (e.state === "spawn") { /* surgindo: anel tracejado avisa onde nasce */
     ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 3;
@@ -8550,6 +9358,8 @@ function drawEnemyDispatch(e) {
   else if (e.type === "carcara") drawCarcara(e);
   else if (e.type === "fire") drawFire(e);
   else if (e.type === "horn") drawHorn(e);
+  else if (e.type === "combat_robot") drawRobot(e);
+  else if (e.type.indexOf("alien_") === 0) drawAlien(e);
   else if (e.bossKind === "carcRei") drawKing(e);
   else if (e.bossKind === "boitata") drawBoitata(e);
   else drawBoss(e);
@@ -8623,6 +9433,17 @@ function drawPickups() {
 function drawProjectiles() {
   G.projectiles.forEach(function (pr) {
     shadow(pr.x, pr.y + 16, 7);
+    if (pr.kind === "plasma") {
+      ctx.strokeStyle = "rgba(125,255,203,.75)"; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(pr.x - pr.vx * 0.07, pr.y - pr.vy * 0.07);
+      ctx.lineTo(pr.x, pr.y); ctx.stroke();
+      ctx.fillStyle = "#b388ff";
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#eafff5";
+      ctx.beginPath(); ctx.arc(pr.x, pr.y, 4, 0, Math.PI * 2); ctx.fill();
+      return;
+    }
     R(pr.x - 5, pr.y - 5, 10, 10, "#7d7468");
     R(pr.x - 5, pr.y - 5, 10, 4, "#a39a8c");
     ctx.strokeStyle = "rgba(255,233,196,.55)"; ctx.lineWidth = 3;
@@ -8919,13 +9740,102 @@ function drawDynamicEventGround() {
     ctx.stroke();
     if (!prep) label(ev.x, ev.y - 76, "▣ TESOURO GUARDADO");
   }
+
+  if (ev.id === "portal_dimensional") {
+    /* rachaduras luminosas + símbolos tecnológicos no chão */
+    var crackN = SETTINGS.reducedFx || QUALITY.tier >= 2 ? 5 : 9;
+    ctx.strokeStyle = prep ? "rgba(179,136,255,.75)" : "rgba(179,136,255,.95)";
+    ctx.lineWidth = 3;
+    for (var ci2 = 0; ci2 < crackN; ci2++) {
+      var ca = ci2 / crackN * Math.PI * 2 + (ev.seed % 10) * 0.13;
+      var cx0 = ev.x + Math.cos(ca) * 34, cy0 = ev.y + 16 + Math.sin(ca) * 16;
+      ctx.beginPath(); ctx.moveTo(cx0, cy0);
+      var seg = prep ? 2 : 3;
+      for (var cs = 1; cs <= seg; cs++) {
+        var cr = 34 + cs * 34;
+        var jitter = Math.sin(ev.seed * 0.001 + ci2 * 7.3 + cs * 2.1) * 14;
+        ctx.lineTo(ev.x + Math.cos(ca) * cr + jitter * 0.4,
+          ev.y + 16 + Math.sin(ca) * cr * 0.46 + jitter * 0.25);
+      }
+      ctx.stroke();
+    }
+    var symN = SETTINGS.reducedFx ? 4 : 8;
+    ctx.strokeStyle = "rgba(125,216,255,.85)"; ctx.lineWidth = 2.5;
+    for (var si3 = 0; si3 < symN; si3++) {
+      var sa2 = si3 / symN * Math.PI * 2 + G.time * (SETTINGS.reducedFx ? 0 : 0.25);
+      var sx2 = ev.x + Math.cos(sa2) * 118, sy2 = ev.y + 14 + Math.sin(sa2) * 54;
+      if (si3 % 2) {
+        ctx.beginPath();
+        ctx.moveTo(sx2, sy2 - 9); ctx.lineTo(sx2 + 8, sy2 + 7); ctx.lineTo(sx2 - 8, sy2 + 7);
+        ctx.closePath(); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(sx2, sy2, 7, 0, Math.PI * 2); ctx.stroke();
+        R(sx2 - 2, sy2 - 2, 4, 4, "#7dd8ff");
+      }
+    }
+    if (!prep && ev.phase !== "closing")
+      label(ev.x, ev.y - 178, "◉ NÚCLEO DO PORTAL — destrua!");
+  }
+  if (ev.id === "invasao_alienigena") {
+    /* sombra da nave atravessando o terreno */
+    if (ev.ship && ev.ship.active) {
+      ctx.fillStyle = "rgba(10,18,24,.42)";
+      ctx.beginPath();
+      ctx.ellipse(ev.ship.x, ev.ship.y + 150, 210, 62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(10,18,24,.30)";
+      ctx.beginPath();
+      ctx.ellipse(ev.ship.x, ev.ship.y + 150, 300, 88, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    /* pontos de domínio: triângulos marcados no chão */
+    ev.holdPoints.forEach(function (h, hi2) {
+      ctx.strokeStyle = "rgba(125,255,203,.8)"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(h.x, h.y - 26); ctx.lineTo(h.x + 24, h.y + 16); ctx.lineTo(h.x - 24, h.y + 16);
+      ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = "#7dffcb"; ctx.font = "800 13px Sora, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("◍", h.x, h.y + 8);
+    });
+    /* cápsulas: anel de impacto + feixe de luz */
+    ev.capsules.forEach(function (cap) {
+      var cprog = 1 - Math.max(0, cap.t) / cap.max;
+      ctx.fillStyle = "rgba(125,255,203," + (0.10 + cprog * 0.16) + ")";
+      ctx.beginPath();
+      ctx.ellipse(cap.x, cap.y + 10, def.params.impactR, def.params.impactR * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "rgba(125,255,203,.30)";
+      ctx.beginPath();
+      ctx.ellipse(cap.x, cap.y + 10, def.params.impactR * cprog,
+        def.params.impactR * 0.46 * cprog, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = cap.kind === "commander" ? "#ffd166" : "#7dffcb";
+      ctx.lineWidth = 3.5; ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.ellipse(cap.x, cap.y + 10, def.params.impactR, def.params.impactR * 0.46, 0, 0, Math.PI * 2);
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(184,255,224,.16)";
+      ctx.beginPath();
+      ctx.moveTo(cap.x - 16, cap.y - 300); ctx.lineTo(cap.x + 16, cap.y - 300);
+      ctx.lineTo(cap.x + 44, cap.y + 12); ctx.lineTo(cap.x - 44, cap.y + 12);
+      ctx.closePath(); ctx.fill();
+      label(cap.x, cap.y - def.params.impactR * 0.46 - 16,
+        cap.kind === "commander" ? "◍ CÁPSULA DE COMANDO!" : "◍ Cápsula descendo!");
+    });
+    if (!prep && ev.phase !== "closing")
+      label(ev.x, ev.y - 178, "◍ ZONA DE INVASÃO");
+  }
   ev.zones.forEach(function (z) {
     var prog = 1 - Math.max(0, z.t) / z.max;
     ctx.fillStyle = ev.id === "tempestade_eletrica"
-      ? "rgba(125,216,255,.18)" : "rgba(255,138,61,.20)";
+      ? "rgba(125,216,255,.18)"
+      : ev.id === "portal_dimensional" ? "rgba(179,136,255,.20)"
+      : "rgba(255,138,61,.20)";
     ctx.beginPath(); ctx.ellipse(z.x, z.y + 8, z.r, z.r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = ev.id === "tempestade_eletrica"
-      ? "rgba(125,216,255,.34)" : "rgba(255,80,30,.34)";
+      ? "rgba(125,216,255,.34)"
+      : ev.id === "portal_dimensional" ? "rgba(179,136,255,.36)"
+      : "rgba(255,80,30,.34)";
     ctx.beginPath();
     ctx.ellipse(z.x, z.y + 8, z.r * prog, z.r * 0.46 * prog, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -8933,7 +9843,8 @@ function drawDynamicEventGround() {
     ctx.beginPath(); ctx.ellipse(z.x, z.y + 8, z.r, z.r * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = "#fff3dd"; ctx.font = "800 18px Sora, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(ev.id === "tempestade_eletrica" ? "ϟ" : "!", z.x, z.y + 2);
+    ctx.fillText(ev.id === "tempestade_eletrica" ? "ϟ"
+      : ev.id === "portal_dimensional" ? "◉" : "!", z.x, z.y + 2);
     if (ev.id === "chuva_meteoros") {
       var mx = z.x + 90 * (1 - prog), my = z.y - 150 * (1 - prog) - 24;
       ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 4;
@@ -8966,6 +9877,116 @@ function drawDynamicEventFront() {
       label(ev.x, ev.y - 68, "Abrindo " + Math.round(frac * 100) + "%");
     }
   }
+
+  if (ev.id === "portal_dimensional") {
+    /* portal circular pseudo-3D: anel vertical, redemoinho interno,
+       distorção, raios azuis/roxos e núcleo cristalino destrutível */
+    var openFrac = ev.phase === "prep"
+      ? Math.max(0.08, 1 - Math.max(0, ev.t) / def.prepTime)
+      : ev.phase === "closing" ? Math.max(0.05, ev.closeT / 1.25) : 1;
+    var pcx = ev.x, pcy = ev.y - 78;
+    var prx = 56 * openFrac, pry = 88 * openFrac;
+    shadow(ev.x, ev.y + 24, 62 * openFrac);
+    ctx.save();
+    ctx.globalAlpha = 0.30 + openFrac * 0.4;
+    ctx.fillStyle = "#3d2b63";
+    ctx.beginPath(); ctx.ellipse(pcx, pcy, prx, pry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = "#241a4a";
+    ctx.beginPath(); ctx.ellipse(pcx, pcy, prx * 0.78, pry * 0.82, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    var arcs = SETTINGS.reducedFx || QUALITY.tier >= 2 ? 3 : 6;
+    for (var ai = 0; ai < arcs; ai++) {
+      var a0 = G.time * (SETTINGS.reducedFx ? 0.6 : 2.2) + ai / arcs * Math.PI * 2;
+      ctx.strokeStyle = ai % 2 ? "rgba(125,216,255,.85)" : "rgba(217,194,255,.9)";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(pcx, pcy, prx * (0.55 + ai * 0.07), pry * (0.55 + ai * 0.07),
+        0, a0, a0 + 1.5);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#b388ff"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.ellipse(pcx, pcy, prx, pry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#7dd8ff"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(pcx, pcy, prx + 8, pry + 8, 0, 0, Math.PI * 2); ctx.stroke();
+    /* estrutura holográfica: pilares de luz nas laterais */
+    ctx.fillStyle = "rgba(125,216,255,.35)";
+    R(pcx - prx - 14, ev.y - 120 * openFrac, 7, 128 * openFrac, "rgba(125,216,255,.35)");
+    R(pcx + prx + 7, ev.y - 120 * openFrac, 7, 128 * openFrac, "rgba(125,216,255,.35)");
+    R(pcx - prx - 20, ev.y + 2, 19, 9, "#455a64");
+    R(pcx + prx + 1, ev.y + 2, 19, 9, "#455a64");
+    /* raios do anel para o chão */
+    if (ev.phase === "active" && !SETTINGS.reducedFx) {
+      var bolts = QUALITY.tier >= 2 ? 2 : 4;
+      for (var bi = 0; bi < bolts; bi++) {
+        var ba = G.time * 3.1 + bi * 1.9;
+        var bx = pcx + Math.cos(ba) * prx, by = pcy + Math.sin(ba) * pry;
+        var gx = bx + Math.sin(G.time * 17 + bi * 5) * 26, gy = ev.y + 22;
+        ctx.strokeStyle = bi % 2 ? "rgba(125,216,255,.9)" : "rgba(217,194,255,.95)";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(bx, by);
+        ctx.lineTo((bx + gx) / 2 + Math.sin(G.time * 23 + bi) * 16, (by + gy) / 2);
+        ctx.lineTo(gx, gy); ctx.stroke();
+      }
+    }
+    /* núcleo cristalino com vida própria */
+    if (ev.core && ev.core.hp > 0 && ev.phase !== "prep") {
+      var core = ev.core;
+      var pulse2 = SETTINGS.reducedFx ? 0 : Math.sin(G.time * 5) * 3;
+      var cs = (core.r + pulse2) * openFrac;
+      ctx.save(); ctx.translate(core.x, core.y);
+      ctx.fillStyle = core.flash > 0 ? flashColor() : "#b388ff";
+      ctx.beginPath();
+      ctx.moveTo(0, -cs); ctx.lineTo(cs * 0.62, 0); ctx.lineTo(0, cs); ctx.lineTo(-cs * 0.62, 0);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = core.flash > 0 ? flashColor() : "#e6d7ff";
+      ctx.beginPath();
+      ctx.moveTo(0, -cs * 0.55); ctx.lineTo(cs * 0.34, 0); ctx.lineTo(0, cs * 0.55);
+      ctx.lineTo(-cs * 0.34, 0); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      var cw = 96;
+      R(core.x - cw / 2 - 2, core.y - core.r - 30, cw + 4, 13, "rgba(13,7,4,.9)");
+      R(core.x - cw / 2, core.y - core.r - 28,
+        cw * Math.max(0, core.hp / core.maxHp), 9, "#b388ff");
+      label(core.x, core.y - core.r - 40, "◉ NÚCLEO " +
+        Math.max(0, Math.ceil(core.hp)) + "/" + core.maxHp);
+    } else if (ev.phase === "prep") {
+      label(ev.x, ev.y - 178, "◉ Anomalia se formando…");
+    }
+  }
+  if (ev.id === "invasao_alienigena") {
+    /* nave-mãe cruzando alto (silhueta) + cápsulas caindo no feixe */
+    if (ev.ship && ev.ship.active) {
+      var shx2 = ev.ship.x, shy2 = ev.ship.y - 60;
+      ctx.save(); ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "#263238";
+      ctx.beginPath(); ctx.ellipse(shx2, shy2, 190, 42, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#37474f";
+      ctx.beginPath(); ctx.ellipse(shx2, shy2 - 22, 96, 34, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#7dffcb";
+      for (var li = -3; li <= 3; li++) {
+        ctx.beginPath();
+        ctx.arc(shx2 + li * 48, shy2 + 16 + Math.abs(li) * 3, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#b388ff";
+      ctx.beginPath(); ctx.ellipse(shx2, shy2 - 34, 40, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ev.capsules.forEach(function (cap) {
+      var cprog2 = 1 - Math.max(0, cap.t) / cap.max;
+      var cy2 = cap.y - 290 * (1 - cprog2 * cprog2);
+      shadow(cap.x, cap.y + 14, 20 + cprog2 * 14);
+      R(cap.x - 17, cy2 - 30, 34, 46, cap.kind === "commander" ? "#3d2b63" : "#37474f");
+      R(cap.x - 17, cy2 - 30, 34, 9, cap.kind === "commander" ? "#ffd166" : "#7dffcb");
+      R(cap.x - 6, cy2 - 14, 12, 16, "#12241a");
+      R(cap.x - 3, cy2 - 10, 6, 6, "#7dffcb");
+      R(cap.x - 22, cy2 + 8, 8, 14, "#263238");
+      R(cap.x + 14, cy2 + 8, 8, 14, "#263238");
+      if (!SETTINGS.reducedFx && QUALITY.tier < 2)
+        burst(cap.x, cy2 + 18, 1, ["#7dffcb", "#e2c491"], 55, 0.4, 3);
+    });
+  }
   G.enemies.forEach(function (e) {
     if (e.dead || e.dynamicEventId !== ev.instanceId) return;
     var y = e.y - e.r - 34 + (SETTINGS.reducedFx ? 0 : Math.sin(G.time * 6 + e.uid) * 2);
@@ -8973,13 +9994,28 @@ function drawDynamicEventFront() {
     ctx.beginPath(); ctx.arc(e.x, y, 12, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = def.color; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = def.color; ctx.font = "800 14px Sora, sans-serif"; ctx.textAlign = "center";
-    ctx.fillText(ev.id === "area_contaminada" ? "☣" : "▣", e.x, y + 5);
+    ctx.fillText(ev.id === "area_contaminada" ? "☣"
+      : ev.id === "portal_dimensional" ? "◉"
+      : ev.id === "invasao_alienigena" ? "◍" : "▣", e.x, y + 5);
   });
   ev.flashes.forEach(function (f) {
     var alpha = Math.max(0, f.t / f.max);
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (f.kind === "tempestade_eletrica") {
+    if (f.kind === "portal_dimensional" || f.kind === "capsule") {
+      ctx.strokeStyle = f.kind === "capsule" ? "#b8ffe0" : "#e6d7ff";
+      ctx.lineWidth = SETTINGS.reducedFx ? 3 : 5;
+      ctx.beginPath();
+      ctx.moveTo(f.x + 14, f.y - 170);
+      ctx.lineTo(f.x - 10, f.y - 104);
+      ctx.lineTo(f.x + 10, f.y - 96);
+      ctx.lineTo(f.x - 8, f.y - 30);
+      ctx.lineTo(f.x, f.y + 4);
+      ctx.stroke();
+      ctx.fillStyle = f.kind === "capsule"
+        ? "rgba(125,255,203,.4)" : "rgba(179,136,255,.45)";
+      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, f.r, f.r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (f.kind === "tempestade_eletrica") {
       ctx.strokeStyle = "#dff6ff"; ctx.lineWidth = SETTINGS.reducedFx ? 3 : 5;
       ctx.beginPath();
       ctx.moveTo(f.x + 18, f.y - 190);
@@ -9010,6 +10046,10 @@ function drawIndicators() {
     var evp = offscreenPos(dynEv.x, dynEv.y);
     if (evp) drawArrow(evp.cx, evp.cy, evp.a, dynEv.def.color, 1,
       dynEv.def.icon + " EVENTO", "diamond");
+    if (dynEv.commander && !dynEv.commander.dead) {
+      var cmp = offscreenPos(dynEv.commander.x, dynEv.commander.y);
+      if (cmp) drawArrow(cmp.cx, cmp.cy, cmp.a, "#7dffcb", 1, "◍ COMANDANTE", "diamond");
+    }
   }
   if (G.npc.active && !G.npc.talked) {
     var np = offscreenPos(G.npc.x, G.npc.y);
@@ -9584,6 +10624,8 @@ debugPanel.addEventListener("click", function (ev) {
   else if (a === "eventStorm") debugForceDynamicEvent("tempestade_eletrica");
   else if (a === "eventContaminated") debugForceDynamicEvent("area_contaminada");
   else if (a === "eventTreasure") debugForceDynamicEvent("tesouro_guardado");
+  else if (a === "eventPortal") debugForceDynamicEvent("portal_dimensional");
+  else if (a === "eventInvasion") debugForceDynamicEvent("invasao_alienigena");
   else if (a === "eventEnd") debugEndDynamicEvent();
   else if (a === "relic") debugGiveRelic();
   else if (a === "merchant") { debugEnsurePlaying(); G.npc.talked = true; openMerchant(G.wave >= 5 ? 6 : 4); }
@@ -9717,7 +10759,8 @@ window.__game = {
       enemies: G.enemies.map(function (e) {
         return { type: e.type, elite: e.elite || null, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp,
                  state: e.state, mode: e.mode || null,
-                 dynamicEventId: e.dynamicEventId || null };
+                 dynamicEventId: e.dynamicEventId || null,
+        dynamicEventRole: e.dynamicEventRole || null };
       }),
       boss: G.boss && !G.boss.dead ? { hp: G.boss.hp, maxHp: G.boss.maxHp, mode: G.boss.mode,
         kind: G.boss.bossKind, phase: G.boss.bossPhase, x: G.boss.x, y: G.boss.y, alt: G.boss.alt } : null,
@@ -9765,6 +10808,10 @@ window.__game = {
     G.enemies.slice().forEach(function (e) {
       if (!e.dynamicEventId) damageEnemy(e, 9999, 0);
     });
+  },
+  hurtEventCore: function (n) {
+    var ev = activePortalCore();
+    return ev ? damageEventCore(ev, n || 9999, 0, 0, "debug") : false;
   },
   hurtDynamicEventEnemies: function (n) {
     G.enemies.slice().forEach(function (e) {
