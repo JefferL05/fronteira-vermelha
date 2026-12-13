@@ -876,7 +876,7 @@
       <div class="controls-help">
         <div><b>Celular:</b> joystick à esquerda, botões <b>ATAQUE</b> e <b>ESQUIVA</b> à direita.</div>
         <div><b>Teclado:</b> <kbd>WASD</kbd>/<kbd>setas</kbd> move · <kbd>J</kbd> ou <kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala.</div>
-        <div class="wide"><b>Run:</b> mapa com bifurcações, combate, elite, comerciante, descanso, evento e chefe em cada capítulo. <b>Build:</b> 3 personagens, 4 armas, habilidade ativa e 30 relíquias em 5 famílias. <b>Progressão:</b> Poeira de Estrada, desbloqueios e conquistas ficam salvos neste aparelho — dá para continuar a run depois. Se o céu escurecer, vem redemoinho: ele também pega os bichos! Se um portal roxo abrir, destrua o núcleo para recompensa maior; se cápsulas descerem dos feixes de luz, derrube o Comandante para encerrar a invasão.</div>
+        <div class="wide"><b>Run:</b> mapa com bifurcações, combate, elite, comerciante, descanso, evento e chefe em cada capítulo. <b>Build:</b> 3 personagens, 4 armas, habilidade ativa e 30 relíquias em 5 famílias. <b>Progressão:</b> Poeira de Estrada, desbloqueios e conquistas ficam salvos neste aparelho — dá para continuar a run depois. Se o céu escurecer, vem redemoinho: ele também pega os bichos! Se um portal roxo abrir, destrua o núcleo para recompensa maior; se cápsulas descerem dos feixes de luz, derrube o Comandante (ou o Imperador) para encerrar a invasão. Olhos vermelhos no mato são zumbis robóticos: contenha as ondas e derrube o Titã Infectado. E cuidado com o touro mutante: ao apanhar ele se divide em dois menores, até o limite — derrube a manada inteira.</div>
       </div>
       <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
       <p class="credit">Arte e música originais, geradas por código · Efeitos: pixelfx (patch-gg) · MIT</p>
@@ -1150,6 +1150,10 @@
       <button type="button" data-dbg="eventTreasure">Evento: tesouro guardado</button>
       <button type="button" data-dbg="eventPortal">Evento: portal dimensional</button>
       <button type="button" data-dbg="eventInvasion">Evento: invasão alienígena</button>
+      <button type="button" data-dbg="eventZombies">Evento: zumbis robóticos</button>
+      <button type="button" data-dbg="eventBull">Evento: touro multiplicador</button>
+      <button type="button" data-dbg="bossAlfa">Chefe: Touro Alfa</button>
+      <button type="button" data-dbg="bossEmperor">Chefe: Imperador Galáctico</button>
       <button type="button" data-dbg="eventEnd">Encerrar evento</button>
       <button type="button" data-dbg="relic">Dar relíquia</button>
       <button type="button" data-dbg="merchant">Comerciante</button>
@@ -1483,7 +1487,12 @@ var AudioSys = {
   capsule: function () { this.noise(0.4,0.11,300); this.tone(92,0.4,"triangle",0.1,46); },
   shipPass: function () { this.noise(1.2,0.05,480); this.tone(140,1.1,"sine",0.045,210); },
   commander: function () { var s=this; [262,262,392,523].forEach(function(f,i){setTimeout(function(){s.tone(f,0.26,"square",0.05);},i*130);}); },
-  coreHit: function () { this.noise(0.09,0.07,1900); this.tone(660,0.1,"square",0.04,440); }
+  coreHit: function () { this.noise(0.09,0.07,1900); this.tone(660,0.1,"square",0.04,440); },
+  zombie: function () { this.tone(98,0.4,"sawtooth",0.05,61); this.noise(0.25,0.04,900); },
+  spark: function () { this.noise(0.08,0.05,3200); },
+  bullSplit: function () { var s=this; [392,523,659].forEach(function(f,i){setTimeout(function(){s.tone(f,0.18,"triangle",0.06);},i*70);}); this.noise(0.3,0.06,700); },
+  titanRoar: function () { this.tone(73,0.9,"sawtooth",0.12,41); this.noise(0.7,0.09,300); },
+  emperor: function () { var s=this; [196,262,330,392,523].forEach(function(f,i){setTimeout(function(){s.tone(f,0.3,"square",0.05);},i*120);}); }
 };
 
 /* ---------------- Mundo / obstáculos ---------------- */
@@ -1655,7 +1664,49 @@ var ENEMIES = {
   alien_warrior:  { name: "Guerreiro alienígena", cost: 3, hp: 80,  speed: 140, dmg: 13, r: 16, atkRange: 46,  windup: 0.48, cd: 1.3, coins: 3 },
   alien_plasma:   { name: "Atirador de plasma",   cost: 3, hp: 46,  speed: 144, dmg: 12, r: 14, atkRange: 370, windup: 0.75, cd: 2.3, coins: 3 },
   alien_tank:     { name: "Tanque alienígena",    cost: 6, hp: 215, speed: 68,  dmg: 18, r: 26, atkRange: 66,  windup: 0.80, cd: 1.9, coins: 6, armor: 0.75 },
-  alien_commander:{ name: "Comandante extraterrestre", cost: 0, hp: 350, speed: 120, dmg: 16, r: 24, atkRange: 60, windup: 0.55, cd: 1.4, coins: 0, armor: 0.9 }
+  alien_commander:{ name: "Comandante extraterrestre", cost: 0, hp: 350, speed: 120, dmg: 16, r: 24, atkRange: 60, windup: 0.55, cd: 1.4, coins: 0, armor: 0.9 },
+  /* Expansão Fase 3 — zumbis robóticos, touro mutante e chefes de evento.
+     Valores comparáveis aos atuais (básico≈queixada, blindado≈tanque leve,
+     colosso=miniboss, chefes de evento entre Touro Bravo e Carcará-Rei).
+     Hipóteses de balanceamento para teste do Jefferson. */
+  zombie_basic:    { name: "Zumbi robótico",       cost: 2, hp: 58,  speed: 96,  dmg: 11, r: 15, atkRange: 42, windup: 0.5,  cd: 1.25, coins: 2 },
+  zombie_crawler:  { name: "Robô rastejante",      cost: 2, hp: 34,  speed: 172, dmg: 8,  r: 12, atkRange: 36, windup: 0.34, cd: 0.95, coins: 2 },
+  zombie_armored:  { name: "Zumbi blindado",       cost: 5, hp: 190, speed: 66,  dmg: 16, r: 21, atkRange: 58, windup: 0.75, cd: 1.8,  coins: 5, armor: 0.72 },
+  zombie_explosive:{ name: "Infectado explosivo",  cost: 3, hp: 42,  speed: 150, dmg: 16, r: 14, atkRange: 66, windup: 0.85, cd: 9.9,  coins: 3 },
+  zombie_fast:     { name: "Zumbi veloz",          cost: 3, hp: 46,  speed: 205, dmg: 10, r: 13, atkRange: 44, windup: 0.36, cd: 1.05, coins: 3 },
+  zombie_colossus: { name: "Colosso Mecânico",     cost: 0, hp: 400, speed: 62,  dmg: 20, r: 30, atkRange: 72, windup: 0.85, cd: 2.0,  coins: 8, armor: 0.85 },
+  mut_bull:        { name: "Touro mutante",        cost: 0, hp: 260, speed: 150, dmg: 16, r: 26, atkRange: 60, windup: 0.62, cd: 1.6,  coins: 4 },
+  boss_tita:       { name: "Titã Infectado",       cost: 0, hp: 780, speed: 74,  dmg: 22, r: 36, atkRange: 84, windup: 0.8,  cd: 1.9,  coins: 0, armor: 0.9 },
+  boss_touro_alfa: { name: "Touro Alfa",           cost: 0, hp: 720, speed: 128, dmg: 22, r: 44, atkRange: 84, windup: 0.7,  cd: 1.5,  coins: 0 },
+  boss_imperador:  { name: "Imperador Galáctico",  cost: 0, hp: 680, speed: 118, dmg: 17, r: 27, atkRange: 66, windup: 0.6,  cd: 1.35, coins: 0, armor: 0.9 }
+};
+/* Touro mutante: divisão configurável e LIMITADA (sem multiplicação
+   infinita): ao cair à fração splitFrac da vida, divide em 2 da geração
+   seguinte (mais rápidos, menos vida, menores), até maxGen e até o teto
+   de touros vivos. Obstáculos destrutíveis declarados: caixas e barris. */
+var BULL_SPLIT = { splitFrac: 0.5, maxGen: 3, maxAlive: 8, hpMultPerGen: 0.52,
+  speedAddPerGen: 18, radiusSubPerGen: 3, dmgSubPerGen: 2,
+  destructible: ["crate", "barrel"] };
+var BULL_VARIANTS = {
+  fogo:     { name: "Touro de fogo",     color: "#ff8a3d", trail: true },
+  eletrico: { name: "Touro elétrico",    color: "#7dd8ff", dischargeOnSplit: true },
+  blindado: { name: "Touro blindado",    color: "#b9c4cc", armor: 0.72, speedMult: 0.88 },
+  gigante:  { name: "Touro gigante",     color: "#e2574c", hpMult: 1.6, radiusAdd: 8, speedMult: 0.9 }
+};
+/* Chefes da expansão em dados. Jogáveis nesta fase: Titã, Touro Alfa e
+   Imperador (chefes de evento, com barra/fases/recompensa própria).
+   Guardião Dimensional, Colosso (chefe) e Entidade do Vazio ficam só
+   registrados para mapas/fases seguintes — NÃO existem jogáveis ainda. */
+var EXPANSION_BOSSES = {
+  titaInfectado:    { name: "Titã Infectado",      playable: true,  event: "zumbis_roboticos",
+    bonus: { coins: 40, heal: 0, dust: 2 }, achievement: "tita_derrotado" },
+  touroAlfa:        { name: "Touro Alfa",          playable: true,  event: "touro_multiplicador",
+    bonus: { coins: 50, heal: 0, dust: 2 }, achievement: "alfa_derrotado" },
+  imperadorGalactico:{ name: "Imperador Galáctico", playable: true, event: "invasao_alienigena",
+    bonus: { coins: 50, heal: 6, dust: 1 }, achievement: "imperador_derrotado" },
+  guardiaoDimensional:{ name: "Guardião Dimensional", playable: false, futurePhase: 5 },
+  colossoChefe:     { name: "Colosso Mecânico (chefe)", playable: false, futurePhase: 5 },
+  entidadeDoVazio:  { name: "Entidade do Vazio",   playable: false, futurePhase: 5 }
 };
 var ELITES = {
   swift:     { name: "Veloz",     hpMult: 1.2, speedMult: 1.38, dmgMult: 1.1, scale: 0.94, color: "#57c7b8", icon: "»" },
@@ -1716,8 +1767,8 @@ var TORNADO_DEF = {
    registros legados (scheduled:false): o diretor os reconhece para não
    sobrepor eventos maiores, sem duplicar spawner nem mudar seus valores.
    Fase 2 liga portal dimensional e invasão alienígena (com núcleo
-   destrutível, cápsulas e comandante-miniboss). Zumbis robóticos e touro
-   multiplicador seguem como extensões desligadas para a Fase 3. */
+   destrutível, cápsulas e comandante-miniboss). Fase 3 liga zumbis robóticos (Colosso + Titã), touro multiplicador
+   (divisão limitada + Touro Alfa) e o Imperador Galáctico na invasão. */
 var EVENT_RARITIES = {
   comum:    { name: "Comum",    color: "#e8c87a", threat: 1 },
   incomum:  { name: "Incomum",  color: "#57c7b8", threat: 2 },
@@ -1802,6 +1853,7 @@ var DYNAMIC_EVENTS = [
     objective: "Derrote o Comandante extraterrestre para encerrar a invasão",
     endCondition: "derrotar o comandante antes do tempo acabar",
     reward: { coins: 100, heal: 36, dust: 3 },
+    emperorReward: { coins: 150, heal: 42, dust: 4 },
     scheduled: true, major: true,
     alert: "INVASÃO ALIENÍGENA IDENTIFICADA", color: "#7dffcb",
     params: { radius: 270, groupEvery: 12, commanderAt: 22,
@@ -1811,16 +1863,28 @@ var DYNAMIC_EVENTS = [
         ["alien_tank", "alien_warrior", "alien_scout"],
         ["alien_plasma", "alien_warrior", "alien_tank"]],
       commanderEscort: ["alien_scout", "alien_scout"] } },
-  { id: "zumbis_roboticos", name: "Zumbis Robóticos", icon: "✦", rarity: "epico",
-    weight: 0, prepTime: 3.5, duration: 45, minDifficulty: 5, chapters: [1, 2],
-    nodeKinds: [], objective: "Fase 3: conter a infecção mecânica",
-    endCondition: "não implementado nesta fase", reward: { coins: 70, heal: 30, dust: 2 },
-    scheduled: false, major: true, futurePhase: 3 },
+  { id: "zumbis_roboticos", name: "Apocalipse dos Zumbis Robóticos", icon: "☠", rarity: "epico",
+    weight: 8, prepTime: 3.5, duration: 110, minDifficulty: 4, chapters: [1, 2],
+    nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Contenha as ondas infectadas e derrube o Titã Infectado",
+    endCondition: "derrotar o Titã Infectado antes do tempo acabar",
+    reward: { coins: 85, heal: 36, dust: 3 },
+    scheduled: true, major: true,
+    alert: "INFECÇÃO MECÂNICA EM ANDAMENTO", color: "#ff3b2f",
+    params: { radius: 230, waveEvery: 10, titanAt: 58,
+      wavePlan: [["zombie_basic", "zombie_basic", "zombie_crawler"],
+        ["zombie_basic", "zombie_fast", "zombie_explosive", "zombie_basic"],
+        ["zombie_armored", "zombie_basic", "zombie_crawler", "zombie_fast"],
+        ["zombie_colossus", "zombie_basic", "zombie_explosive"]] } },
   { id: "touro_multiplicador", name: "O Touro que se Multiplica", icon: "♟", rarity: "lendario",
-    weight: 0, prepTime: 3.5, duration: 45, minDifficulty: 6, chapters: [1, 2],
-    nodeKinds: [], objective: "Fase 3: derrubar o Touro Alfa e suas divisões limitadas",
-    endCondition: "não implementado nesta fase", reward: { coins: 100, heal: 36, dust: 3 },
-    scheduled: false, major: true, futurePhase: 3 }
+    weight: 6, prepTime: 3.5, duration: 95, minDifficulty: 5, chapters: [1, 2],
+    nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Derrube o touro mutante e todas as divisões (limite declarado)",
+    endCondition: "derrotar todos os touros antes do tempo acabar",
+    reward: { coins: 90, heal: 36, dust: 3 },
+    scheduled: true, major: true,
+    alert: "AMEAÇA ESPECIAL: TOURO MUTANTE", color: "#ff8a3d",
+    params: { radius: 240 } }
 ];
 var DYNAMIC_EVENT_BY_ID = {};
 DYNAMIC_EVENTS.forEach(function (def) { DYNAMIC_EVENT_BY_ID[def.id] = def; });
@@ -2678,6 +2742,10 @@ function spawnEnemy(type, opts) {
   e.armorMult = ENEMIES[type].armor || 1;
   e.holdX = opts.holdX; e.holdY = opts.holdY;
   e.atkKind = null; e.cmdPhase = 1; e.plasmaCd = 2.4;
+  e.gen = opts.gen || 0; e.variant = opts.variant || null;
+  e.fuseT = 0; e.stumbleT = 0; e.chargeChain = 0; e.atkT = 0;
+  e.summonsLeft = 3; e.guardsLeft = 2; e.splitDone = false; e.fuseDone = false;
+  e.mode = "chase"; e.modeT = 0;
   e.targetKind = "player";
   if (G.mission && (G.mission.kind === "defend" || G.mission.kind === "escort") &&
       type !== "boss" && gameRandom() < 0.4) e.targetKind = "defense";
@@ -2717,9 +2785,18 @@ function spawnEnemy(type, opts) {
   e.orbitDir = Math.random() < 0.5 ? -1 : 1; e.orbitT = 1.5 + Math.random() * 2.5;
   e.anchorX = undefined; e.anchorT = 0; e.detourT = 0; e.detourDir = 1; e.dustT = 0;
   e.phase = Math.random() * Math.PI * 2; e.buffT = 0; e.auraT = 0;
-  e.summonCd = 3.2; e.summonsLeft = 3; e.fireTrailT = 0; e.fireTickT = 0; e.tornadoTickT = 0;
+  e.summonCd = 3.2; e.fireTrailT = 0; e.fireTickT = 0; e.tornadoTickT = 0;
   e.burnT = 0; e.burnDps = 0; e.burnTickT = 0; e.slowT = 0;
   e.alt = type === "carcara" ? 46 : (e.bossKind === "carcRei" ? 78 : 0); e.diveX = 0; e.diveY = 0;
+  if (type === "mut_bull") { /* geração/variante escalam os valores da tabela */
+    var BV = BULL_VARIANTS[e.variant] || {};
+    e.hp = e.maxHp = Math.max(18, Math.round(e.maxHp *
+      Math.pow(BULL_SPLIT.hpMultPerGen, e.gen) * (BV.hpMult || 1)));
+    e.speed = (B.speed + BULL_SPLIT.speedAddPerGen * e.gen) * (BV.speedMult || 1);
+    e.r = Math.max(14, B.r - BULL_SPLIT.radiusSubPerGen * e.gen + (BV.radiusAdd || 0));
+    e.dmg = Math.max(8, B.dmg - BULL_SPLIT.dmgSubPerGen * e.gen);
+    if (BV.armor) e.armorMult = BV.armor;
+  }
   e.x = pos.x; e.y = pos.y;
   if (type === "boss") { e.x = opts.x !== undefined ? opts.x : 800; e.y = opts.y !== undefined ? opts.y : 300; }
   e.facing = Math.atan2(p.y - e.y, p.x - e.x);
@@ -3507,7 +3584,9 @@ function damageEnemy(e, dmg, angle, step, source) {
      o 3º golpe empurra 70% mais */
   var kbBase = e.type === "boss" ? (e.mode === "landed" || e.mode === "recover" ? 55 : 22)
     : (e.type === "brute" || e.type === "combat_robot" || e.type === "alien_commander") ? 95
-    : e.type === "alien_tank" ? 45
+    : (e.type === "boss_tita" || e.type === "boss_touro_alfa" || e.type === "zombie_colossus") ? 30
+    : (e.type === "alien_tank" || e.type === "zombie_armored" || e.type === "mut_bull" ||
+       e.type === "boss_imperador") ? 45
     : (e.type === "boar" || e.type === "horn") ? 130 : 170;
   if (e.elite === "armored") kbBase *= 0.35;
   var kb = kbBase * (step === 2 ? 1.7 : 1) * (byPlayer ? 1 : 0.45) *
@@ -3536,6 +3615,15 @@ function damageEnemy(e, dmg, angle, step, source) {
     e.state = "recover"; e.stateT = e.type === "dog" ? 0.35 : 0.5;
     e.atkCd = Math.max(e.atkCd, 0.65);
     floater(e.x, e.y - e.r - 34, "Interrompido!", "#57c7b8", 14);
+  }
+  /* Touro mutante: ao cair à fração declarada, divide em 2 menores em vez
+     de morrer — só até maxGen e até o teto de touros vivos (provado em
+     teste). Na última geração, ou com o teto cheio, morre normalmente. */
+  if (e.type === "mut_bull" && !e.splitDone && e.gen < BULL_SPLIT.maxGen &&
+      e.hp <= e.maxHp * BULL_SPLIT.splitFrac &&
+      bullAliveCount() < BULL_SPLIT.maxAlive) {
+    splitBull(e);
+    return;
   }
   if (killed) {
     e.dead = true; G.kills++;
@@ -3570,6 +3658,12 @@ function damageEnemy(e, dmg, angle, step, source) {
       G.explosions.push({ x: e.x, y: e.y, t: 0.75, max: 0.75, r: HORDE.explosionR });
       floater(e.x, e.y - 40, "VAI EXPLODIR!", "#ff8a3d", 16);
     }
+    if (e.type === "zombie_explosive" && !e.fuseDone) {
+      G.explosions.push({ x: e.x, y: e.y, t: 0.75, max: 0.75, r: 92,
+        dmg: 16, enemyDmg: 30 });
+      floater(e.x, e.y - 40, "☠ VAI EXPLODIR!", "#ff3b2f", 16);
+    }
+    if (e.dynamicEventRole === "eventBoss") onEventBossDeath(e);
     burst(e.x, e.y, e.type === "boss" ? 60 : 24,
       ["#c93a2b", "#8e1f1f", "#e2c491", "#5b3a22"], e.type === "boss" ? 230 : 160, 0.85, 5);
     AudioSys.hit(e.type, step);
@@ -3582,6 +3676,7 @@ function damageEnemy(e, dmg, angle, step, source) {
   } else {
     AudioSys.hit(e.type, step);
     fxHit(e, angle, false);
+    if (e.dynamicEventRole === "eventBoss") checkEventBossPhase(e);
     if (e.type === "boss" && e.bossKind !== "touro") checkBossPhase(e);
     if (e.type === "boss" && e.bossKind === "touro" && !e.enraged && e.hp < e.maxHp * 0.35) {
       if (!G.bossTornadoFired) { G.bossTornadoFired = true; setTimeout(function () {
@@ -3624,10 +3719,10 @@ function updateExplosions(dt) {
     fxDirt(ex.x, ex.y + 20, 0.8, false);
     var p = G.player;
     if (!ex.friendly && !p.dead && Math.hypot(p.x - ex.x, p.y - ex.y) < ex.r + p.r * 0.4)
-      damagePlayer(HORDE.explosionDmg, Math.atan2(p.y - ex.y, p.x - ex.x), null);
+      damagePlayer(ex.dmg || HORDE.explosionDmg, Math.atan2(p.y - ex.y, p.x - ex.x), null);
     G.enemies.slice().forEach(function (e) {
       if (!e.dead && e.type !== "boss" && Math.hypot(e.x - ex.x, e.y - ex.y) < ex.r + e.r * 0.4)
-        damageEnemy(e, HORDE.explosionEnemyDmg, Math.atan2(e.y - ex.y, e.x - ex.x), 0, "explosion");
+        damageEnemy(e, ex.enemyDmg || HORDE.explosionEnemyDmg, Math.atan2(e.y - ex.y, e.x - ex.x), 0, "explosion");
     });
   }
 }
@@ -3792,8 +3887,36 @@ function startDynamicEvent(id, opts) {
     core: null, spawnQueue: [], waveIdx: 0, waveT: 0, dischargeT: 2.2,
     capsules: [], groupIdx: 0, groupT: 0, commander: null,
     commanderSpawned: false, ship: null, shipT: 0, holdPoints: [],
-    closeT: 0, closeSuccess: false, closeReason: "", rewardOverride: null
+    closeT: 0, closeSuccess: false, closeReason: "", rewardOverride: null,
+    /* Fase 3: zumbis (ondas/Titã), touro (variante/Alfa) e Imperador */
+    bossRef: null, bossLabel: "", bossSpawned: false, variant: null,
+    alfa: false, emperor: false, alertText: def.alert, objectiveText: def.objective
   };
+  var frng = rngFromSeed((ev.seed || 31337) ^ 0xfa53);
+  if (def.id === "invasao_alienigena") {
+    /* Imperador Galáctico: evolução lendária do comandante em dificuldade
+       alta (determinístico pela semente do nó) ou forçado no debug */
+    ev.emperor = !!opts.emperor || (ev.difficulty >= 7 && frng() < 0.55);
+    if (ev.emperor) {
+      ev.objectiveText = "Derrote o Imperador Galáctico para encerrar a invasão";
+      ev.alertText = "INVASÃO ALIENÍGENA IDENTIFICADA — O IMPERADOR VEIO";
+    }
+  }
+  if (def.id === "touro_multiplicador") {
+    var vkeys = ["fogo", "eletrico", "blindado"];
+    ev.variant = opts.variant && BULL_VARIANTS[opts.variant]
+      ? opts.variant : vkeys[Math.floor(frng() * vkeys.length)];
+    ev.alfa = !!opts.alfa || (ev.difficulty >= 7 && frng() < 0.5);
+    if (ev.alfa) {
+      ev.variant = "gigante";
+      ev.alertText = "AMEAÇA ESPECIAL: TOURO ALFA";
+      ev.objectiveText = "Derrube o TOURO ALFA — ele chama divisões controladas";
+    } else {
+      ev.objectiveText = "Derrube o " + BULL_VARIANTS[ev.variant].name.toLowerCase() +
+        " e todas as divisões (máx. " + BULL_SPLIT.maxAlive + " touros, " +
+        BULL_SPLIT.maxGen + " gerações)";
+    }
+  }
   if (def.id === "portal_dimensional") {
     var coreHp = Math.round(def.params.coreHp *
       (1 + Math.max(0, ev.difficulty - 4) * 0.08) * (G.chapter === 2 ? 1.14 : 1));
@@ -3814,7 +3937,7 @@ function startDynamicEvent(id, opts) {
   dir.active = ev;
   dir.plan = null;
   dir.lastDecision = "ativo: " + def.id + " (preparação)";
-  showBanner(def.alert, def.objective);
+  showBanner(ev.alertText, ev.objectiveText);
   AudioSys.eventAlert();
   burst(ev.x, ev.y, SETTINGS.reducedFx ? 8 : 18,
     [def.color, "#ffe9c4", "#57c7b8"], 105, 0.65, 4);
@@ -3846,6 +3969,26 @@ function activateDynamicEvent(ev) {
     ev.targetTotal = ev.def.params.groups.reduce(function (a, g) { return a + g.length; }, 0) +
       1 + ev.def.params.commanderEscort.length;
     floater(ev.x, ev.y - 150, "◍ Cápsulas a caminho — olhe os feixes de luz!", "#b8ffe0", 16);
+  }
+  if (ev.id === "zumbis_roboticos") {
+    ev.waveT = 0.6;
+    ev.targetTotal = ev.def.params.wavePlan.reduce(function (a, w) { return a + w.length; }, 0) + 1;
+    floater(ev.x, ev.y - 150, "☠ O vírus acordou as máquinas!", "#ff8a7a", 16);
+    AudioSys.zombie();
+  }
+  if (ev.id === "touro_multiplicador") {
+    ev.targetTotal = 1;
+    var bull = ev.alfa
+      ? spawnEventBoss(ev, "boss_touro_alfa", ev.x, ev.y, "♟ TOURO ALFA")
+      : spawnEnemy("mut_bull", { x: ev.x, y: ev.y, variant: ev.variant, gen: 0,
+          dynamicEventId: ev.instanceId, dynamicEventRole: "bull" });
+    bull.targetKind = "player";
+    ev.spawnedTotal++;
+    floater(ev.x, ev.y - 120, ev.alfa ? "♟ TOURO ALFA!"
+      : "♟ " + BULL_VARIANTS[ev.variant].name + " — ele se divide ao apanhar!",
+      "#ffb37a", 16);
+    AudioSys.roar();
+    addShake(5);
   }
   floater(ev.x, ev.y - ev.radius * 0.45 - 24, ev.def.icon + " " + ev.def.name,
     ev.def.color, 17);
@@ -4027,16 +4170,162 @@ function eventSpawnRoom(ev) {
   return Math.min(EVENT_DIRECTOR_RULES.maxAliveEventEnemies - eventEnemyCount(ev.instanceId),
     HORDE.maxAlive - G.enemies.length);
 }
-function spawnEventEnemyAt(ev, type, x, y, role) {
+function spawnEventEnemyAt(ev, type, x, y, role, extra) {
   var hold = null;
   if (ev.holdPoints && ev.holdPoints.length)
     hold = ev.holdPoints[ev.spawnedTotal % ev.holdPoints.length];
-  var enemy = spawnEnemy(type, { x: x, y: y, dynamicEventId: ev.instanceId,
+  var opts = { x: x, y: y, dynamicEventId: ev.instanceId,
     dynamicEventRole: role,
-    holdX: hold ? hold.x : undefined, holdY: hold ? hold.y : undefined });
+    holdX: hold ? hold.x : undefined, holdY: hold ? hold.y : undefined };
+  if (extra) for (var k in extra) opts[k] = extra[k];
+  var enemy = spawnEnemy(type, opts);
   enemy.targetKind = "player";
   ev.spawnedTotal++;
   return enemy;
+}
+/* Chefe de evento: barra/nome próprios na HUD (como o comandante), fora da
+   contagem da missão e sem virar chefe de capítulo (não trava o nó). */
+function spawnEventBoss(ev, type, x, y, labelText) {
+  var boss = spawnEnemy(type, { x: x, y: y, dynamicEventId: ev.instanceId,
+    dynamicEventRole: "eventBoss" });
+  boss.targetKind = "player";
+  boss.bossPhase = 1;
+  ev.bossRef = boss;
+  ev.bossLabel = labelText;
+  ev.bossSpawned = true;
+  showBanner(labelText + "!", ev.objectiveText);
+  burst(x, y - 30, SETTINGS.reducedFx ? 14 : 34,
+    [ev.def.color, "#ffd166", "#fff3dd"], 200, 0.8, 5);
+  addShake(7);
+  updateEventAlert();
+  return boss;
+}
+function eventBossReward(ev) {
+  var def = ev.def;
+  if (ev.id === "invasao_alienigena" && ev.emperor) return def.emperorReward;
+  var key = ev.id === "zumbis_roboticos" ? "titaInfectado"
+    : ev.id === "touro_multiplicador" ? "touroAlfa" : "imperadorGalactico";
+  var bonus = EXPANSION_BOSSES[key].bonus;
+  return { coins: def.reward.coins + bonus.coins,
+    heal: def.reward.heal + bonus.heal, dust: def.reward.dust + bonus.dust };
+}
+function checkEventBossPhase(e) {
+  var frac = e.hp / e.maxHp;
+  var phase = frac <= 0.33 ? 3 : frac <= 0.66 ? 2 : 1;
+  if (phase <= (e.bossPhase || 1)) return;
+  e.bossPhase = phase;
+  addShake(6);
+  burst(e.x, e.y - 24, SETTINGS.reducedFx ? 12 : 30,
+    ["#ffd166", "#ff3b2f", "#e2c491"], 180, 0.8, 5);
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (e.type === "boss_tita") {
+    AudioSys.titanRoar();
+    showBanner(phase === 3 ? "O TITÃ ESTÁ CAINDO AOS PEDAÇOS!"
+      : "O TITÃ CHAMA OS INFECTADOS!",
+      phase === 3 ? "Cargas e pancadas mais rápidas — termine o serviço"
+        : "Ele chama infectados (limite declarado) — foque no Titã");
+    e.speed = ENEMIES.boss_tita.speed * (phase === 3 ? 1.35 : 1.15);
+  } else if (e.type === "boss_touro_alfa") {
+    AudioSys.roar();
+    showBanner(phase === 3 ? "O ALFA ENFURECEU!" : "O ALFA SE DIVIDE!",
+      phase === 3 ? "Investidas em cadeia — saia da faixa marcada"
+        : "Divisões controladas entram na briga (teto respeitado)");
+    e.speed = ENEMIES.boss_touro_alfa.speed * (phase === 3 ? 1.22 : 1.1);
+    if (ev && ev.phase === "active") {
+      for (var bi = 0; bi < 2 && bullAliveCount() < 6; bi++) {
+        var ba = bi * Math.PI + 0.7;
+        spawnEventEnemyAt(ev, "mut_bull",
+          clampWorld(e.x + Math.cos(ba) * 90, 30),
+          clampWorldY(e.y + Math.sin(ba) * 70, 30), "bull",
+          { variant: "gigante", gen: 1 });
+      }
+    }
+  } else if (e.type === "boss_imperador") {
+    AudioSys.emperor();
+    showBanner(phase === 3 ? "O IMPERADOR PERDEU A PACIÊNCIA!"
+      : "O IMPERADOR CHAMA A GUARDA!",
+      phase === 3 ? "Plasma em leque fechado — continue se movendo"
+        : "Guardas limitados entram — foque no Imperador");
+    e.speed = ENEMIES.boss_imperador.speed * (phase === 3 ? 1.28 : 1.12);
+  }
+}
+function onEventBossDeath(e) {
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (!ev || ev.phase !== "active" || e.dynamicEventId !== ev.instanceId) return;
+  var key = e.type === "boss_tita" ? "titaInfectado"
+    : e.type === "boss_touro_alfa" ? "touroAlfa" : "imperadorGalactico";
+  if (typeof unlockAchievement === "function")
+    unlockAchievement(EXPANSION_BOSSES[key].achievement);
+  addPickup("heal", clampWorld(e.x, 18), clampWorldY(e.y, 18), 30);
+  beginCloseDynamicEvent(ev, true,
+    EXPANSION_BOSSES[key].name + " derrotado", eventBossReward(ev));
+}
+/* ---- Touro multiplicador: divisão limitada e destruição declarada ---- */
+function bullAliveCount() {
+  var n = 0;
+  G.enemies.forEach(function (e) {
+    if (!e.dead && (e.type === "mut_bull" || e.type === "boss_touro_alfa")) n++;
+  });
+  return n;
+}
+function splitBull(e) {
+  e.splitDone = true;
+  e.dead = true; /* o pai vira dois menores: sem moeda/kill duplicados */
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  var gen = e.gen + 1;
+  AudioSys.bullSplit();
+  burst(e.x, e.y - 16, SETTINGS.reducedFx ? 12 : 28,
+    ["#ff8a3d", "#ffd166", "#fff3dd"], 190, 0.7, 5);
+  floater(e.x, e.y - e.r - 42, "♟ DIVIDIU! Geração " + gen + "/" +
+    BULL_SPLIT.maxGen, "#ffb37a", 15);
+  if (e.variant === "eletrico") { /* descarga telegrafada ao dividir */
+    G.explosions.push({ x: e.x, y: e.y, t: 0.7, max: 0.7, r: 96,
+      dmg: 10, enemyDmg: 0 });
+    floater(e.x, e.y - e.r - 62, "ϟ DESCARGA!", "#7dd8ff", 14);
+  }
+  if (e.variant === "fogo") {
+    for (var fi = 0; fi < 4; fi++) {
+      var fa = fi / 4 * Math.PI * 2;
+      G.firePatches.push({ x: e.x + Math.cos(fa) * 56, y: e.y + Math.sin(fa) * 40,
+        r: 27, life: HORDE.fireTrailLife, seed: Math.random() * 9 });
+    }
+    while (G.firePatches.length > HORDE.fireTrailMax) G.firePatches.shift();
+  }
+  for (var i = 0; i < 2; i++) {
+    var a = e.facing + (i === 0 ? 0.85 : -0.85);
+    var cx = clampWorld(e.x + Math.cos(a) * 54, 30);
+    var cy = clampWorldY(e.y + Math.sin(a) * 44, 30);
+    var child = spawnEnemy("mut_bull", { x: cx, y: cy, variant: e.variant,
+      gen: gen, dynamicEventId: e.dynamicEventId, dynamicEventRole: "bull" });
+    child.targetKind = "player";
+    child.state = "spawn"; child.stateT = 0.35;
+    child.atkCd = 0.9;
+    if (ev && e.dynamicEventId === ev.instanceId) ev.spawnedTotal++;
+  }
+  updateHUD();
+}
+function bullSmashObstacles(e) {
+  /* só caixas e barris (declarado): barraca, muro, poço e árvore ficam */
+  var smashed = false;
+  for (var i = obstacles.length - 1; i >= 0; i--) {
+    var o = obstacles[i];
+    if (BULL_SPLIT.destructible.indexOf(o.type) < 0) continue;
+    var nx = Math.max(o.x, Math.min(e.x, o.x + o.w));
+    var ny = Math.max(o.y, Math.min(e.y, o.y + o.h));
+    if (Math.hypot(e.x - nx, e.y - ny) < e.r + 6) {
+      burst(o.x + o.w / 2, o.y + o.h / 2, SETTINGS.reducedFx ? 8 : 18,
+        ["#c9a06b", "#8a5f34", "#e2c491"], 150, 0.6, 5);
+      obstacles.splice(i, 1);
+      smashed = true;
+    }
+  }
+  if (smashed) {
+    buildObstacleGrid();
+    addShake(4);
+    AudioSys.slam();
+    floater(e.x, e.y - e.r - 40, "♟ Quebrou as caixas!", "#ffb37a", 14);
+  }
+  return smashed;
 }
 function beginCloseDynamicEvent(ev, success, reason, rewardOverride) {
   if (ev.phase === "closing") return;
@@ -4060,6 +4349,14 @@ function beginCloseDynamicEvent(ev, success, reason, rewardOverride) {
     AudioSys.shipPass();
     floater(ev.x, ev.y - 150, success
       ? "◍ A nave está recuando!" : "◍ A invasão dominou o ponto…", "#b8ffe0", 16);
+  } else if (ev.id === "zumbis_roboticos") {
+    AudioSys.zombie();
+    floater(ev.x, ev.y - 150, success
+      ? "☠ A infecção foi contida!" : "☠ A infecção tomou o ponto…", "#ff8a7a", 16);
+  } else if (ev.id === "touro_multiplicador") {
+    AudioSys.roar();
+    floater(ev.x, ev.y - 130, success
+      ? "♟ Manada contida!" : "♟ A manada escapou…", "#ffb37a", 16);
   }
   updateEventAlert();
 }
@@ -4194,12 +4491,23 @@ function resolveCapsule(ev, cap) {
     var sy = clampWorldY(cap.y + Math.sin(a) * (i === 0 ? 0 : 40), 30);
     if (collides(sx, sy, ENEMIES[type].r)) { sx = clampWorld(cap.x + 64, 30); sy = clampWorldY(cap.y, 30); }
     var enemy = spawnEventEnemyAt(ev, type, sx, sy,
-      type === "alien_commander" ? "commander" : "invader");
+      type === "alien_commander" ? "commander"
+        : type === "boss_imperador" ? "eventBoss" : "invader");
     if (type === "alien_commander") {
       ev.commander = enemy;
       floater(enemy.x, enemy.y - 78, "◍ COMANDANTE EXTRATERRESTRE", "#7dffcb", 17);
       showBanner("O COMANDANTE CHEGOU!", "Derrube ele para encerrar a invasão");
       AudioSys.commander();
+    }
+    if (type === "boss_imperador") {
+      ev.bossRef = enemy;
+      ev.bossLabel = "♛ IMPERADOR GALÁCTICO";
+      ev.bossSpawned = true;
+      floater(enemy.x, enemy.y - 92, "♛ IMPERADOR GALÁCTICO", "#ffd166", 17);
+      showBanner("O IMPERADOR GALÁCTICO CHEGOU!",
+        "Plasma telegrafado e guarda limitada — derrube ele para encerrar a invasão");
+      AudioSys.emperor();
+      addShake(7);
     }
   });
 }
@@ -4226,8 +4534,11 @@ function updateInvasionEvent(ev, dt) {
   }
   if (!ev.commanderSpawned && ev.elapsed >= def.params.commanderAt) {
     ev.commanderSpawned = true;
-    launchCapsule(ev, ["alien_commander"].concat(def.params.commanderEscort), "commander");
-    floater(ev.x, ev.y - 150, "◍ Cápsula de comando descendo!", "#7dffcb", 16);
+    launchCapsule(ev, [ev.emperor ? "boss_imperador" : "alien_commander"]
+      .concat(def.params.commanderEscort), "commander");
+    floater(ev.x, ev.y - 150, ev.emperor
+      ? "♛ A cápsula imperial está descendo!" : "◍ Cápsula de comando descendo!",
+      ev.emperor ? "#ffd166" : "#7dffcb", 16);
   }
   for (var ci = ev.capsules.length - 1; ci >= 0; ci--) {
     var cap = ev.capsules[ci];
@@ -4253,6 +4564,88 @@ function updateInvasionEvent(ev, dt) {
   ev.pendingSpawns = eventPendingCount(ev);
   if (ev.commander && ev.commander.dead) {
     beginCloseDynamicEvent(ev, true, "comandante derrotado");
+    return;
+  }
+  if (ev.emperor && ev.bossRef && ev.bossRef.dead && ev.phase === "active") {
+    /* morte do Imperador já fecha via onEventBossDeath; rede de segurança */
+    beginCloseDynamicEvent(ev, true, "Imperador Galáctico derrotado",
+      def.emperorReward);
+    return;
+  }
+  if (ev.elapsed >= ev.duration) {
+    beginCloseDynamicEvent(ev, false, "tempo esgotado");
+  }
+}
+
+/* ===== Expansão Fase 3 — zumbis robóticos e touro multiplicador ===== */
+function updateZombieEvent(ev, dt) {
+  var def = ev.def;
+  ev.waveT -= dt;
+  if (ev.waveIdx < def.params.wavePlan.length && ev.waveT <= 0 &&
+      eventEnemyCount(ev.instanceId) <= 5) {
+    def.params.wavePlan[ev.waveIdx].forEach(function (t) { ev.spawnQueue.push(t); });
+    ev.waveIdx++;
+    ev.waveT = def.params.waveEvery;
+    floater(ev.x, ev.y - 150, "☠ Onda infectada " + ev.waveIdx + "/" +
+      def.params.wavePlan.length, "#ff8a7a", 15);
+    AudioSys.zombie();
+  }
+  if (ev.spawnQueue.length) {
+    ev.spawnT -= dt;
+    if (ev.spawnT <= 0 && eventSpawnRoom(ev) > 0) {
+      ev.spawnT = 0.6;
+      var type = ev.spawnQueue.shift();
+      var rng = rngFromSeed((ev.seed || 60606) + ev.spawnedTotal * 197 + 3);
+      var a = rng() * Math.PI * 2, d = 120 + rng() * 170;
+      var sx = clampWorld(ev.x + Math.cos(a) * d, 30);
+      var sy = clampWorldY(ev.y + Math.sin(a) * d * 0.75, 30);
+      if (collides(sx, sy, ENEMIES[type].r)) {
+        sx = clampWorld(ev.x + 130, 30); sy = clampWorldY(ev.y + 60, 30);
+      }
+      var enemy = spawnEventEnemyAt(ev, type, sx, sy,
+        type === "zombie_colossus" ? "colossus" : "infected");
+      if (type === "zombie_colossus") {
+        floater(enemy.x, enemy.y - 92, "☠ COLOSSO MECÂNICO", "#ff8a7a", 16);
+        showBanner("O COLOSSO MECÂNICO ACORDOU!",
+          "Miniboss da infecção — pancada em área telegrafada");
+        AudioSys.titanRoar();
+        addShake(6);
+      }
+      burst(sx, sy - 8, SETTINGS.reducedFx ? 4 : 10,
+        ["#ff3b2f", "#ffd166"], 110, 0.5, 4);
+    }
+  }
+  ev.pendingSpawns = eventPendingCount(ev);
+  /* Titã entra quando as ondas acabam e a horda rala — ou no tempo-limite */
+  if (!ev.bossSpawned && ev.waveIdx >= def.params.wavePlan.length &&
+      !ev.spawnQueue.length &&
+      (eventEnemyCount(ev.instanceId) <= 2 || ev.elapsed >= def.params.titanAt)) {
+    var titan = spawnEventBoss(ev, "boss_tita",
+      clampWorld(ev.x, 60), clampWorldY(ev.y - 40, 60), "☠ TITÃ INFECTADO");
+    ev.spawnedTotal++;
+    AudioSys.titanRoar();
+    floater(titan.x, titan.y - 110, "☠ O TITÃ INFECTADO ACORDOU!", "#ff3b2f", 17);
+  }
+  if (!SETTINGS.reducedFx && QUALITY.tier < 2 && Math.random() < 0.25)
+    burst(ev.x + (Math.random() * 260 - 130), ev.y + (Math.random() * 120 - 60),
+      1, ["#ff3b2f", "#ffd166"], 45, 0.45, 3);
+  if (ev.elapsed >= ev.duration && ev.phase === "active") {
+    beginCloseDynamicEvent(ev, false, "tempo esgotado");
+  }
+}
+function updateBullEvent(ev, dt) {
+  ev.pendingSpawns = 0;
+  if (!SETTINGS.reducedFx && QUALITY.tier < 2 && Math.random() < 0.2)
+    burst(ev.x + (Math.random() * 200 - 100), ev.y + (Math.random() * 100 - 50),
+      1, ["#ff8a3d", "#e2c491"], 45, 0.45, 3);
+  if (ev.phase !== "active") return;
+  if (bullAliveCount() <= 0) {
+    /* Alfa morto já fecha via onEventBossDeath; aqui é a manada comum */
+    if (!ev.alfa) {
+      if (typeof unlockAchievement === "function")
+        unlockAchievement("manada_contida");
+      beginCloseDynamicEvent(ev, true, "manada contida");
+    }
     return;
   }
   if (ev.elapsed >= ev.duration) {
@@ -4383,6 +4776,10 @@ function updateDynamicEvent(dt) {
     updatePortalEvent(ev, dt);
   } else if (ev.id === "invasao_alienigena") {
     updateInvasionEvent(ev, dt);
+  } else if (ev.id === "zumbis_roboticos") {
+    updateZombieEvent(ev, dt);
+  } else if (ev.id === "touro_multiplicador") {
+    updateBullEvent(ev, dt);
   }
 }
 function eventProgress(ev) {
@@ -4393,9 +4790,20 @@ function eventProgress(ev) {
     return Math.max(1 - ev.core.hp / ev.core.maxHp,
       Math.min(0.5, ev.elapsed / ev.duration * 0.5));
   if (ev.id === "invasao_alienigena") {
-    if (ev.commander)
-      return 0.5 + 0.5 * (1 - Math.max(0, ev.commander.hp) / ev.commander.maxHp);
+    var chief = ev.bossRef || ev.commander;
+    if (chief)
+      return 0.5 + 0.5 * (1 - Math.max(0, chief.hp) / chief.maxHp);
     return ev.groupIdx / Math.max(1, ev.def.params.groups.length) * 0.5;
+  }
+  if (ev.id === "zumbis_roboticos") {
+    if (ev.bossRef)
+      return 0.55 + 0.45 * (1 - Math.max(0, ev.bossRef.hp) / ev.bossRef.maxHp);
+    return ev.waveIdx / Math.max(1, ev.def.params.wavePlan.length) * 0.55;
+  }
+  if (ev.id === "touro_multiplicador") {
+    if (ev.alfa && ev.bossRef)
+      return 1 - Math.max(0, ev.bossRef.hp) / ev.bossRef.maxHp;
+    return Math.min(0.95, ev.elapsed / ev.duration);
   }
   if (ev.id === "area_contaminada") {
     var left = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
@@ -4407,21 +4815,45 @@ function eventProgress(ev) {
 }
 function eventObjectiveText(ev) {
   if (ev.phase === "prep")
-    return "Preparação: " + ev.def.objective;
+    return "Preparação: " + (ev.objectiveText || ev.def.objective);
   if (ev.phase === "closing")
-    return ev.id === "portal_dimensional"
-      ? "O portal está fechando…" : "A nave está recuando…";
+    return ev.id === "portal_dimensional" ? "O portal está fechando…"
+      : ev.id === "zumbis_roboticos" ? "A infecção está recuando…"
+      : ev.id === "touro_multiplicador" ? "A poeira da manada baixa…"
+      : "A nave está recuando…";
   if (ev.id === "portal_dimensional" && ev.core)
     return "Destrua o núcleo: " + Math.max(0, Math.ceil(ev.core.hp)) + "/" +
       ev.core.maxHp + " · onda " + ev.waveIdx + "/" + ev.def.params.maxWaves +
       " · ou sobreviva até fechar";
   if (ev.id === "invasao_alienigena") {
+    if (ev.bossRef && !ev.bossRef.dead)
+      return "Derrote o Imperador Galáctico: " +
+        Math.max(0, Math.ceil(ev.bossRef.hp)) + "/" + ev.bossRef.maxHp + " de vida";
     if (ev.commander && !ev.commander.dead)
       return "Derrote o Comandante: " + Math.max(0, Math.ceil(ev.commander.hp)) +
         "/" + ev.commander.maxHp + " de vida";
-    if (ev.commanderSpawned) return "Cápsula de comando descendo — prepare-se!";
+    if (ev.commanderSpawned) return ev.emperor
+      ? "Cápsula imperial descendo — prepare-se!"
+      : "Cápsula de comando descendo — prepare-se!";
     return "Contenha os grupos (" + ev.groupIdx + "/" +
-      ev.def.params.groups.length + ") · o comandante vem aí";
+      ev.def.params.groups.length + ") · " +
+      (ev.emperor ? "o Imperador vem aí" : "o comandante vem aí");
+  }
+  if (ev.id === "zumbis_roboticos") {
+    if (ev.bossRef && !ev.bossRef.dead)
+      return "Derrote o Titã Infectado: " +
+        Math.max(0, Math.ceil(ev.bossRef.hp)) + "/" + ev.bossRef.maxHp +
+        " de vida · fase " + (ev.bossRef.bossPhase || 1) + "/3";
+    return "Contenha as ondas (" + ev.waveIdx + "/" +
+      ev.def.params.wavePlan.length + ") · o Titã vem aí · infectados: " +
+      eventEnemyCount(ev.instanceId);
+  }
+  if (ev.id === "touro_multiplicador") {
+    if (ev.alfa && ev.bossRef && !ev.bossRef.dead)
+      return "Derrote o Touro Alfa: " + Math.max(0, Math.ceil(ev.bossRef.hp)) +
+        "/" + ev.bossRef.maxHp + " de vida · touros vivos: " + bullAliveCount();
+    return (ev.objectiveText || ev.def.objective) + " · touros vivos: " +
+      bullAliveCount() + "/" + BULL_SPLIT.maxAlive;
   }
   if (ev.id === "area_contaminada") {
     var left = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
@@ -4438,13 +4870,16 @@ function updateEventAlert() {
   var ev = G && G.eventDirector ? G.eventDirector.active : null;
   var cmd = ev && ev.id === "invasao_alienigena" && ev.commander &&
     !ev.commander.dead ? ev.commander : null;
-  if (cmd && !(G.boss && !G.boss.dead)) {
+  var evBoss = ev && ev.bossRef && !ev.bossRef.dead ? ev.bossRef : null;
+  var barBoss = evBoss || cmd;
+  var barName = evBoss ? ev.bossLabel : "◍ COMANDANTE EXTRATERRESTRE";
+  if (barBoss && !(G.boss && !G.boss.dead)) {
     ui.bossWrap.classList.remove("hidden");
-    if (hudCache.cmdName !== 1) {
-      hudCache.cmdName = 1;
-      ui.bossName.textContent = "◍ COMANDANTE EXTRATERRESTRE";
+    if (hudCache.cmdName !== barName) {
+      hudCache.cmdName = barName;
+      ui.bossName.textContent = barName;
     }
-    hudWidth(ui.bossFill, "boss", Math.max(0, cmd.hp) / cmd.maxHp * 100);
+    hudWidth(ui.bossFill, "boss", Math.max(0, barBoss.hp) / barBoss.maxHp * 100);
   } else if (hudCache.cmdName) {
     hudCache.cmdName = 0;
     if (!(G.boss && !G.boss.dead)) ui.bossWrap.classList.add("hidden");
@@ -4459,7 +4894,7 @@ function updateEventAlert() {
   document.body.classList.add("event-active");
   ui.eventAlert.style.setProperty("--event-color", ev.def.color || rarity.color);
   var secs = Math.max(0, Math.ceil(ev.t));
-  var name = ev.def.icon + " " + ev.def.alert;
+  var name = ev.def.icon + " " + (ev.alertText || ev.def.alert);
   var meta = rarity.name + " · ameaça " + rarity.threat + "/5 · " +
     (ev.phase === "prep" ? "começa em " + secs + "s" : secs + "s");
   var objective = eventObjectiveText(ev);
@@ -4469,7 +4904,8 @@ function updateEventAlert() {
         (ev.def.coreReward.dust ? " e +" + ev.def.coreReward.dust + " de Poeira" : "")
       : "") +
     " · inimigos do evento: " + (eventEnemyCount(ev.instanceId) +
-      (ev.id === "portal_dimensional" || ev.id === "invasao_alienigena"
+      (ev.id === "portal_dimensional" || ev.id === "invasao_alienigena" ||
+       ev.id === "zumbis_roboticos"
         ? eventPendingCount(ev) : ev.pendingSpawns));
   if (hudCache.eventName !== name) { hudCache.eventName = name; ui.eventName.textContent = name; }
   if (hudCache.eventMeta !== meta) { hudCache.eventMeta = meta; ui.eventMeta.textContent = meta; }
@@ -4507,7 +4943,14 @@ function dynamicEventSnapshot() {
         maxHp: dir.active.commander.maxHp, dead: dir.active.commander.dead,
         x: dir.active.commander.x, y: dir.active.commander.y } : null,
       ship: dir.active.ship ? { x: dir.active.ship.x, y: dir.active.ship.y,
-        active: dir.active.ship.active } : null
+        active: dir.active.ship.active } : null,
+      variant: dir.active.variant || null, alfa: !!dir.active.alfa,
+      emperor: !!dir.active.emperor, bossSpawned: !!dir.active.bossSpawned,
+      bossRef: dir.active.bossRef ? { type: dir.active.bossRef.type,
+        hp: dir.active.bossRef.hp, maxHp: dir.active.bossRef.maxHp,
+        dead: dir.active.bossRef.dead, phase: dir.active.bossRef.bossPhase || 1,
+        x: dir.active.bossRef.x, y: dir.active.bossRef.y } : null,
+      bullsAlive: bullAliveCount()
     } : null,
     plan: dir.plan ? { id: dir.plan.id, triggerAt: dir.plan.triggerAt,
       elapsed: dir.plan.elapsed, waited: dir.plan.waited, anchorSeed: dir.plan.anchorSeed,
@@ -5534,6 +5977,149 @@ function updateEnemy(e, dt) {
     return;
   }
 
+
+  /* ===== Expansão Fase 3 — IA dos zumbis robóticos =====
+     Olhos vermelhos, partes mecânicas expostas, faíscas e movimento
+     irregular; cada classe luta do seu jeito, sempre telegrafado. */
+  if (e.type.indexOf("zombie_") === 0 || e.type === "boss_tita" ||
+      e.type === "mut_bull" || e.type === "boss_touro_alfa" ||
+      e.type === "boss_imperador") {
+    if (Math.random() < (SETTINGS.reducedFx ? 0.04 : 0.12))
+      burst(e.x + (Math.random() * 24 - 12), e.y - e.r - 6, 1,
+        ["#ffd166", "#ff3b2f"], 70, 0.3, 3); /* faíscas do vírus */
+  }
+  if (e.type === "boss_tita") { updateTitan(e, dt, dist, ang); return; }
+  if (e.type === "boss_touro_alfa") { updateAlfa(e, dt, dist, ang); return; }
+  if (e.type === "boss_imperador") { updateEmperor(e, dt, dist, ang); return; }
+  if (e.type === "mut_bull") { updateMutBull(e, dt, dist, ang); return; }
+  if (e.type === "zombie_explosive") {
+    /* corre até colar, acende o pavio telegrafado e explode */
+    e.facing = ang;
+    if (e.state === "windup") {
+      e.stateT -= dt;
+      if (Math.random() < 0.7)
+        burst(e.x, e.y - e.r - 10, 1, ["#ff3b2f", "#ffd166"], 80, 0.3, 4);
+      if (e.stateT <= 0 && !e.dead) {
+        e.fuseDone = true;
+        G.explosions.push({ x: e.x, y: e.y, t: 0.12, max: 0.12, r: 92,
+          dmg: 16, enemyDmg: 30 });
+        damageEnemy(e, 9999, ang, 0, "explosion");
+      }
+      return;
+    }
+    if (dist < e.atkRange + p.r && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax;
+      floater(e.x, e.y - e.r - 36, "☠ VAI EXPLODIR — saia do círculo!", "#ff3b2f", 14);
+      AudioSys.spark();
+      return;
+    }
+    steerMove(e, ang + Math.sin(G.time * 5 + e.phase) * 0.25, esp(e), dt);
+    e.walk += dt * 16;
+    return;
+  }
+  if (e.type === "zombie_crawler" || e.type === "zombie_fast") {
+    /* rastejante baixo/rápido e veloz de investidas curtas */
+    var dashSpd = e.type === "zombie_fast" ? 520 : 440;
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "strike"; e.stateT = e.type === "zombie_fast" ? 0.2 : 0.16;
+        e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      moveEntity(e, e.strikeDx * dashSpd * dt, e.strikeDy * dashSpd * dt);
+      e.walk += dt * 24;
+      if (!e.strikeHit && dist < e.r + tgt.r + 9) {
+        e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng);
+      }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.36; e.atkCd = e.cdMax; }
+      return;
+    }
+    e.facing = ang;
+    var reach = e.type === "zombie_fast" ? 150 : 86;
+    if (dist < reach && dist > e.r + tgt.r && e.atkCd <= 0 &&
+        !lineBlocked(e.x, e.y, tgt.x, tgt.y, 8)) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    if (dist < e.atkRange + p.r + 18 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    var jink = e.type === "zombie_fast"
+      ? Math.sin(G.time * 4.2 + e.phase * 2) * 0.55
+      : Math.sin(G.time * 7 + e.phase * 3) * 0.4;
+    steerMove(e, ang + jink, esp(e), dt);
+    e.walk += dt * (e.type === "zombie_fast" ? 20 : 22);
+    return;
+  }
+  if (e.type === "zombie_armored" || e.type === "zombie_colossus") {
+    /* blindado e colosso: pancada em área lenta e pesada */
+    var zSlamR = e.type === "zombie_colossus" ? 112 : 84;
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "recover";
+        e.stateT = e.type === "zombie_colossus" ? 0.8 : 0.65;
+        e.atkCd = e.cdMax;
+        AudioSys.slam();
+        addShake(dist < 240 ? 6 : 2);
+        burst(e.x + Math.cos(e.lockAng) * 40, e.y + 22, 16,
+          ["#ff3b2f", "#c9a06b", "#e2c491"], 155, 0.55, 5);
+        if (dist < zSlamR + p.r * 0.4)
+          hitTarget(e, e.dmg, Math.atan2(tgt.y - e.y, tgt.x - e.x));
+      }
+      return;
+    }
+    e.facing = ang;
+    if (dist < zSlamR - 10 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+      AudioSys.grunt();
+      return;
+    }
+    if (dist > e.r + tgt.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 7; }
+    return;
+  }
+  if (e.type === "zombie_basic") {
+    /* básico: anda torto, tropeça, faísca e morde de perto */
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.45) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "strike"; e.stateT = 0.18; e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+        AudioSys.zombie();
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      moveEntity(e, e.strikeDx * 330 * dt, e.strikeDy * 330 * dt);
+      e.walk += dt * 15;
+      if (!e.strikeHit && dist < e.r + tgt.r + 9) {
+        e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng);
+      }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.45; e.atkCd = e.cdMax; }
+      return;
+    }
+    e.facing = ang;
+    if (dist < e.atkRange + p.r + 22 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    e.stumbleT -= dt;
+    if (e.stumbleT <= -2.6 - (e.uid % 5) * 0.4) e.stumbleT = 0.45; /* tropeço */
+    if (e.stumbleT > 0) { e.walk += dt * 3; return; }
+    var wob2 = Math.sin(G.time * 2.1 + e.phase * 4) * 0.5;
+    var pulse = 0.75 + Math.abs(Math.sin(G.time * 1.7 + e.phase)) * 0.5;
+    steerMove(e, ang + wob2, esp(e) * pulse, dt);
+    e.walk += dt * 10;
+    return;
+  }
+
   /* brutamontes: avança sem pressa e bate forte em área, com preparo longo
      e recuperação longa — o perigo é o cerco, não a velocidade */
   if (e.state === "windup") {
@@ -5622,6 +6208,304 @@ function updateBoss(e, dt, dist, ang) {
   if (dist > e.r + p.r - 2) {
     steerMove(e, ang, e.speed, dt);
     e.walk += dt * 9;
+  }
+}
+
+
+/* ===== Expansão Fase 3 — IA do touro mutante e dos chefes de evento ===== */
+function updateMutBull(e, dt, dist, ang) {
+  var p = G.player;
+  e.chargeCd = Math.max(0, e.chargeCd - dt);
+  if (e.variant === "fogo" && e.mode === "charge") {
+    e.fireTrailT -= dt;
+    if (e.fireTrailT <= 0) {
+      e.fireTrailT = 0.22;
+      G.firePatches.push({ x: e.x, y: e.y + 12, r: 27,
+        life: HORDE.fireTrailLife, seed: Math.random() * 9 });
+      while (G.firePatches.length > HORDE.fireTrailMax) G.firePatches.shift();
+    }
+  }
+  if (e.mode === "telegraph") {
+    e.modeT -= dt;
+    if (e.modeT > 0.3) { e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang); e.facing = ang; }
+    if (Math.random() < 0.6)
+      burst(e.x - e.chargeDx * 26, e.y + 20, 1, ["#c9a06b"], 55, 0.35, 3);
+    if (e.modeT <= 0) {
+      e.mode = "charge"; e.modeT = 0.55; e.chargeHit = false;
+      AudioSys.roar();
+    }
+    return;
+  }
+  if (e.mode === "charge") {
+    e.modeT -= dt;
+    e.hitWall = false;
+    moveEntity(e, e.chargeDx * (500 + e.gen * 35) * dt,
+      e.chargeDy * (500 + e.gen * 35) * dt);
+    e.walk += dt * 18;
+    bullSmashObstacles(e); /* atropela caixas e barris (declarado) */
+    if (!e.chargeHit && dist < e.r + p.r + 6) {
+      e.chargeHit = true;
+      damagePlayer(e.dmg + 4, Math.atan2(e.chargeDy, e.chargeDx), e);
+    }
+    if (e.hitWall || e.modeT <= 0) {
+      e.mode = "stunned"; e.modeT = e.hitWall ? 1.1 : 0.55;
+      e.chargeCd = 2.1;
+      if (e.hitWall) { addShake(5); AudioSys.slam(); }
+    }
+    return;
+  }
+  if (e.mode === "stunned") {
+    e.modeT -= dt;
+    if (e.modeT <= 0) e.mode = "chase";
+    return;
+  }
+  e.facing = ang;
+  if (dist > 170 && dist < 440 && e.chargeCd <= 0 &&
+      !lineBlocked(e.x, e.y, p.x, p.y, 14)) {
+    e.mode = "telegraph"; e.modeT = 0.62;
+    e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
+    AudioSys.tone(150, 0.28, "sawtooth", 0.05, 90);
+    return;
+  }
+  if (e.state === "windup") { /* cabeçada telegrafada de perto */
+    if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = "strike"; e.stateT = 0.18; e.strikeHit = false;
+      e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+    }
+    return;
+  }
+  if (e.state === "strike") {
+    e.stateT -= dt;
+    moveEntity(e, e.strikeDx * 380 * dt, e.strikeDy * 380 * dt);
+    e.walk += dt * 16;
+    bullSmashObstacles(e);
+    if (!e.strikeHit && dist < e.r + p.r + 10) {
+      e.strikeHit = true; damagePlayer(e.dmg, e.lockAng, e);
+    }
+    if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.5; e.atkCd = e.cdMax; }
+    return;
+  }
+  if (dist > e.r + p.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 13; }
+  else if (e.atkCd <= 0) {
+    e.state = "windup"; e.stateT = 0.45; e.windupMax = 0.45; e.lockAng = ang;
+  }
+}
+function updateTitan(e, dt, dist, ang) {
+  var p = G.player, phase = e.bossPhase || 1;
+  e.chargeCd = Math.max(0, e.chargeCd - dt);
+  e.summonCd = Math.max(0, e.summonCd - dt);
+  if (e.mode === "telegraph") { /* carga telegrafada */
+    e.modeT -= dt;
+    if (e.modeT > 0.35) { e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang); e.facing = ang; }
+    if (e.modeT <= 0) {
+      e.mode = "charge"; e.modeT = 0.6; e.chargeHit = false;
+      AudioSys.titanRoar(); addShake(5);
+    }
+    return;
+  }
+  if (e.mode === "charge") {
+    e.modeT -= dt;
+    e.hitWall = false;
+    moveEntity(e, e.chargeDx * 470 * dt, e.chargeDy * 470 * dt);
+    e.walk += dt * 14;
+    if (!e.chargeHit && dist < e.r + p.r + 8) {
+      e.chargeHit = true;
+      damagePlayer(24, Math.atan2(e.chargeDy, e.chargeDx), e);
+    }
+    if (e.hitWall || e.modeT <= 0) {
+      e.mode = "stunned"; e.modeT = e.hitWall ? 1.4 : 0.8;
+      e.chargeCd = phase === 3 ? 2.4 : 3.4;
+      if (e.hitWall) { addShake(9); AudioSys.slam(); }
+    }
+    return;
+  }
+  if (e.mode === "stunned") {
+    e.modeT -= dt;
+    if (e.modeT <= 0) e.mode = "chase";
+    return;
+  }
+  if (e.state === "windup") { /* pancada em área */
+    if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = "recover"; e.stateT = 0.75; e.atkCd = e.cdMax;
+      AudioSys.slam(); addShake(dist < 300 ? 8 : 3);
+      burst(e.x + Math.cos(e.lockAng) * 52, e.y + 26, 22,
+        ["#ff3b2f", "#c9a06b", "#e2c491"], 180, 0.6, 6);
+      if (dist < 128 + p.r * 0.4)
+        damagePlayer(e.dmg, Math.atan2(p.y - e.y, p.x - e.x), e);
+    }
+    return;
+  }
+  e.facing = ang;
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (phase >= 2 && e.summonsLeft > 0 && e.summonCd <= 0 && ev &&
+      eventEnemyCount(ev.instanceId) < EVENT_DIRECTOR_RULES.maxAliveEventEnemies - 1) {
+    e.summonsLeft--; e.summonCd = 9;
+    floater(e.x, e.y - 110, "☠ O Titã chama infectados!", "#ff8a7a", 15);
+    AudioSys.zombie();
+    ["zombie_basic", "zombie_crawler"].forEach(function (t, i) {
+      var a = i * Math.PI + 0.6;
+      spawnEventEnemyAt(ev, t, clampWorld(e.x + Math.cos(a) * 110, 30),
+        clampWorldY(e.y + Math.sin(a) * 84, 30), "infected");
+    });
+    return;
+  }
+  if (dist > 210 && dist < 460 && e.chargeCd <= 0 &&
+      !lineBlocked(e.x, e.y, p.x, p.y, 18)) {
+    e.mode = "telegraph"; e.modeT = phase === 3 ? 0.62 : 0.8;
+    e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
+    AudioSys.tone(82, 0.4, "sawtooth", 0.08, 55);
+    return;
+  }
+  if (dist < 118 && e.atkCd <= 0) {
+    e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+    AudioSys.grunt();
+    return;
+  }
+  if (dist > e.r + p.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 7; }
+}
+function updateAlfa(e, dt, dist, ang) {
+  var p = G.player, phase = e.bossPhase || 1;
+  e.chargeCd = Math.max(0, e.chargeCd - dt);
+  if (e.mode === "telegraph") {
+    e.modeT -= dt;
+    if (e.modeT > 0.32) { e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang); e.facing = ang; }
+    if (Math.random() < 0.7)
+      burst(e.x - e.chargeDx * 38, e.y + 30, 2, ["#c9a06b", "#a97e4c"], 65, 0.4, 4);
+    if (e.modeT <= 0) {
+      e.mode = "charge"; e.modeT = 0.62; e.chargeHit = false;
+      AudioSys.roar(); addShake(5);
+    }
+    return;
+  }
+  if (e.mode === "charge") {
+    e.modeT -= dt;
+    e.hitWall = false;
+    moveEntity(e, e.chargeDx * 560 * dt, e.chargeDy * 560 * dt);
+    e.walk += dt * 18;
+    bullSmashObstacles(e);
+    if (!e.chargeHit && dist < e.r + p.r + 7) {
+      e.chargeHit = true;
+      damagePlayer(26, Math.atan2(e.chargeDy, e.chargeDx), e);
+    }
+    if (e.hitWall || e.modeT <= 0) {
+      e.chargeChain = Math.max(0, (e.chargeChain || 0) - 1);
+      if (e.chargeChain > 0 && !e.hitWall) { /* investida em cadeia */
+        e.mode = "telegraph"; e.modeT = 0.5;
+        floater(e.x, e.y - e.r - 52, "♟ Ele vem de novo!", "#ffb37a", 15);
+      } else {
+        e.mode = "stunned"; e.modeT = e.hitWall ? 1.5 : 0.85;
+        e.chargeCd = phase === 3 ? 1.8 : 2.6;
+        if (e.hitWall) { addShake(10); AudioSys.slam(); }
+      }
+    }
+    return;
+  }
+  if (e.mode === "stunned") {
+    e.modeT -= dt;
+    if (e.modeT <= 0) e.mode = "chase";
+    return;
+  }
+  e.facing = ang;
+  if (e.state === "windup") { /* coice em área de perto */
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = "recover"; e.stateT = 0.6; e.atkCd = e.cdMax;
+      AudioSys.slam(); addShake(6);
+      burst(e.x, e.y + 30, 18, ["#c9a06b", "#e2c491"], 160, 0.55, 5);
+      if (dist < 104 + p.r * 0.4)
+        damagePlayer(e.dmg, Math.atan2(p.y - e.y, p.x - e.x), e);
+    }
+    return;
+  }
+  if (dist > 190 && dist < 470 && e.chargeCd <= 0 &&
+      !lineBlocked(e.x, e.y, p.x, p.y, 18)) {
+    e.mode = "telegraph"; e.modeT = 0.72;
+    e.chargeChain = phase === 3 ? 3 : phase === 2 ? 2 : 1;
+    e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
+    AudioSys.tone(140, 0.35, "sawtooth", 0.07, 80);
+    return;
+  }
+  if (dist < 96 && e.atkCd <= 0) {
+    e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+    return;
+  }
+  if (dist > e.r + p.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 10; }
+}
+function updateEmperor(e, dt, dist, ang) {
+  var p = G.player, phase = e.bossPhase || 1;
+  e.plasmaCd = Math.max(0, (e.plasmaCd || 0) - dt);
+  e.summonCd = Math.max(0, e.summonCd - dt);
+  if (e.state === "windup") {
+    if (e.stateT > e.windupMax * 0.35) { e.lockAng = ang; e.facing = ang; }
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      if (e.atkKind === "plasma") {
+        e.state = "recover"; e.stateT = 0.55; e.atkCd = e.cdMax;
+        e.plasmaCd = phase === 3 ? 2.4 : phase === 2 ? 3.1 : 3.9;
+        AudioSys.plasma();
+        var shots = phase === 1 ? 5 : phase === 2 ? 7 : 9;
+        for (var psi = 0; psi < shots; psi++) {
+          var pa = e.lockAng + (psi - (shots - 1) / 2) * 0.15;
+          G.projectiles.push({
+            x: e.x + Math.cos(pa) * 30, y: e.y - 24 + Math.sin(pa) * 30,
+            vx: Math.cos(pa) * 430, vy: Math.sin(pa) * 430,
+            dmg: 12, life: 1.5, source: e, targetKind: "player", kind: "plasma"
+          });
+        }
+      } else {
+        e.state = "strike"; e.stateT = 0.22; e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+        AudioSys.swing(2);
+      }
+    }
+    return;
+  }
+  if (e.state === "strike") {
+    e.stateT -= dt;
+    moveEntity(e, e.strikeDx * 400 * dt, e.strikeDy * 400 * dt);
+    e.walk += dt * 16;
+    if (!e.strikeHit && dist < e.r + p.r + 18) {
+      e.strikeHit = true; damagePlayer(e.dmg, e.lockAng, e);
+    }
+    if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.5; e.atkCd = e.cdMax; }
+    return;
+  }
+  e.facing = ang;
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (phase >= 2 && e.guardsLeft > 0 && e.summonCd <= 0 && ev &&
+      eventEnemyCount(ev.instanceId) < EVENT_DIRECTOR_RULES.maxAliveEventEnemies - 1) {
+    e.guardsLeft--; e.summonCd = 11;
+    floater(e.x, e.y - 104, "♛ A guarda imperial entra!", "#ffd166", 15);
+    AudioSys.commander();
+    ["alien_scout", "alien_warrior"].forEach(function (t, i) {
+      var a = i * Math.PI + 0.9;
+      spawnEventEnemyAt(ev, t, clampWorld(e.x + Math.cos(a) * 105, 30),
+        clampWorldY(e.y + Math.sin(a) * 80, 30), "invader");
+    });
+    return;
+  }
+  if (dist > 180 && dist < 450 && e.plasmaCd <= 0 && e.atkCd <= 0 &&
+      !lineBlocked(e.x, e.y, p.x, p.y, 6)) {
+    e.state = "windup"; e.stateT = 0.75; e.windupMax = 0.75;
+    e.atkKind = "plasma"; e.lockAng = ang;
+    floater(e.x, e.y - 104, "♛ Leque de plasma imperial!", "#ffd166", 14);
+    return;
+  }
+  if (dist < e.atkRange + p.r + 36 && e.atkCd <= 0) {
+    e.state = "windup"; e.stateT = ENEMIES.boss_imperador.windup;
+    e.windupMax = ENEMIES.boss_imperador.windup;
+    e.atkKind = "slash"; e.lockAng = ang;
+    return;
+  }
+  if (dist > e.r + p.r - 2) {
+    var eorb = dist > 160 && dist < 320 && e.atkCd > 0.4
+      ? ang + e.orbitDir * 0.75 : ang;
+    steerMove(e, eorb, esp(e), dt);
+    e.walk += dt * 12;
   }
 }
 
@@ -7662,7 +8546,11 @@ var ACHIEVEMENTS = [
   { id: "elites25", icon: "★", name: "Respeito da horda", desc: "Derrotar 25 elites no total." },
   { id: "nos50", icon: "⚔", name: "Conhece o caminho", desc: "Vencer 50 nós no total." },
   { id: "poeira200", icon: "✦", name: "Bolso cheio de estrada", desc: "Juntar 200 de Poeira de Estrada no total." },
-  { id: "personagem_todos", icon: "☾", name: "Turma completa", desc: "Desbloquear os 3 personagens." }
+  { id: "personagem_todos", icon: "☾", name: "Turma completa", desc: "Desbloquear os 3 personagens." },
+  { id: "manada_contida", icon: "♟", name: "Manada contida", desc: "Vencer o evento do touro que se multiplica, derrubando todas as divisões." },
+  { id: "tita_derrotado", icon: "☠", name: "Vírus desligado", desc: "Derrotar o Titã Infectado no apocalipse dos zumbis robóticos." },
+  { id: "alfa_derrotado", icon: "♟", name: "Rei do cercado", desc: "Derrotar o Touro Alfa." },
+  { id: "imperador_derrotado", icon: "♛", name: "Império em retirada", desc: "Derrotar o Imperador Galáctico na invasão alienígena." }
 ];
 var ACH_BY_ID = {};
 ACHIEVEMENTS.forEach(function (a) { ACH_BY_ID[a.id] = a; });
@@ -9336,6 +10224,318 @@ function drawRobot(e) {
   hpBar(e, 46, -58);
 }
 
+
+/* ===== Expansão Fase 3 — arte por código: zumbis, touros e chefes =====
+   Olhos vermelhos + forma própria por classe (telegrafia forma+cor). */
+function drawZombie(e) {
+  var kind = e.type;
+  if (e.state === "windup") {
+    var prog = 1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax);
+    if (kind === "zombie_explosive") {
+      ctx.fillStyle = "rgba(255,59,47," + (0.12 + prog * 0.24) + ")";
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 12, 92, 43, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 12, 92, 43, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      label(e.x, e.y - 58, "☠ VAI EXPLODIR!");
+    } else if (kind === "zombie_armored" || kind === "zombie_colossus") {
+      var sr = kind === "zombie_colossus" ? 112 : 84;
+      ctx.fillStyle = "rgba(255,59,47," + (0.12 + prog * 0.22) + ")";
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, sr, sr * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+      ctx.beginPath(); ctx.ellipse(e.x, e.y + 14, sr, sr * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    } else {
+      ctx.save(); ctx.translate(e.x, e.y + 8); ctx.rotate(e.lockAng);
+      ctx.fillStyle = "rgba(255,59,47," + (0.14 + prog * 0.2) + ")";
+      ctx.fillRect(12, -13, kind === "zombie_fast" ? 130 : 82, 26);
+      ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 2.5; ctx.setLineDash([10, 7]);
+      ctx.strokeRect(12, -13, kind === "zombie_fast" ? 130 : 82, 26); ctx.setLineDash([]);
+      ctx.restore();
+    }
+  }
+  var scale = kind === "zombie_colossus" ? 1.55 : kind === "zombie_armored" ? 1.18
+    : kind === "zombie_crawler" ? 0.85 : kind === "zombie_fast" ? 0.92 : 1;
+  var bob = Math.abs(Math.sin(e.walk)) * (kind === "zombie_crawler" ? 1.5 : 3);
+  var tilt = kind === "zombie_basic" ? Math.sin(G.time * 2.1 + e.phase * 4) * 0.09 : 0;
+  shadow(e.x, e.y + 16 * scale, 17 * scale);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.state === "spawn") ctx.globalAlpha = 0.5;
+  ctx.rotate(tilt);
+  ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * scale, scale);
+  var C = function (c) { return e.flash > 0 ? flashColor() : c; };
+  var metal = kind === "zombie_armored" || kind === "zombie_colossus" ? "#546e7a" : "#607d8b";
+  var dark = "#37474f", rust = "#8a5a3a";
+  var leg = Math.sin(e.walk) * (kind === "zombie_crawler" ? 9 : 6);
+  if (kind === "zombie_crawler") { /* baixo, quatro apoios, cabeça à frente */
+    R(-16 + leg * 0.5, 2 - bob, 7, 11, C(dark)); R(8 - leg * 0.5, 2 - bob, 7, 11, C(dark));
+    R(-20, -10 - bob, 38, 15, C(metal));
+    R(-20, -10 - bob, 38, 5, C(rust));
+    R(-6, -16 - bob, 12, 8, C(dark)); /* mochila de bateria */
+    ctx.fillStyle = C("#ff3b2f");
+    ctx.beginPath(); ctx.arc(0, -12 - bob, 3, 0, Math.PI * 2); ctx.fill();
+    R(16, -14 - bob, 16, 14, C(metal));
+    R(24, -10 - bob, 7, 4, C("#ff3b2f")); /* olhos vermelhos */
+    R(28, -3 - bob, 8, 3, C("#cfd8dd")); /* garra */
+    ctx.strokeStyle = C("#90a4ae"); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-18, -8 - bob); ctx.lineTo(-30, -16 - bob); ctx.stroke();
+  } else {
+    R(-8 + leg * 0.6, 4 - bob, 7, 12, C(dark)); R(2 - leg * 0.6, 4 - bob, 7, 12, C(dark));
+    R(-10 + leg * 0.6, 14 - bob, 10, 5, C("#263238")); R(1 - leg * 0.6, 14 - bob, 10, 5, C("#263238"));
+    var torsoW = kind === "zombie_colossus" ? 36 : kind === "zombie_armored" ? 30 : 23;
+    R(-torsoW / 2, -17 - bob, torsoW, 22, C(metal));
+    R(-torsoW / 2, -17 - bob, torsoW, 6, C(rust)); /* ferrugem */
+    R(-5, -9 - bob, 10, 10, C("#263238")); /* peito aberto */
+    ctx.fillStyle = C("#ff3b2f"); /* núcleo infectado */
+    ctx.beginPath(); ctx.arc(0, -4 - bob, 4, 0, Math.PI * 2); ctx.fill();
+    if (kind === "zombie_armored" || kind === "zombie_colossus") {
+      R(-torsoW / 2 - 7, -22 - bob, 11, 24, C("#78909c"));
+      R(torsoW / 2 - 4, -22 - bob, 11, 24, C("#78909c"));
+      R(-torsoW / 2 - 7, -22 - bob, 11, 5, C("#ff3b2f"));
+      R(torsoW / 2 - 4, -22 - bob, 11, 5, C("#ff3b2f"));
+    }
+    var raise = e.state === "windup" ? -13 : 0;
+    var reach = kind === "zombie_fast" ? 16 : 6; /* braços esticados */
+    R(-torsoW / 2 - 6, -13 - bob, 6, 15, C(metal));
+    R(torsoW / 2, -13 - bob + raise, 6 + reach, 6, C(metal));
+    R(torsoW / 2 + 4 + reach, -15 - bob + raise, 9, 3, C("#cfd8dd"));
+    R(torsoW / 2 + 4 + reach, -9 - bob + raise, 9, 3, C("#cfd8dd"));
+    if (kind === "zombie_explosive") { /* tanque nas costas, inchando */
+      var swell = e.state === "windup"
+        ? 1 + (1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax)) * 0.5 : 1;
+      R(-24, -20 - bob, 13 * swell, 24 * swell, C("#b03a2e"));
+      R(-24, -20 - bob, 13 * swell, 6, C("#ffd166"));
+      ctx.fillStyle = C("#fff3dd"); ctx.font = "800 11px Sora, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("☠", -17, -4 - bob);
+    }
+    /* cabeça torta, olhos vermelhos, fios expostos */
+    R(-7, -33 - bob, 16, 16, C(metal));
+    R(1, -28 - bob, 8, 4, C("#ff3b2f"));
+    R(4, -27 - bob, 3, 3, C("#ffd9d4"));
+    R(2, -20 - bob, 9, 3, C(dark)); /* mandíbula */
+    ctx.strokeStyle = C("#b03a2e"); ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-6, -30 - bob); ctx.lineTo(-14, -20 - bob); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-4, -18 - bob); ctx.lineTo(-12, -8 - bob); ctx.stroke();
+    if (kind === "zombie_colossus") { /* chaminés de fumaça */
+      R(-14, -44 - bob, 8, 12, C(dark)); R(6, -46 - bob, 8, 14, C(dark));
+      R(-14, -44 - bob, 8, 4, C("#ff3b2f")); R(6, -46 - bob, 8, 4, C("#ff3b2f"));
+    }
+  }
+  ctx.restore();
+  if (kind === "zombie_colossus") {
+    label(e.x, e.y - 96, "☠ COLOSSO MECÂNICO");
+    hpBar(e, 66, -82);
+  } else if (kind === "zombie_armored") hpBar(e, 48, -58);
+  else hpBar(e, 38, -52);
+}
+function drawTitan(e) {
+  if (e.mode === "telegraph") {
+    ctx.save(); ctx.translate(e.x, e.y);
+    ctx.rotate(Math.atan2(e.chargeDy, e.chargeDx));
+    ctx.fillStyle = "rgba(255,59,47,.26)";
+    ctx.fillRect(36, -52, 440, 104);
+    ctx.strokeStyle = "rgba(255,150,130,.95)"; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+    ctx.strokeRect(36, -52, 440, 104); ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if (e.state === "windup") {
+    var prog = 1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax);
+    ctx.fillStyle = "rgba(255,59,47," + (0.12 + prog * 0.24) + ")";
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 18, 128, 59, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 3.5; ctx.setLineDash([14, 9]);
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 18, 128, 59, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  var bob = Math.abs(Math.sin(e.walk)) * 3;
+  shadow(e.x, e.y + 34, 52);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.state === "spawn") ctx.globalAlpha = 0.55;
+  ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
+  var C = function (c) { return e.flash > 0 ? flashColor() : c; };
+  var leg = Math.sin(e.walk) * 11;
+  R(-26 + leg * 0.6, 12 - bob, 17, 30, C("#37474f"));
+  R(10 - leg * 0.6, 12 - bob, 17, 30, C("#455a64"));
+  R(-30 + leg * 0.6, 38 - bob, 22, 8, C("#263238"));
+  R(7 - leg * 0.6, 38 - bob, 22, 8, C("#263238"));
+  R(-38, -46 - bob, 76, 62, C("#546e7a")); /* tronco colossal */
+  R(-38, -46 - bob, 76, 13, C("#8a5a3a"));
+  R(-16, -28 - bob, 32, 30, C("#263238"));
+  ctx.fillStyle = C("#ff3b2f"); /* coração do vírus */
+  ctx.beginPath(); ctx.arc(0, -13 - bob, 11 + Math.sin(G.time * 6) * 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C("#ffd9d4");
+  ctx.beginPath(); ctx.arc(0, -13 - bob, 5, 0, Math.PI * 2); ctx.fill();
+  var raise = e.state === "windup" ? -26 : 0;
+  R(-56, -42 - bob, 18, 52, C("#455a64"));
+  R(-60, 6 - bob, 24, 16, C("#37474f"));
+  R(38, -42 - bob + raise, 18, 52, C("#455a64"));
+  R(34, 6 - bob + raise, 26, 17, C("#37474f")); /* punho de demolição */
+  R(-52, -52 - bob, 20, 16, C("#78909c")); R(32, -52 - bob, 20, 16, C("#78909c"));
+  R(-52, -52 - bob, 20, 6, C("#ff3b2f")); R(32, -52 - bob, 20, 6, C("#ff3b2f"));
+  R(-17, -76 - bob, 34, 30, C("#607d8b")); /* cabeça */
+  R(-17, -76 - bob, 34, 8, C("#8a5a3a"));
+  R(-2, -64 - bob, 17, 7, C("#ff3b2f")); /* olhos */
+  R(4, -63 - bob, 5, 5, C("#ffd9d4"));
+  R(-6, -52 - bob, 24, 6, C("#263238"));
+  R(-20, -96 - bob, 10, 22, C("#37474f")); R(12, -98 - bob, 10, 24, C("#37474f"));
+  R(-20, -96 - bob, 10, 6, C("#ff3b2f")); R(12, -98 - bob, 10, 6, C("#ff3b2f"));
+  ctx.strokeStyle = C("#b03a2e"); ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-34, -40 - bob); ctx.lineTo(-52, -14 - bob); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(30, -36 - bob); ctx.lineTo(50, -8 - bob); ctx.stroke();
+  ctx.restore();
+  label(e.x, e.y - 122, "☠ TITÃ INFECTADO · fase " + (e.bossPhase || 1) + "/3");
+  if (e.mode === "stunned") label(e.x, e.y - 100, "Atordoado — ataque!");
+}
+function drawMutBull(e) {
+  var alfa = e.type === "boss_touro_alfa";
+  var scale = alfa ? 1.18 : Math.max(0.52, 1 - e.gen * 0.16) *
+    (e.variant === "gigante" ? 1.15 : 1);
+  if (e.mode === "telegraph") {
+    ctx.save(); ctx.translate(e.x, e.y);
+    ctx.rotate(Math.atan2(e.chargeDy, e.chargeDx));
+    var pulse = 0.22 + Math.sin(G.time * 16) * 0.09;
+    ctx.fillStyle = "rgba(214,58,47," + pulse + ")";
+    ctx.fillRect(26 * scale, -40 * scale, 450, 80 * scale);
+    ctx.strokeStyle = "rgba(255,120,100,.9)"; ctx.lineWidth = 3; ctx.setLineDash([14, 10]);
+    ctx.strokeRect(26 * scale, -40 * scale, 450, 80 * scale);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(255,180,160,.95)";
+    for (var ci = 0; ci < 4; ci++) {
+      var cxp = 100 + ci * 100;
+      ctx.beginPath(); ctx.moveTo(cxp, -18); ctx.lineTo(cxp + 24, 0);
+      ctx.lineTo(cxp, 18); ctx.lineTo(cxp + 8, 0); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (e.state === "windup") {
+    var prog = 1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax);
+    ctx.fillStyle = "rgba(214,58,47," + (0.12 + prog * 0.22) + ")";
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 16, 104, 48, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,190,170,.95)"; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + 16, 104, 48, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  var headDown = e.mode === "telegraph" || e.mode === "charge";
+  var bob = Math.abs(Math.sin(e.walk)) * 4;
+  shadow(e.x, e.y + 34 * scale, 52 * scale);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.state === "spawn") ctx.globalAlpha = 0.55;
+  ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * scale, scale);
+  var C = function (c) { return e.flash > 0 ? flashColor() : c; };
+  var body = alfa ? "#5b2418" : e.variant === "fogo" ? "#7a3418"
+    : e.variant === "eletrico" ? "#3d4a63" : e.variant === "blindado" ? "#5a4a3a" : "#6e3f24";
+  var bodyHi = alfa ? "#7a3320" : e.variant === "fogo" ? "#a34a1e"
+    : e.variant === "eletrico" ? "#54678a" : "#7f4c2c";
+  var gallop = Math.sin(e.walk) * 10;
+  R(-42 + gallop * 0.6, 16, 13, 26, C("#3a2114")); R(26 - gallop * 0.6, 16, 13, 26, C("#3a2114"));
+  R(-28 - gallop * 0.6, 18, 13, 24, C("#4a2c1c")); R(40 + gallop * 0.6, 18, 13, 24, C("#4a2c1c"));
+  R(-58, -34 - bob, 112, 54, C(body));
+  R(-58, -34 - bob, 112, 15, C(bodyHi));
+  R(8, -52 - bob, 44, 24, C(body));
+  if (e.variant === "blindado" || alfa) { /* placas de blindagem */
+    R(-46, -30 - bob, 34, 40, C("#78909c"));
+    R(-46, -30 - bob, 34, 8, C("#b9c4cc"));
+    R(-6, -26 - bob, 30, 36, C("#607d8b"));
+    R(-6, -26 - bob, 30, 8, C("#b9c4cc"));
+  }
+  if (e.variant === "fogo" || alfa) { /* chamas no lombo */
+    for (var fi = 0; fi < 5; fi++) {
+      var fx = -44 + fi * 22;
+      var fh = 16 + Math.sin(G.time * 13 + fi * 1.8) * 7;
+      R(fx, -34 - bob - fh, 11, fh, C(fi % 2 ? "#ff8a3d" : "#ffd166"));
+    }
+  }
+  if (e.variant === "eletrico") { /* bobinas e arcos */
+    R(-30, -52 - bob, 12, 20, C("#37474f")); R(2, -56 - bob, 12, 24, C("#37474f"));
+    ctx.fillStyle = C("#7dd8ff");
+    ctx.beginPath(); ctx.arc(-24, -56 - bob, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(8, -60 - bob, 6, 0, Math.PI * 2); ctx.fill();
+    if (!SETTINGS.reducedFx) {
+      ctx.strokeStyle = "rgba(125,216,255,.9)"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-24, -56 - bob);
+      ctx.lineTo(-10, -66 - bob + Math.sin(G.time * 21) * 6);
+      ctx.lineTo(8, -60 - bob); ctx.stroke();
+    }
+  }
+  var tw = Math.sin(G.time * 6) * 7;
+  R(-66, -30 - bob, 9, 34, C("#3a2114")); R(-69, 2 - bob + tw * 0.4, 14, 13, C("#241a10"));
+  var hy = headDown ? 2 : -26 - bob;
+  R(46, hy, 42, 38, C(bodyHi));
+  R(72, hy + 18, 22, 22, C(body));
+  R(80, hy + 26, 6, 6, C("#241a10")); R(88, hy + 26, 5, 6, C("#241a10"));
+  ctx.strokeStyle = C(alfa ? "#ffd166" : "#f0e2c8");
+  ctx.lineWidth = alfa ? 11 : 9; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(52, hy + 2); ctx.quadraticCurveTo(36, hy - 26, 50, hy - 40); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(76, hy); ctx.quadraticCurveTo(90, hy - 30, 108, hy - 34); ctx.stroke();
+  R(58, hy + 10, 7, 7, e.mode === "stunned" ? "#241a10" : "#ff3b2f");
+  R(54, hy + 4, 14, 5, C("#241a10"));
+  if (alfa) { /* marca do alfa: estrela no cupim */
+    ctx.fillStyle = C("#ffd166"); ctx.font = "800 22px Sora, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("♟", 26, -56 - bob);
+  }
+  ctx.restore();
+  if (alfa) {
+    label(e.x, e.y - 108, "♟ TOURO ALFA · fase " + (e.bossPhase || 1) + "/3");
+    if (e.mode === "stunned") label(e.x, e.y - 86, "Atordoado — ataque!");
+  } else {
+    label(e.x, e.y - e.r - 34, "♟ " + (BULL_VARIANTS[e.variant]
+      ? BULL_VARIANTS[e.variant].name : "Touro mutante") + " · ger. " + e.gen);
+    hpBar(e, 52, -e.r - 22);
+  }
+}
+function drawEmperor(e) {
+  if (e.state === "windup" && e.atkKind === "plasma") {
+    var prog = 1 - Math.max(0, e.stateT) / Math.max(0.01, e.windupMax);
+    ctx.save();
+    ctx.strokeStyle = "rgba(255,209,102," + (0.35 + prog * 0.55) + ")";
+    ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+    for (var li = -2; li <= 2; li++) {
+      var la = e.lockAng + li * 0.15;
+      ctx.beginPath();
+      ctx.moveTo(e.x, e.y - 24);
+      ctx.lineTo(e.x + Math.cos(la) * 330, e.y - 24 + Math.sin(la) * 330);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  var bob = Math.abs(Math.sin(e.walk)) * 2.5;
+  shadow(e.x, e.y + 22, 26);
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  if (e.state === "spawn") ctx.globalAlpha = 0.55;
+  ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * 1.45, 1.45);
+  var C = function (c) { return e.flash > 0 ? flashColor() : c; };
+  R(-24, -26 - bob, 14, 44, C("#4a1030")); /* manto imperial */
+  R(-24, 12 - bob, 14, 7, C("#ffd166"));
+  var leg = Math.sin(e.walk) * 6;
+  R(-8 + leg * 0.6, 4 - bob, 7, 12, C("#2b1a4a")); R(2 - leg * 0.6, 4 - bob, 7, 12, C("#2b1a4a"));
+  R(-13, -18 - bob, 27, 23, C("#3d2b63"));
+  R(-13, -18 - bob, 27, 6, C("#ffd166"));
+  R(-4, -9 - bob, 9, 9, C("#b388ff"));
+  var raise = e.state === "windup" ? -13 : 0;
+  R(-19, -14 - bob, 6, 15, C("#7ac74f"));
+  R(13, -15 - bob + raise, 6, 14, C("#7ac74f"));
+  ctx.save(); ctx.translate(17, -13 - bob + raise);
+  ctx.rotate(e.state === "strike" ? 0.9 : e.state === "windup" ? -0.9 : 0.25);
+  R(0, -2, 30, 5, C("#cfd8dd")); R(26, -5, 9, 11, C("#ffd166"));
+  ctx.restore();
+  R(-7, -35 - bob, 16, 17, C("#7ac74f"));
+  R(2, -23 - bob, 9, 6, C("#7ac74f"));
+  R(3, -30 - bob, 6, 7, C("#12241a"));
+  R(4, -29 - bob, 3, 3, C("#ffd166"));
+  /* coroa imperial alta */
+  R(-9, -44 - bob, 20, 7, C("#ffd166"));
+  R(-8, -56 - bob, 5, 13, C("#ffd166"));
+  R(-1, -60 - bob, 5, 17, C("#ffd166"));
+  R(6, -56 - bob, 5, 13, C("#ffd166"));
+  ctx.fillStyle = C("#b388ff");
+  ctx.beginPath(); ctx.arc(1, -52 - bob, 4, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  label(e.x, e.y - 104, "♛ IMPERADOR GALÁCTICO · fase " + (e.bossPhase || 1) + "/3");
+}
+
 function drawEnemyDispatch(e) {
   if (e.state === "spawn") { /* surgindo: anel tracejado avisa onde nasce */
     ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 3;
@@ -9359,6 +10559,10 @@ function drawEnemyDispatch(e) {
   else if (e.type === "fire") drawFire(e);
   else if (e.type === "horn") drawHorn(e);
   else if (e.type === "combat_robot") drawRobot(e);
+  else if (e.type.indexOf("zombie_") === 0) drawZombie(e);
+  else if (e.type === "boss_tita") drawTitan(e);
+  else if (e.type === "mut_bull" || e.type === "boss_touro_alfa") drawMutBull(e);
+  else if (e.type === "boss_imperador") drawEmperor(e);
   else if (e.type.indexOf("alien_") === 0) drawAlien(e);
   else if (e.bossKind === "carcRei") drawKing(e);
   else if (e.bossKind === "boitata") drawBoitata(e);
@@ -9732,6 +10936,36 @@ function drawDynamicEventGround() {
     }
     if (!prep) label(ev.x, ev.y - ev.radius * 0.46 - 18, "☣ ÁREA CONTAMINADA");
   }
+  if (ev.id === "zumbis_roboticos") {
+    var zn = SETTINGS.reducedFx || QUALITY.tier >= 2 ? 6 : 14;
+    for (var zi2 = 0; zi2 < zn; zi2++) {
+      var za = zi2 * 2.39996 + ev.seed * 0.0001;
+      var zr = ev.radius * (0.25 + (zi2 % 4) * 0.18);
+      var zx = ev.x + Math.cos(za) * zr;
+      var zy = ev.y + Math.sin(za) * zr * 0.46;
+      R(zx - 5, zy - 3, 10, 6, zi2 % 3 ? "#546e7a" : "#8a5a3a"); /* sucata */
+      if (zi2 % 4 === 0) {
+        ctx.fillStyle = "#ff3b2f"; ctx.font = "800 13px Sora, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("☠", zx, zy - 8);
+      }
+    }
+    if (!prep && ev.phase !== "closing")
+      label(ev.x, ev.y - ev.radius * 0.46 - 18, "☠ ZONA DE INFECÇÃO");
+  }
+  if (ev.id === "touro_multiplicador") {
+    ctx.strokeStyle = "rgba(255,138,61,.85)"; ctx.lineWidth = 3;
+    for (var bi2 = 0; bi2 < 8; bi2++) {
+      var ba2 = bi2 / 8 * Math.PI * 2;
+      var bx2 = ev.x + Math.cos(ba2) * ev.radius * 0.82;
+      var by2 = ev.y + 8 + Math.sin(ba2) * ev.radius * 0.38;
+      R(bx2 - 3, by2 - 14, 6, 16, "#8a5f34"); /* estacas do cercado */
+      R(bx2 - 6, by2 - 16, 12, 5, "#a97744");
+    }
+    if (!prep && ev.phase !== "closing")
+      label(ev.x, ev.y - ev.radius * 0.46 - 18,
+        ev.alfa ? "♟ ARENA DO TOURO ALFA" : "♟ CERCADO DO TOURO MUTANTE");
+  }
   if (ev.id === "tesouro_guardado") {
     ctx.strokeStyle = "rgba(255,209,102,.9)"; ctx.lineWidth = 3;
     ctx.beginPath();
@@ -9996,7 +11230,9 @@ function drawDynamicEventFront() {
     ctx.fillStyle = def.color; ctx.font = "800 14px Sora, sans-serif"; ctx.textAlign = "center";
     ctx.fillText(ev.id === "area_contaminada" ? "☣"
       : ev.id === "portal_dimensional" ? "◉"
-      : ev.id === "invasao_alienigena" ? "◍" : "▣", e.x, y + 5);
+      : ev.id === "invasao_alienigena" ? "◍"
+      : ev.id === "zumbis_roboticos" ? "☠"
+      : ev.id === "touro_multiplicador" ? "♟" : "▣", e.x, y + 5);
   });
   ev.flashes.forEach(function (f) {
     var alpha = Math.max(0, f.t / f.max);
@@ -10049,6 +11285,11 @@ function drawIndicators() {
     if (dynEv.commander && !dynEv.commander.dead) {
       var cmp = offscreenPos(dynEv.commander.x, dynEv.commander.y);
       if (cmp) drawArrow(cmp.cx, cmp.cy, cmp.a, "#7dffcb", 1, "◍ COMANDANTE", "diamond");
+    }
+    if (dynEv.bossRef && !dynEv.bossRef.dead) {
+      var bmp = offscreenPos(dynEv.bossRef.x, dynEv.bossRef.y);
+      if (bmp) drawArrow(bmp.cx, bmp.cy, bmp.a, dynEv.def.color, 1,
+        dynEv.bossLabel, "diamond");
     }
   }
   if (G.npc.active && !G.npc.talked) {
@@ -10524,13 +11765,15 @@ function debugForceSpecial(name) {
   updateHUD();
   return name;
 }
-function debugForceDynamicEvent(id) {
+function debugForceDynamicEvent(id, opts) {
   debugEnsurePlaying();
   G.npc.talked = true;
   if (dynamicEventActive()) cancelDynamicEvent("debug trocou o evento", true);
   G.tornado = null;
-  var ev = startDynamicEvent(id, { force: true,
-    anchorSeed: Math.floor(Math.random() * 1000000000) });
+  var startOpts = { force: true,
+    anchorSeed: Math.floor(Math.random() * 1000000000) };
+  if (opts) for (var k in opts) startOpts[k] = opts[k];
+  var ev = startDynamicEvent(id, startOpts);
   updateDebugPanel();
   return ev ? dynamicEventSnapshot() : null;
 }
@@ -10626,6 +11869,10 @@ debugPanel.addEventListener("click", function (ev) {
   else if (a === "eventTreasure") debugForceDynamicEvent("tesouro_guardado");
   else if (a === "eventPortal") debugForceDynamicEvent("portal_dimensional");
   else if (a === "eventInvasion") debugForceDynamicEvent("invasao_alienigena");
+  else if (a === "eventZombies") debugForceDynamicEvent("zumbis_roboticos");
+  else if (a === "eventBull") debugForceDynamicEvent("touro_multiplicador");
+  else if (a === "bossAlfa") debugForceDynamicEvent("touro_multiplicador", { alfa: true });
+  else if (a === "bossEmperor") debugForceDynamicEvent("invasao_alienigena", { emperor: true });
   else if (a === "eventEnd") debugEndDynamicEvent();
   else if (a === "relic") debugGiveRelic();
   else if (a === "merchant") { debugEnsurePlaying(); G.npc.talked = true; openMerchant(G.wave >= 5 ? 6 : 4); }
