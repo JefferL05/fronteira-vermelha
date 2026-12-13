@@ -735,6 +735,48 @@
   body.reduced-fx #hpFill.low, body.reduced-fx .bar.hurt-shake { animation:none !important; }
   #bossName, #defenseName { width:fit-content; max-width:94vw; margin-left:auto; margin-right:auto;
     background:rgba(24,13,7,.82); padding:3px 10px; border-radius:999px; }
+
+  /* ---------- Expansão Fase 1: alerta de evento dinâmico ----------
+     Cartão compacto sob a HUD principal; não recebe toque e não desloca
+     vida, objetivo, joystick nem botões. A barra de defesa desce enquanto
+     o alerta está visível para os dois nunca se sobreporem. */
+  #eventAlert { position:absolute; z-index:24; left:50%; transform:translateX(-50%);
+    top:calc(112px + env(safe-area-inset-top, 0px)); width:min(560px, calc(100vw - 24px));
+    pointer-events:none; color:#fff3dd; background:rgba(24,13,7,.92);
+    border:3px solid var(--event-color, #ffd166); box-shadow:5px 5px 0 rgba(0,0,0,.45);
+    padding:8px 12px 9px; }
+  #eventAlert .event-top { display:flex; align-items:baseline; justify-content:space-between; gap:10px; }
+  #eventName { font-family:"Press Start 2P", monospace; font-size:11px; line-height:1.45;
+    color:var(--event-color, #ffd166); text-shadow:2px 2px 0 #000; }
+  #eventMeta { flex:0 0 auto; font-size:11px; font-weight:800; letter-spacing:.4px;
+    text-transform:uppercase; color:#ffe9c4; text-shadow:1px 1px 0 #000; }
+  #eventObjective { margin-top:3px; font-size:13px; font-weight:700; line-height:1.35;
+    text-shadow:1px 1px 0 #000; }
+  #eventReward { margin-top:2px; font-size:11.5px; line-height:1.35; color:#e8d3ae; }
+  #eventProgressWrap { height:7px; margin-top:7px; background:rgba(0,0,0,.62);
+    border:1px solid rgba(255,233,196,.55); overflow:hidden; }
+  #eventProgressFill { height:100%; width:0%; background:var(--event-color, #ffd166);
+    transition:width .18s linear; }
+  body.event-active #defenseWrap { top:calc(222px + env(safe-area-inset-top, 0px)); }
+  @media (max-width:640px) {
+    #eventAlert { top:calc(198px + env(safe-area-inset-top, 0px)); padding:7px 10px 8px; }
+    #eventName { font-size:9.5px; }
+    #eventMeta { font-size:10px; }
+    #eventObjective { font-size:12.5px; }
+    #eventReward { font-size:11px; }
+    body.event-active #defenseWrap { top:calc(304px + env(safe-area-inset-top, 0px)); }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #eventAlert { top:calc(106px + env(safe-area-inset-top, 0px)); width:min(520px, 72vw);
+      padding:6px 10px 7px; }
+    #eventName { font-size:9.5px; }
+    #eventObjective { font-size:12px; margin-top:2px; }
+    #eventReward { display:none; }
+    #eventProgressWrap { margin-top:5px; }
+    body.event-active #defenseWrap { top:calc(178px + env(safe-area-inset-top, 0px)); }
+  }
+  @media (prefers-reduced-motion:reduce) { #eventProgressFill { transition:none; } }
+  body.reduced-fx #eventProgressFill { transition:none; }
 </style>
 </head>
 <body>
@@ -770,6 +812,12 @@
   <div id="defenseWrap" class="hidden">
     <div id="defenseName">DEFESA</div>
     <div class="bar"><div id="defenseFill"></div></div>
+  </div>
+  <div id="eventAlert" class="hidden" role="status" aria-live="polite" aria-label="Evento dinâmico">
+    <div class="event-top"><span id="eventName">EVENTO</span><span id="eventMeta"></span></div>
+    <div id="eventObjective"></div>
+    <div id="eventReward"></div>
+    <div id="eventProgressWrap" aria-hidden="true"><div id="eventProgressFill"></div></div>
   </div>
   <div id="banner" aria-live="polite"></div>
 
@@ -1092,6 +1140,11 @@
       <button type="button" data-dbg="boss">Chefe</button>
       <button type="button" data-dbg="tornado">Forçar tornado</button>
       <button type="button" data-dbg="special">Forçar horda especial</button>
+      <button type="button" data-dbg="eventMeteor">Evento: meteoros</button>
+      <button type="button" data-dbg="eventStorm">Evento: tempestade elétrica</button>
+      <button type="button" data-dbg="eventContaminated">Evento: área contaminada</button>
+      <button type="button" data-dbg="eventTreasure">Evento: tesouro guardado</button>
+      <button type="button" data-dbg="eventEnd">Encerrar evento</button>
       <button type="button" data-dbg="relic">Dar relíquia</button>
       <button type="button" data-dbg="merchant">Comerciante</button>
       <button type="button" data-dbg="choice">Escolha relíquia</button>
@@ -1148,6 +1201,9 @@ var ui = {
   build: $("buildScreen"), weaponGrid: $("weaponGrid"), abilityGrid: $("abilityGrid"),
   merchant: $("merchantScreen"), merchantGrid: $("merchantGrid"), merchantSay: $("merchantSay"),
   bossName: $("bossName"), defenseWrap: $("defenseWrap"), defenseName: $("defenseName"), defenseFill: $("defenseFill"),
+  eventAlert: $("eventAlert"), eventName: $("eventName"), eventMeta: $("eventMeta"),
+  eventObjective: $("eventObjective"), eventReward: $("eventReward"),
+  eventProgressFill: $("eventProgressFill"),
   map: $("mapScreen"), choice: $("choiceScreen"), result: $("resultScreen"),
   merchantCoins: $("merchantCoins"), relicCoins: $("relicCoins")
 };
@@ -1410,7 +1466,10 @@ var AudioSys = {
   king: function () { var s=this; [1180,880,1320].forEach(function(f,i){setTimeout(function(){s.tone(f,0.24,"sawtooth",0.05,f*0.62);},i*110);}); },
   boitata: function () { this.noise(0.7,0.08,1500); this.tone(92,0.7,"sawtooth",0.09,58); },
   mapPick: function () { var s=this; [523,784].forEach(function(f,i){setTimeout(function(){s.tone(f,0.16,"triangle",0.06);},i*80);}); },
-  objective: function () { var s=this; [659,880,1046].forEach(function(f,i){setTimeout(function(){s.tone(f,0.2,"triangle",0.07);},i*95);}); }
+  objective: function () { var s=this; [659,880,1046].forEach(function(f,i){setTimeout(function(){s.tone(f,0.2,"triangle",0.07);},i*95);}); },
+  eventAlert: function () { var s=this; [392,392,587].forEach(function(f,i){setTimeout(function(){s.tone(f,0.16,"square",0.045);},i*120);}); },
+  thunder: function () { this.noise(0.5,0.11,240); this.tone(72,0.45,"triangle",0.1,38); },
+  meteor: function () { this.noise(0.34,0.1,420); this.tone(180,0.32,"sawtooth",0.055,52); }
 };
 
 /* ---------------- Mundo / obstáculos ---------------- */
@@ -1625,6 +1684,103 @@ var TORNADO_DEF = {
   warnTime: 3, whirl: { dur: 9, radius: 118, push: 330, speed: 92, dmg: 0 },
   tornado: { dur: 11, radius: 155, pull: 545, speed: 104, dmg: 6, tick: 0.8, enemyDmg: 15 }
 };
+
+/* ===== Expansão Fase 1 — EventDirector (conteúdo em dados) =====
+   O diretor agenda no máximo um evento maior por nó/onda, sempre com
+   preparação telegrafada e condição de encerramento. Hordas especiais,
+   tornado e elites continuam nos sistemas atuais e entram aqui como
+   registros legados (scheduled:false): o diretor os reconhece para não
+   sobrepor eventos maiores, sem duplicar spawner nem mudar seus valores.
+   Portal, invasão, zumbis robóticos e touro multiplicador ficam apenas
+   como pontos de extensão desligados para as Fases 2–3. */
+var EVENT_RARITIES = {
+  comum:    { name: "Comum",    color: "#e8c87a", threat: 1 },
+  incomum:  { name: "Incomum",  color: "#57c7b8", threat: 2 },
+  raro:     { name: "Raro",     color: "#7dd8ff", threat: 3 },
+  epico:    { name: "Épico",    color: "#e3a8d8", threat: 4 },
+  lendario: { name: "Lendário", color: "#ffd166", threat: 5 }
+};
+var DYNAMIC_EVENTS = [
+  { id: "chuva_meteoros", name: "Chuva de Meteoros", icon: "☄", rarity: "comum",
+    weight: 34, prepTime: 3, duration: 18, minDifficulty: 1,
+    chapters: [1, 2], nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Sobreviva aos impactos — eles também atingem a horda",
+    endCondition: "sobreviver até o fim da chuva",
+    reward: { coins: 18, heal: 18, dust: 0 }, scheduled: true, major: true,
+    alert: "ALERTA: CHUVA DE METEOROS", color: "#ff9a3d",
+    params: { radius: 240, impactEvery: 1.15, telegraph: 1.05, impactR: 72,
+      playerDmg: 11, enemyDmg: 34, maxZones: 5 } },
+  { id: "tempestade_eletrica", name: "Tempestade Elétrica", icon: "ϟ", rarity: "incomum",
+    weight: 27, prepTime: 3, duration: 16, minDifficulty: 2,
+    chapters: [1, 2], nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Sobreviva às descargas marcadas no chão",
+    endCondition: "sobreviver até a tempestade passar",
+    reward: { coins: 26, heal: 18, dust: 0 }, scheduled: true, major: true,
+    alert: "ALERTA: TEMPESTADE ELÉTRICA", color: "#7dd8ff",
+    params: { radius: 260, impactEvery: 1.35, telegraph: 0.95, impactR: 62,
+      playerDmg: 10, enemyDmg: 26, slowTime: 1.4, maxZones: 5 } },
+  { id: "area_contaminada", name: "Área Contaminada", icon: "☣", rarity: "raro",
+    weight: 22, prepTime: 3.2, duration: 38, minDifficulty: 3,
+    chapters: [1, 2], nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Derrote os bichos contaminados marcados",
+    endCondition: "derrotar todos os marcados antes do tempo acabar",
+    reward: { coins: 38, heal: 24, dust: 1 }, scheduled: true, major: true,
+    alert: "ALERTA: ÁREA CONTAMINADA", color: "#9be15d",
+    params: { radius: 205, enemyCount: 5, tickEvery: 0.85, playerDmg: 4,
+      enemyTypes: ["dog", "wasp", "boar", "dog", "fire"] } },
+  { id: "tesouro_guardado", name: "Tesouro Tecnológico Guardado", icon: "▣", rarity: "epico",
+    weight: 17, prepTime: 3.2, duration: 42, minDifficulty: 4,
+    chapters: [1, 2], nodeKinds: ["survive", "defend", "collect", "escort", "elite", "legacy"],
+    objective: "Fique junto ao baú para abrir — os guardas vão tentar impedir",
+    endCondition: "completar a abertura do baú antes do tempo acabar",
+    reward: { coins: 60, heal: 30, dust: 2 }, scheduled: true, major: true,
+    alert: "AMEAÇA ESPECIAL: TESOURO GUARDADO", color: "#ffd166",
+    params: { radius: 150, channelTime: 3.2, channelR: 92, enemyCount: 5,
+      enemyTypes: ["boar", "slinger", "dog", "carcara", "brute"] } },
+  { id: "horda_especial_legada", name: "Horda Especial", icon: "⚔", rarity: "incomum",
+    weight: 0, prepTime: 0, duration: 0, minDifficulty: 1, chapters: [1],
+    nodeKinds: ["legacy"], objective: "Vencer o pacote especial da onda",
+    endCondition: "sistema atual de pacotes da onda", reward: { coins: 0, heal: 0, dust: 0 },
+    scheduled: false, major: true, legacy: "SPECIAL_EVENTS + buildWaveQueue" },
+  { id: "redemoinho_legado", name: "Redemoinho / Tornado", icon: "🌪", rarity: "raro",
+    weight: 0, prepTime: TORNADO_DEF.warnTime, duration: TORNADO_DEF.tornado.dur,
+    minDifficulty: 1, chapters: [1, 2], nodeKinds: ["survive", "defend", "collect", "escort", "flee", "elite", "legacy"],
+    objective: "Usar o vento sem ser puxado", endCondition: "sistema atual do tornado",
+    reward: { coins: 0, heal: 0, dust: 0 }, scheduled: false, major: true,
+    legacy: "startTornado/updateTornado" },
+  { id: "elite_legado", name: "Elite da Horda", icon: "★", rarity: "incomum",
+    weight: 0, prepTime: 0.45, duration: 0, minDifficulty: 1, chapters: [1, 2],
+    nodeKinds: ["survive", "defend", "hunt", "collect", "escort", "flee", "elite", "legacy"],
+    objective: "Derrotar o elite marcado", endCondition: "sistema atual de elites",
+    reward: { coins: 0, heal: 0, dust: 0 }, scheduled: false, major: false,
+    legacy: "ELITES + spawnEnemy" },
+  { id: "portal_dimensional", name: "Portal Dimensional", icon: "◉", rarity: "lendario",
+    weight: 0, prepTime: 4, duration: 45, minDifficulty: 5, chapters: [1, 2],
+    nodeKinds: [], objective: "Fase 2: destruir o núcleo do portal",
+    endCondition: "não implementado nesta fase", reward: { coins: 90, heal: 36, dust: 3 },
+    scheduled: false, major: true, futurePhase: 2 },
+  { id: "invasao_alienigena", name: "Invasão Alienígena", icon: "◍", rarity: "lendario",
+    weight: 0, prepTime: 4, duration: 50, minDifficulty: 6, chapters: [1, 2],
+    nodeKinds: [], objective: "Fase 2: derrotar o comandante",
+    endCondition: "não implementado nesta fase", reward: { coins: 100, heal: 36, dust: 3 },
+    scheduled: false, major: true, futurePhase: 2 },
+  { id: "zumbis_roboticos", name: "Zumbis Robóticos", icon: "✦", rarity: "epico",
+    weight: 0, prepTime: 3.5, duration: 45, minDifficulty: 5, chapters: [1, 2],
+    nodeKinds: [], objective: "Fase 3: conter a infecção mecânica",
+    endCondition: "não implementado nesta fase", reward: { coins: 70, heal: 30, dust: 2 },
+    scheduled: false, major: true, futurePhase: 3 },
+  { id: "touro_multiplicador", name: "O Touro que se Multiplica", icon: "♟", rarity: "lendario",
+    weight: 0, prepTime: 3.5, duration: 45, minDifficulty: 6, chapters: [1, 2],
+    nodeKinds: [], objective: "Fase 3: derrubar o Touro Alfa e suas divisões limitadas",
+    endCondition: "não implementado nesta fase", reward: { coins: 100, heal: 36, dust: 3 },
+    scheduled: false, major: true, futurePhase: 3 }
+];
+var DYNAMIC_EVENT_BY_ID = {};
+DYNAMIC_EVENTS.forEach(function (def) { DYNAMIC_EVENT_BY_ID[def.id] = def; });
+var EVENT_DIRECTOR_RULES = {
+  chancePerNode: 0.58, earliest: 9, latest: 18, maxPerNode: 1,
+  maxAliveEventEnemies: 6, anchorMinPlayerDist: 300, anchorMaxPlayerDist: 760
+};
 function newPlayer() {
   var B = BALANCE.player;
   return {
@@ -1702,9 +1858,11 @@ function resetGame() {
     nodeWave: 0, nodeWavesTotal: 0, missionT: 0, reinforceT: 0, tornadoT: 0,
     afterMerchant: null, afterChoice: null, pendingAdvance: false,
     score: 0, endReason: "", daily: null, rngState: 123456789,
+    eventDirector: null,
     reportNodes: [], damageTakenTotal: 0, endWon: null,
     dustRun: 0, endRecorded: false, statsTimeSaved: 0, newAchievements: []
   };
+  G.eventDirector = newEventDirectorState();
   cam.x = G.player.x - view.w / 2; cam.y = G.player.y - view.h / 2;
   clampCam(true);
   updateHUD();
@@ -2391,6 +2549,7 @@ function buildWaveQueue(def) {
   return q;
 }
 function startWave(n) {
+  if (dynamicEventActive()) cancelDynamicEvent("nova onda", true);
   G.wave = n; G.waveActive = true; G.spawnT = 0.4; G.intermission = null;
   if (G.player.flags.waveShield) {
     G.player.shield = Math.max(G.player.shield, G.player.flags.waveShield);
@@ -2408,6 +2567,7 @@ function startWave(n) {
     showBanner("TOURO BRAVO", "Quando ele baixar a cabeça, saia da frente!");
     AudioSys.roar();
   }
+  planDynamicEvent("legacy");
   updateHUD();
 }
 function startIntermission(nextWave) {
@@ -2464,9 +2624,12 @@ function spawnEnemy(type, opts) {
   e.type = type; e.uid = ++enemyUid; e.elite = entry.elite;
   e.bossKind = opts.bossKind || entry.bossKind || (type === "boss" ? "touro" : null);
   e.isHuntTarget = !!opts.huntTarget; e.huntName = opts.huntName || null;
+  e.dynamicEventId = opts.dynamicEventId || null;
+  e.dynamicEventRole = opts.dynamicEventRole || null;
   e.targetKind = "player";
   if (G.mission && (G.mission.kind === "defend" || G.mission.kind === "escort") &&
       type !== "boss" && gameRandom() < 0.4) e.targetKind = "defense";
+  if (e.dynamicEventId) e.targetKind = "player"; /* guarda de evento não ataca a estrutura da missão */
   if (type === "boss" && typeof BOSSES !== "undefined" && BOSSES[e.bossKind]) {
     var BD = BOSSES[e.bossKind];
     e.hp = e.maxHp = BD.hp; e.speed = BD.speed; e.dmg = BD.dmg; e.r = BD.r;
@@ -2528,6 +2691,8 @@ function spawnEnemy(type, opts) {
 function waveCleared() {
   G.waveActive = false;
   if (G.node) { nodeWaveCleared(); return; }
+  if (G.wave >= 6 || G.wave === 2 || G.wave === 3 || G.wave === 5)
+    cancelDynamicEvent("onda principal concluída");
   if (G.wave >= 6) { endGame(true); return; }
   if (G.wave === 3) { /* Seu Firmino monta a banca no respiro da onda 3 */
     dropWaveRewards(G.wave);
@@ -2781,6 +2946,7 @@ function fmtTime(s) {
   return m + ":" + (ss < 10 ? "0" : "") + ss;
 }
 function endGame(won, reason) {
+  cancelDynamicEvent(won ? "run vencida" : "run encerrada", true);
   G.endWon = !!won;
   G.state = won ? "victory" : "defeat";
   setControls(false);
@@ -3379,6 +3545,532 @@ function updateExplosions(dt) {
   }
 }
 
+/* ===== Expansão Fase 1 — EventDirector =====
+   Fundação jogável: plano determinístico por nó/onda, preparação, objetivo,
+   recompensa e limpeza. O diretor não cria outro spawner: guardas e bichos
+   contaminados nascem por spawnEnemy, partículas por burst/pool e dano por
+   damagePlayer/damageEnemy. Inimigos do evento são marcados e NÃO contam
+   para limpar a missão principal; se o nó terminar antes, a missão vence e
+   o evento é encerrado sem recompensa, sem travar a progressão. */
+function newEventDirectorState() {
+  return { active: null, plan: null, seq: 0, completed: 0, failed: 0,
+    cancelled: 0, lastResult: null, lastDecision: "sem plano" };
+}
+function eventDirector() {
+  if (!G.eventDirector) G.eventDirector = newEventDirectorState();
+  return G.eventDirector;
+}
+function dynamicEventActive() { return !!(G && G.eventDirector && G.eventDirector.active); }
+function eventNodeKind() {
+  if (G.node && G.mission) return G.mission.kind;
+  if (!G.node && G.wave >= 1 && G.wave <= 5) return "legacy";
+  return null;
+}
+function eventDifficulty() {
+  if (G.node) return 1 + (G.node.layer || 0) + (G.chapter === 2 ? 3 : 0);
+  return Math.max(1, Math.min(5, G.wave || 1));
+}
+function eventEligibleDefs() {
+  var kind = eventNodeKind(), diff = eventDifficulty();
+  if (!kind) return [];
+  return DYNAMIC_EVENTS.filter(function (def) {
+    return def.scheduled && def.weight > 0 &&
+      def.chapters.indexOf(G.chapter) >= 0 &&
+      def.nodeKinds.indexOf(kind) >= 0 &&
+      diff >= def.minDifficulty;
+  });
+}
+function eventContextSeed() {
+  var base = G.run ? G.run.seed : 0x51f15e;
+  if (G.node) base ^= (G.node.seed || 0) ^ ((G.node.chapter || 1) * 1000003) ^
+    ((G.node.layer || 0) * 9176) ^ ((G.node.row || 0) * 131);
+  else base ^= (G.wave || 0) * 2654435761;
+  return base >>> 0;
+}
+function planDynamicEvent(source) {
+  var dir = eventDirector();
+  if (dir.active) cancelDynamicEvent("novo contexto", true);
+  dir.plan = null;
+  var defs = eventEligibleDefs();
+  if (!defs.length) {
+    dir.lastDecision = "sem evento elegível neste contexto";
+    return null;
+  }
+  var rng = rngFromSeed(eventContextSeed() ^ 0x6e76656e);
+  if (rng() > EVENT_DIRECTOR_RULES.chancePerNode) {
+    dir.lastDecision = "sorteio determinístico: nenhum evento neste nó/onda";
+    return null;
+  }
+  var total = defs.reduce(function (sum, def) { return sum + def.weight; }, 0);
+  var roll = rng() * total, chosen = defs[defs.length - 1];
+  for (var i = 0; i < defs.length; i++) {
+    roll -= defs[i].weight;
+    if (roll <= 0) { chosen = defs[i]; break; }
+  }
+  dir.plan = {
+    id: chosen.id, source: source || eventNodeKind(),
+    nodeId: G.node ? G.node.id : null, wave: G.node ? 0 : G.wave,
+    triggerAt: EVENT_DIRECTOR_RULES.earliest +
+      rng() * (EVENT_DIRECTOR_RULES.latest - EVENT_DIRECTOR_RULES.earliest),
+    elapsed: 0, waited: 0, anchorSeed: Math.floor(rng() * 1000000000),
+    deterministic: true
+  };
+  dir.lastDecision = "planejado: " + chosen.id + " em " +
+    dir.plan.triggerAt.toFixed(1) + "s de combate";
+  return dir.plan;
+}
+function mainEnemyCount() {
+  var n = G.queue.length;
+  G.enemies.forEach(function (e) { if (!e.dead && !e.dynamicEventId) n++; });
+  return n;
+}
+function eventEnemyCount(instanceId) {
+  var n = 0;
+  G.enemies.forEach(function (e) {
+    if (!e.dead && e.dynamicEventId && (!instanceId || e.dynamicEventId === instanceId)) n++;
+  });
+  return n;
+}
+function eventMainObjectiveOpen() {
+  if (G.node && G.mission) {
+    if (!G.mission.started || !G.mission.active || G.mission.done) return false;
+    if (G.mission.kind === "collect") return G.mission.collected < G.mission.need;
+    if (G.mission.kind === "escort") return !!(G.escort && G.escort.x < 1320);
+    return mainEnemyCount() > 0;
+  }
+  return !G.node && G.waveActive && G.wave >= 1 && G.wave <= 5 && mainEnemyCount() > 0;
+}
+function eventCanStart(def, force) {
+  if (!def || !def.scheduled || G.state !== "playing" || G.player.dead) return false;
+  if (dynamicEventActive() || G.tornado || (G.boss && !G.boss.dead)) return false;
+  if (G.npc.active && !G.npc.talked) return false;
+  if (force) return true;
+  if (G.intermission) return false;
+  if (def.chapters.indexOf(G.chapter) < 0) return false;
+  if (def.nodeKinds.indexOf(eventNodeKind()) < 0) return false;
+  if (eventDifficulty() < def.minDifficulty) return false;
+  if (!eventMainObjectiveOpen()) return false;
+  /* horda especial legada ainda na fila também é evento maior: espera ela */
+  if (G.queue.some(function (entry) { return !!entry.event; })) return false;
+  return true;
+}
+function validEventPoint(x, y, r, minPlayerDist) {
+  if (collides(x, y, r || 42)) return false;
+  if (Math.hypot(x - G.player.x, y - G.player.y) < (minPlayerDist || 0)) return false;
+  var anchors = [G.defense, G.escort, G.exitZone];
+  for (var i = 0; i < anchors.length; i++) {
+    var a = anchors[i];
+    if (a && Math.hypot(x - a.x, y - a.y) < 175) return false;
+  }
+  if (G.npc.active && Math.hypot(x - G.npc.x, y - G.npc.y) < 150) return false;
+  return true;
+}
+function findEventAnchor(def, seed) {
+  var rng = rngFromSeed(seed || 12345);
+  var p = G.player, best = null, bestScore = Infinity;
+  var minDist = EVENT_DIRECTOR_RULES.anchorMinPlayerDist;
+  for (var i = 0; i < 72; i++) {
+    var a = rng() * Math.PI * 2;
+    var dist = minDist + rng() *
+      (EVENT_DIRECTOR_RULES.anchorMaxPlayerDist - minDist);
+    var x = clampWorld(p.x + Math.cos(a) * dist, 70);
+    var y = clampWorldY(p.y + Math.sin(a) * dist, 70);
+    if (!validEventPoint(x, y, 54, minDist)) continue;
+    var score = Math.abs(dist - 500) + rng() * 90;
+    if (score < bestScore) { bestScore = score; best = { x: x, y: y }; }
+  }
+  if (best) return best;
+  for (var gx = 180; gx < WORLD.w; gx += 120) {
+    for (var gy = 180; gy < WORLD.h; gy += 120) {
+      if (validEventPoint(gx, gy, 42, 240)) return { x: gx, y: gy };
+    }
+  }
+  return { x: clampWorld(p.x + 320, 70), y: clampWorldY(p.y, 70) };
+}
+function startDynamicEvent(id, opts) {
+  opts = opts || {};
+  var def = DYNAMIC_EVENT_BY_ID[id];
+  if (!eventCanStart(def, !!opts.force)) return null;
+  var dir = eventDirector();
+  var anchor = opts.anchor || findEventAnchor(def, opts.anchorSeed || Math.floor(Math.random() * 1000000000));
+  var ev = {
+    instanceId: def.id + "-" + (++dir.seq), id: def.id, def: def,
+    phase: "prep", t: def.prepTime, elapsed: 0, duration: def.duration,
+    x: anchor.x, y: anchor.y, radius: def.params.radius || 180,
+    zones: [], flashes: [], impactT: 0.35, impacts: 0, impactsResolved: 0,
+    pendingSpawns: 0, spawnT: 0, spawnedTotal: 0, targetTotal: 0,
+    channel: 0, tickT: 0, seed: opts.anchorSeed || 0,
+    forced: !!opts.force, difficulty: eventDifficulty()
+  };
+  dir.active = ev;
+  dir.plan = null;
+  dir.lastDecision = "ativo: " + def.id + " (preparação)";
+  showBanner(def.alert, def.objective);
+  AudioSys.eventAlert();
+  burst(ev.x, ev.y, SETTINGS.reducedFx ? 8 : 18,
+    [def.color, "#ffe9c4", "#57c7b8"], 105, 0.65, 4);
+  updateEventAlert();
+  updateHUD();
+  return ev;
+}
+function activateDynamicEvent(ev) {
+  ev.phase = "active";
+  ev.t = ev.duration;
+  ev.elapsed = 0;
+  if (ev.id === "area_contaminada" || ev.id === "tesouro_guardado") {
+    ev.targetTotal = ev.def.params.enemyCount;
+    ev.pendingSpawns = ev.targetTotal;
+    ev.spawnT = 0;
+    spawnDynamicEventEnemies(ev);
+  }
+  floater(ev.x, ev.y - ev.radius * 0.45 - 24, ev.def.icon + " " + ev.def.name,
+    ev.def.color, 17);
+  AudioSys.objective();
+  eventDirector().lastDecision = "ativo: " + ev.id;
+  updateEventAlert();
+}
+function spawnDynamicEventEnemies(ev) {
+  if (!ev.pendingSpawns) return;
+  var room = Math.min(EVENT_DIRECTOR_RULES.maxAliveEventEnemies - eventEnemyCount(ev.instanceId),
+    HORDE.maxAlive - G.enemies.length, ev.pendingSpawns);
+  if (room <= 0) return;
+  var types = ev.def.params.enemyTypes || ["dog"];
+  for (var i = 0; i < room; i++) {
+    var idx = ev.spawnedTotal;
+    var type = types[idx % types.length];
+    if (G.chapter === 2 && type === "dog" && idx % 2 === 1) type = "wasp";
+    var pos = null;
+    for (var tr = 0; tr < 18 && !pos; tr++) {
+      var a = (idx / Math.max(1, ev.targetTotal)) * Math.PI * 2 + tr * 0.62 + ev.seed * 0.00001;
+      var rad = ev.id === "tesouro_guardado" ? 92 + (tr % 3) * 24 : 54 + (tr % 4) * 34;
+      var x = clampWorld(ev.x + Math.cos(a) * rad, 30);
+      var y = clampWorldY(ev.y + Math.sin(a) * rad, 30);
+      if (!collides(x, y, ENEMIES[type].r) &&
+          Math.hypot(x - G.player.x, y - G.player.y) > 120) pos = { x: x, y: y };
+    }
+    if (!pos) pos = { x: clampWorld(ev.x + 90, 30), y: clampWorldY(ev.y, 30) };
+    var elite = null;
+    if (ev.id === "tesouro_guardado" && idx === ev.targetTotal - 1 && ev.difficulty >= 6)
+      elite = "armored";
+    if (ev.id === "area_contaminada" && idx === ev.targetTotal - 1 && ev.difficulty >= 7)
+      elite = "swift";
+    var enemy = spawnEnemy(type, { x: pos.x, y: pos.y, elite: elite,
+      dynamicEventId: ev.instanceId,
+      dynamicEventRole: ev.id === "tesouro_guardado" ? "guard" : "contaminated" });
+    enemy.targetKind = "player";
+    enemy.buffT = ev.id === "area_contaminada" ? 0.4 : 0;
+    ev.pendingSpawns--;
+    ev.spawnedTotal++;
+  }
+}
+function cleanupDynamicEventEnemies(ev, showFx) {
+  for (var i = G.enemies.length - 1; i >= 0; i--) {
+    var e = G.enemies[i];
+    if (e.dynamicEventId !== ev.instanceId) continue;
+    if (showFx && !e.dead)
+      burst(e.x, e.y, SETTINGS.reducedFx ? 4 : 9,
+        [ev.def.color, "#e2c491"], 85, 0.45, 4);
+    e.dynamicEventId = null;
+    e.dynamicEventRole = null;
+    enemyPool.push(e);
+    G.enemies[i] = G.enemies[G.enemies.length - 1];
+    G.enemies.pop();
+  }
+}
+function eventRewardText(def) {
+  var r = def.reward, parts = [r.coins + " moedas"];
+  if (r.heal) parts.push("cura " + r.heal);
+  if (r.dust) parts.push(r.dust + " de Poeira de Estrada");
+  return parts.join(" · ");
+}
+function finishDynamicEvent(success, reason) {
+  var dir = eventDirector(), ev = dir.active;
+  if (!ev) return null;
+  var def = ev.def;
+  cleanupDynamicEventEnemies(ev, true);
+  ev.zones.length = 0;
+  ev.flashes.length = 0;
+  dir.active = null;
+  dir.lastResult = { id: ev.id, success: !!success, reason: reason || "",
+    reward: success ? { coins: def.reward.coins, heal: def.reward.heal, dust: def.reward.dust } : null };
+  if (success) {
+    dir.completed++;
+    var gained = gainCoins(def.reward.coins);
+    var dust = def.reward.dust && typeof awardDust === "function"
+      ? awardDust(def.reward.dust, "evento") : 0;
+    if (def.reward.heal)
+      addPickup("heal", clampWorld(ev.x, 18), clampWorldY(ev.y, 18), def.reward.heal);
+    showBanner("EVENTO VENCIDO!", def.name + " · +" + gained + " moedas" +
+      (dust ? " · +" + dust + " de Poeira" : "") +
+      (def.reward.heal ? " · cura no chão" : ""));
+    floater(G.player.x, G.player.y - 58, "+" + gained + " moedas do evento", "#ffd166", 17);
+    burst(ev.x, ev.y, SETTINGS.reducedFx ? 12 : 30,
+      [def.color, "#ffd166", "#fff3dd"], 150, 0.8, 5);
+    AudioSys.relic();
+  } else {
+    dir.failed++;
+    showBanner("EVENTO PERDIDO", def.name + " — sem recompensa desta vez");
+    AudioSys.denied();
+  }
+  dir.lastDecision = (success ? "concluído: " : "falhou: ") + ev.id;
+  updateEventAlert();
+  updateHUD();
+  return dir.lastResult;
+}
+function cancelDynamicEvent(reason, silent) {
+  var dir = eventDirector(), ev = dir.active;
+  if (dir.plan && !ev) dir.plan = null;
+  if (!ev) { updateEventAlert(); return null; }
+  cleanupDynamicEventEnemies(ev, !silent);
+  ev.zones.length = 0;
+  ev.flashes.length = 0;
+  dir.active = null;
+  dir.cancelled++;
+  dir.lastResult = { id: ev.id, success: false, cancelled: true, reason: reason || "" };
+  dir.lastDecision = "cancelado: " + ev.id + (reason ? " (" + reason + ")" : "");
+  if (!silent) floater(G.player.x, G.player.y - 54,
+    "Evento encerrado: a missão principal vem primeiro", "#e8d3ae", 14);
+  updateEventAlert();
+  return dir.lastResult;
+}
+function eventImpactPoint(ev) {
+  var rng = rngFromSeed((ev.seed || 99991) + ev.impacts * 7919 + 17);
+  var p = G.player, candidates = [];
+  var roll = rng();
+  if (roll < 0.48) {
+    candidates.push({ x: p.x + (rng() * 260 - 130), y: p.y + (rng() * 220 - 110) });
+  } else if (roll < 0.86 && G.enemies.length) {
+    var alive = G.enemies.filter(function (e) { return !e.dead && e.type !== "boss"; });
+    if (alive.length) {
+      var e = alive[Math.floor(rng() * alive.length)];
+      candidates.push({ x: e.x + (rng() * 90 - 45), y: e.y + (rng() * 80 - 40) });
+    }
+  }
+  candidates.push({ x: ev.x + (rng() * 2 - 1) * ev.radius * 0.82,
+    y: ev.y + (rng() * 2 - 1) * ev.radius * 0.62 });
+  candidates.push({ x: p.x + (rng() * 360 - 180), y: p.y + (rng() * 300 - 150) });
+  for (var i = 0; i < candidates.length; i++) {
+    var x = clampWorld(candidates[i].x, 54), y = clampWorldY(candidates[i].y, 54);
+    if (!collides(x, y, 18)) return { x: x, y: y };
+  }
+  return { x: clampWorld(ev.x, 54), y: clampWorldY(ev.y, 54) };
+}
+function resolveEventImpact(ev, zone) {
+  var def = ev.def, p = G.player;
+  ev.impactsResolved++;
+  ev.flashes.push({ x: zone.x, y: zone.y, r: zone.r, t: 0.22, max: 0.22,
+    seed: zone.seed, kind: ev.id });
+  if (ev.flashes.length > 6) ev.flashes.shift();
+  burst(zone.x, zone.y, SETTINGS.reducedFx || QUALITY.tier >= 2 ? 9 : 22,
+    ev.id === "tempestade_eletrica" ? ["#dff6ff", "#7dd8ff", "#fff3dd"]
+      : ["#ff8a3d", "#ffd166", "#8a5f34"],
+    175, 0.62, 5);
+  addShake(ev.id === "tempestade_eletrica" ? 2.2 : 3.2);
+  if (ev.id === "tempestade_eletrica") AudioSys.thunder();
+  else AudioSys.meteor();
+  if (!p.dead && p.dodgeT <= 0 &&
+      Math.hypot(p.x - zone.x, p.y - zone.y) < zone.r + p.r * 0.35) {
+    damagePlayer(def.params.playerDmg,
+      Math.atan2(p.y - zone.y, p.x - zone.x), null);
+  }
+  G.enemies.slice().forEach(function (e) {
+    if (e.dead || e.type === "boss" || e.state === "spawn") return;
+    if (Math.hypot(e.x - zone.x, e.y - zone.y) >= zone.r + e.r * 0.35) return;
+    if (def.params.slowTime) e.slowT = Math.max(e.slowT || 0, def.params.slowTime);
+    damageEnemy(e, def.params.enemyDmg,
+      Math.atan2(e.y - zone.y, e.x - zone.x), 0, "dynamic_event");
+  });
+}
+function updateDynamicEvent(dt) {
+  var dir = eventDirector();
+  if (G.state !== "playing" || G.player.dead) return;
+  if (!dir.active && dir.plan) {
+    var plan = dir.plan;
+    if (!G.intermission && eventMainObjectiveOpen()) plan.elapsed += dt;
+    if (plan.elapsed >= plan.triggerAt) {
+      var def = DYNAMIC_EVENT_BY_ID[plan.id];
+      if (eventCanStart(def, false)) {
+        startDynamicEvent(plan.id, { anchorSeed: plan.anchorSeed });
+      } else {
+        plan.waited += dt;
+        if (plan.waited > 22 || !eventMainObjectiveOpen()) {
+          dir.plan = null;
+          dir.lastDecision = "plano expirado sem interromper a missão: " + plan.id;
+        }
+      }
+    }
+    if (!dir.active) return;
+  }
+  var ev = dir.active;
+  if (!ev) return;
+  if (G.boss && !G.boss.dead) { cancelDynamicEvent("chefe em cena"); return; }
+  ev.flashes.forEach(function (f) { f.t -= dt; });
+  ev.flashes = ev.flashes.filter(function (f) { return f.t > 0; });
+  if (ev.phase === "prep") {
+    ev.t -= dt;
+    if (!SETTINGS.reducedFx && QUALITY.tier < 2 && Math.random() < 0.35)
+      burst(ev.x + (Math.random() * 120 - 60), ev.y + (Math.random() * 70 - 35),
+        1, [ev.def.color], 45, 0.45, 3);
+    if (ev.t <= 0) activateDynamicEvent(ev);
+    return;
+  }
+  ev.elapsed += dt;
+  ev.t = Math.max(0, ev.duration - ev.elapsed);
+  if (ev.id === "chuva_meteoros" || ev.id === "tempestade_eletrica") {
+    var p = G.player;
+    var dx = p.x - ev.x, dy = p.y - ev.y, d = Math.hypot(dx, dy);
+    if (d > 180) {
+      var drift = (ev.id === "chuva_meteoros" ? 24 : 30) * dt;
+      ev.x += dx / d * drift;
+      ev.y += dy / d * drift;
+    }
+    ev.impactT -= dt;
+    if (ev.impactT <= 0 && ev.zones.length < ev.def.params.maxZones) {
+      ev.impactT = ev.def.params.impactEvery;
+      var pt = eventImpactPoint(ev);
+      ev.impacts++;
+      ev.zones.push({ x: pt.x, y: pt.y, r: ev.def.params.impactR,
+        t: ev.def.params.telegraph, max: ev.def.params.telegraph,
+        seed: Math.random() * 10 });
+    }
+    for (var zi = ev.zones.length - 1; zi >= 0; zi--) {
+      ev.zones[zi].t -= dt;
+      if (ev.zones[zi].t <= 0) {
+        var zone = ev.zones.splice(zi, 1)[0];
+        resolveEventImpact(ev, zone);
+        if (!dir.active) return;
+      }
+    }
+    if (ev.elapsed >= ev.duration && !ev.zones.length) {
+      finishDynamicEvent(true, "sobreviveu");
+      return;
+    }
+  } else if (ev.id === "area_contaminada") {
+    if (ev.pendingSpawns) {
+      ev.spawnT -= dt;
+      if (ev.spawnT <= 0) { ev.spawnT = 0.7; spawnDynamicEventEnemies(ev); }
+    }
+    G.enemies.forEach(function (e) {
+      if (e.dead || e.type === "boss") return;
+      if (Math.hypot(e.x - ev.x, e.y - ev.y) < ev.radius) e.buffT = Math.max(e.buffT || 0, 0.3);
+    });
+    ev.tickT -= dt;
+    if (ev.tickT <= 0) {
+      ev.tickT = ev.def.params.tickEvery;
+      if (!G.player.dead && G.player.dodgeT <= 0 &&
+          Math.hypot(G.player.x - ev.x, G.player.y - ev.y) < ev.radius) {
+        damagePlayer(ev.def.params.playerDmg,
+          Math.atan2(G.player.y - ev.y, G.player.x - ev.x), null);
+      }
+    }
+    var remaining = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
+    if (ev.spawnedTotal >= ev.targetTotal && remaining <= 0) {
+      finishDynamicEvent(true, "marcados derrotados");
+      return;
+    }
+    if (ev.elapsed >= ev.duration) {
+      finishDynamicEvent(false, "tempo esgotado");
+      return;
+    }
+  } else if (ev.id === "tesouro_guardado") {
+    if (ev.pendingSpawns) {
+      ev.spawnT -= dt;
+      if (ev.spawnT <= 0) { ev.spawnT = 0.7; spawnDynamicEventEnemies(ev); }
+    }
+    var near = Math.hypot(G.player.x - ev.x, G.player.y - ev.y) <= ev.def.params.channelR;
+    if (near) ev.channel = Math.min(ev.def.params.channelTime, ev.channel + dt);
+    else ev.channel = Math.max(0, ev.channel - dt * 0.45);
+    if (ev.channel >= ev.def.params.channelTime) {
+      finishDynamicEvent(true, "baú aberto");
+      return;
+    }
+    if (ev.elapsed >= ev.duration) {
+      finishDynamicEvent(false, "tempo esgotado");
+      return;
+    }
+  }
+}
+function eventProgress(ev) {
+  if (!ev) return 0;
+  if (ev.phase === "prep") return 1 - Math.max(0, ev.t) / ev.def.prepTime;
+  if (ev.id === "area_contaminada") {
+    var left = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
+    return ev.targetTotal ? 1 - left / ev.targetTotal : 0;
+  }
+  if (ev.id === "tesouro_guardado")
+    return ev.channel / ev.def.params.channelTime;
+  return Math.min(1, ev.elapsed / ev.duration);
+}
+function eventObjectiveText(ev) {
+  if (ev.phase === "prep")
+    return "Preparação: " + ev.def.objective;
+  if (ev.id === "area_contaminada") {
+    var left = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
+    return ev.def.objective + " · restam " + left + "/" + ev.targetTotal;
+  }
+  if (ev.id === "tesouro_guardado")
+    return ev.def.objective + " · abertura " +
+      Math.round(eventProgress(ev) * 100) + "% · guardas " +
+      (eventEnemyCount(ev.instanceId) + ev.pendingSpawns);
+  return ev.def.objective + " · impactos " + ev.impactsResolved;
+}
+function updateEventAlert() {
+  if (!ui.eventAlert) return;
+  var ev = G && G.eventDirector ? G.eventDirector.active : null;
+  if (!ev || G.state === "menu") {
+    ui.eventAlert.classList.add("hidden");
+    document.body.classList.remove("event-active");
+    return;
+  }
+  var rarity = EVENT_RARITIES[ev.def.rarity];
+  ui.eventAlert.classList.remove("hidden");
+  document.body.classList.add("event-active");
+  ui.eventAlert.style.setProperty("--event-color", ev.def.color || rarity.color);
+  var secs = Math.max(0, Math.ceil(ev.t));
+  var name = ev.def.icon + " " + ev.def.alert;
+  var meta = rarity.name + " · ameaça " + rarity.threat + "/5 · " +
+    (ev.phase === "prep" ? "começa em " + secs + "s" : secs + "s");
+  var objective = eventObjectiveText(ev);
+  var reward = "Recompensa: " + eventRewardText(ev.def) +
+    " · inimigos do evento: " + (eventEnemyCount(ev.instanceId) + ev.pendingSpawns);
+  if (hudCache.eventName !== name) { hudCache.eventName = name; ui.eventName.textContent = name; }
+  if (hudCache.eventMeta !== meta) { hudCache.eventMeta = meta; ui.eventMeta.textContent = meta; }
+  if (hudCache.eventObjective !== objective) {
+    hudCache.eventObjective = objective; ui.eventObjective.textContent = objective;
+  }
+  if (hudCache.eventReward !== reward) {
+    hudCache.eventReward = reward; ui.eventReward.textContent = reward;
+  }
+  var pct = Math.round(eventProgress(ev) * 100);
+  if (hudCache.eventProgress !== pct) {
+    hudCache.eventProgress = pct;
+    ui.eventProgressFill.style.width = pct + "%";
+  }
+}
+function dynamicEventSnapshot() {
+  var dir = eventDirector();
+  return {
+    active: dir.active ? {
+      id: dir.active.id, instanceId: dir.active.instanceId, phase: dir.active.phase,
+      t: dir.active.t, elapsed: dir.active.elapsed, duration: dir.active.duration,
+      x: dir.active.x, y: dir.active.y, radius: dir.active.radius,
+      zones: dir.active.zones.length, flashes: dir.active.flashes.length,
+      enemies: eventEnemyCount(dir.active.instanceId),
+      pendingSpawns: dir.active.pendingSpawns,
+      spawnedTotal: dir.active.spawnedTotal, targetTotal: dir.active.targetTotal,
+      channel: dir.active.channel, progress: eventProgress(dir.active),
+      objective: eventObjectiveText(dir.active), forced: dir.active.forced
+    } : null,
+    plan: dir.plan ? { id: dir.plan.id, triggerAt: dir.plan.triggerAt,
+      elapsed: dir.plan.elapsed, waited: dir.plan.waited, anchorSeed: dir.plan.anchorSeed,
+      deterministic: dir.plan.deterministic, nodeId: dir.plan.nodeId,
+      wave: dir.plan.wave } : null,
+    completed: dir.completed, failed: dir.failed, cancelled: dir.cancelled,
+    lastResult: dir.lastResult, lastDecision: dir.lastDecision,
+    difficulty: eventDifficulty(), eligible: eventEligibleDefs().map(function (d) { return d.id; })
+  };
+}
+
 /* ---------------- Atualização ---------------- */
 function update(dt) {
   /* hit-stop (Fase 1) é por ator: quem bateu e quem apanhou quase param
@@ -3532,7 +4224,8 @@ function update(dt) {
   }
   /* tornado programado da onda: entra quando a horda já está na praça */
   if (!G.node && G.wave >= 1 && G.wave <= 5 && WAVE_DEFS[G.wave - 1].tornado && !G.tornadoFired &&
-      G.waveActive && G.queue.length <= Math.max(4, (G.waveTotal || 10) * 0.55) && !G.tornado) {
+      G.waveActive && G.queue.length <= Math.max(4, (G.waveTotal || 10) * 0.55) && !G.tornado &&
+      !dynamicEventActive()) {
     G.tornadoFired = true;
     startTornado(WAVE_DEFS[G.wave - 1].tornado);
   }
@@ -3546,6 +4239,7 @@ function update(dt) {
   updateFirePatches(dt);
   updateExplosions(dt);
   if (G.node && G.mission && G.mission.active) updateMission(dt);
+  updateDynamicEvent(dt);
 
   // inimigos
   G.enemies.forEach(function (e) { updateEnemy(e, dt); });
@@ -3592,7 +4286,8 @@ function update(dt) {
   updateHUD();
 
   if (G.node && G.mission && G.mission.active) checkMissionComplete();
-  else if (G.waveActive && !G.queue.length && !G.enemies.length && !G.explosions.length && !p.dead) waveCleared();
+  else if (G.waveActive && mainEnemyCount() === 0 &&
+      !G.explosions.length && !p.dead) waveCleared();
 }
 
 function fireSpecialEvent(name) {
@@ -4343,8 +5038,7 @@ function updateHUD() {
   }
   var cbar = p.comboShown ? Math.round(Math.max(0, p.comboTimer / BALANCE.player.comboWindow) * 20) / 20 : 0;
   if (hudCache.cbar !== cbar) { hudCache.cbar = cbar; ui.comboBar.style.transform = "scaleX(" + cbar + ")"; }
-  var remaining = G.queue.length;
-  for (var ri = 0; ri < G.enemies.length; ri++) if (!G.enemies[ri].dead) remaining++;
+  var remaining = mainEnemyCount();
   /* retrato estreito: selo/objetivo curtos para não invadir vida e botões
      (a fonte pixel é larga); no chefe o objetivo some — o nome do chefe
      na barra já diz tudo e não pode ficar atrás do objetivo (Fase 0). */
@@ -4387,6 +5081,7 @@ function updateHUD() {
   var objVis = (!G.node && G.wave >= 6 && !G.intermission) ? "hidden" : "visible";
   if (hudCache.objVis !== objVis) { hudCache.objVis = objVis; ui.objective.style.visibility = objVis; }
   if (G.boss && !G.boss.dead) hudWidth(ui.bossFill, "boss", G.boss.hp / G.boss.maxHp * 100);
+  updateEventAlert();
 }
 </script>
 <script>
@@ -4795,6 +5490,7 @@ function chooseNode(id) {
   return true;
 }
 function advanceAfterNode() {
+  cancelDynamicEvent("avanço no mapa", true);
   var run = G.run, node = G.node;
   G.node = null; G.mission = null; G.defense = null; G.escort = null; G.exitZone = null;
   ui.defenseWrap.classList.add("hidden");
@@ -4839,6 +5535,7 @@ function completeChoiceNode(text) {
 "use strict";
 /* ---- Arena e missões dos nós ---- */
 function setupArena(node) {
+  cancelDynamicEvent("troca de nó", true);
   var ch = CHAPTERS[node.chapter - 1];
   buildWorld(ch.biome);
   groundCache = null;
@@ -4961,6 +5658,7 @@ function beginNodeCombat() {
   if (!node || !m || m.started) return;
   m.started = true; m.active = true;
   G.npc.active = false;
+  planDynamicEvent(m.kind);
   var def = m.def;
   if (def.kind === "boss" || def.kind === "miniboss") {
     if (node.bossKind === "elite") {
@@ -5044,7 +5742,7 @@ function missionObjectiveText() {
   if (!node) return "Escolha o caminho no mapa";
   if (G.npc.active && !G.npc.talked) return "Fale com Dona Cida";
   if (!m) return nodeTitle(node);
-  var remain = G.queue.length + G.enemies.filter(function (e) { return !e.dead; }).length;
+  var remain = mainEnemyCount();
   switch (m.kind) {
     case "defend": return "Defenda: " + (G.defense ? G.defense.name : "estrutura") +
       " · " + Math.max(0, Math.ceil(G.defense ? G.defense.hp : 0)) + " de vida";
@@ -5109,7 +5807,7 @@ function updateMission(dt) {
   var tornadoEvery = m.kind === "flee" ? 16 : (G.run && G.run.tornadoEvery ? G.run.tornadoEvery : 0);
   if (TWEAK.tornado <= 0) tornadoEvery = 0;
   else if (tornadoEvery) tornadoEvery = tornadoEvery / TWEAK.tornado;
-  if (tornadoEvery && m.started && !G.tornado) {
+  if (tornadoEvery && m.started && !G.tornado && !dynamicEventActive()) {
     G.tornadoT -= dt;
     if (G.tornadoT <= 0) {
       G.tornadoT = tornadoEvery;
@@ -5147,7 +5845,7 @@ function updateMission(dt) {
 function checkMissionComplete() {
   var node = G.node, m = G.mission, p = G.player;
   if (!node || !m || !m.active || m.done || p.dead) return;
-  var clear = !G.queue.length && !G.enemies.some(function (e) { return !e.dead; }) && !G.explosions.length;
+  var clear = !G.queue.length && mainEnemyCount() === 0 && !G.explosions.length;
   if (m.kind === "collect" && m.collected >= m.need) { completeMissionNode(); return; }
   if (m.kind === "hunt" && m.targetDead) { completeMissionNode(); return; }
   if (m.kind === "escort" && G.escort && G.escort.x >= 1320) { completeMissionNode(); return; }
@@ -5177,6 +5875,7 @@ function completeMissionNode() {
   var node = G.node, m = G.mission;
   if (!node || !m || m.done) return;
   m.done = true; m.active = false;
+  cancelDynamicEvent("missão principal concluída");
   G.waveActive = false;
   G.queue = []; G.tornado = null; G.projectiles = [];
   G.enemies.slice().forEach(function (e) {
@@ -8164,7 +8863,154 @@ function offscreenPos(x, y) {
   var cy = Math.max(topM, Math.min(view.h - botM, sy));
   return { cx: cx, cy: cy, a: Math.atan2(sy - cy, sx - cx), d: Math.hypot(sx - cx, sy - cy) };
 }
+/* Desenho dos eventos dinâmicos: arte original por código, telegrafia por
+   forma + cor + rótulo. Qualidade reduzida corta decoração, nunca o aviso. */
+function drawDynamicEventGround() {
+  var ev = G.eventDirector && G.eventDirector.active;
+  if (!ev) return;
+  var def = ev.def, pulse = SETTINGS.reducedFx ? 0 : Math.sin(G.time * 6) * 0.035;
+  var prep = ev.phase === "prep";
+  ctx.save();
+  ctx.globalAlpha = prep ? 0.16 : 0.13;
+  ctx.fillStyle = def.color;
+  ctx.beginPath();
+  ctx.ellipse(ev.x, ev.y + 8, ev.radius * (1 + pulse), ev.radius * 0.46 * (1 + pulse),
+    0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = def.color;
+  ctx.lineWidth = prep ? 4 : 3;
+  ctx.setLineDash(prep ? [16, 10] : [10, 12]);
+  ctx.beginPath();
+  ctx.ellipse(ev.x, ev.y + 8, ev.radius * (1 + pulse), ev.radius * 0.46 * (1 + pulse),
+    0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (prep) {
+    var frac = 1 - Math.max(0, ev.t) / def.prepTime;
+    ctx.strokeStyle = "#fff3dd"; ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(ev.x, ev.y + 8, ev.radius * frac, ev.radius * 0.46 * frac,
+      0, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+    ctx.stroke();
+    label(ev.x, ev.y - ev.radius * 0.46 - 18,
+      def.icon + " " + def.name + " em " + Math.max(1, Math.ceil(ev.t)) + "s");
+  }
+  if (ev.id === "area_contaminada") {
+    var dots = SETTINGS.reducedFx || QUALITY.tier >= 2 ? 7 : 18;
+    for (var i = 0; i < dots; i++) {
+      var a = i * 2.39996 + ev.seed * 0.0001;
+      var rr = ev.radius * (0.22 + (i % 5) * 0.16);
+      var x = ev.x + Math.cos(a) * rr;
+      var y = ev.y + Math.sin(a) * rr * 0.46 + Math.sin(G.time * 2.4 + i) * 3;
+      R(x - 4, y - 4, 8, 8, i % 3 ? "#9be15d" : "#d8ff9a");
+      if (i % 4 === 0) {
+        R(x - 3, y - 18, 6, 15, "#6d9a3e");
+        R(x - 6, y - 22, 12, 6, "#9be15d");
+      }
+    }
+    if (!prep) label(ev.x, ev.y - ev.radius * 0.46 - 18, "☣ ÁREA CONTAMINADA");
+  }
+  if (ev.id === "tesouro_guardado") {
+    ctx.strokeStyle = "rgba(255,209,102,.9)"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(ev.x, ev.y + 14, def.params.channelR, def.params.channelR * 0.45,
+      0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (!prep) label(ev.x, ev.y - 76, "▣ TESOURO GUARDADO");
+  }
+  ev.zones.forEach(function (z) {
+    var prog = 1 - Math.max(0, z.t) / z.max;
+    ctx.fillStyle = ev.id === "tempestade_eletrica"
+      ? "rgba(125,216,255,.18)" : "rgba(255,138,61,.20)";
+    ctx.beginPath(); ctx.ellipse(z.x, z.y + 8, z.r, z.r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = ev.id === "tempestade_eletrica"
+      ? "rgba(125,216,255,.34)" : "rgba(255,80,30,.34)";
+    ctx.beginPath();
+    ctx.ellipse(z.x, z.y + 8, z.r * prog, z.r * 0.46 * prog, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = def.color; ctx.lineWidth = 3; ctx.setLineDash([11, 8]);
+    ctx.beginPath(); ctx.ellipse(z.x, z.y + 8, z.r, z.r * 0.46, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#fff3dd"; ctx.font = "800 18px Sora, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(ev.id === "tempestade_eletrica" ? "ϟ" : "!", z.x, z.y + 2);
+    if (ev.id === "chuva_meteoros") {
+      var mx = z.x + 90 * (1 - prog), my = z.y - 150 * (1 - prog) - 24;
+      ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(mx + 42, my - 54); ctx.lineTo(mx, my); ctx.stroke();
+      R(mx - 9, my - 9, 18, 18, "#8a5f34");
+      R(mx - 5, my - 13, 10, 8, "#ff8a3d");
+    }
+  });
+  ctx.restore();
+}
+function drawDynamicEventFront() {
+  var ev = G.eventDirector && G.eventDirector.active;
+  if (!ev) return;
+  var def = ev.def;
+  if (ev.id === "tesouro_guardado") {
+    var bob = SETTINGS.reducedFx ? 0 : Math.sin(G.time * 3) * 2;
+    shadow(ev.x, ev.y + 24, 48);
+    R(ev.x - 38, ev.y - 18 + bob, 76, 42, "#263238");
+    R(ev.x - 38, ev.y - 18 + bob, 76, 10, "#455a64");
+    R(ev.x - 30, ev.y - 34 + bob, 60, 18, "#37474f");
+    R(ev.x - 30, ev.y - 34 + bob, 60, 6, "#ffd166");
+    R(ev.x - 7, ev.y - 22 + bob, 14, 28, "#ffd166");
+    R(ev.x - 3, ev.y - 14 + bob, 6, 10, "#263238");
+    R(ev.x - 34, ev.y + 8 + bob, 10, 10, "#7dd8ff");
+    R(ev.x + 24, ev.y + 8 + bob, 10, 10, "#7dd8ff");
+    if (ev.phase === "active") {
+      var w = 92, frac = Math.min(1, ev.channel / def.params.channelTime);
+      R(ev.x - w / 2 - 2, ev.y - 58, w + 4, 12, "rgba(13,7,4,.9)");
+      R(ev.x - w / 2, ev.y - 56, w * frac, 8, "#ffd166");
+      label(ev.x, ev.y - 68, "Abrindo " + Math.round(frac * 100) + "%");
+    }
+  }
+  G.enemies.forEach(function (e) {
+    if (e.dead || e.dynamicEventId !== ev.instanceId) return;
+    var y = e.y - e.r - 34 + (SETTINGS.reducedFx ? 0 : Math.sin(G.time * 6 + e.uid) * 2);
+    ctx.fillStyle = "rgba(24,13,7,.9)";
+    ctx.beginPath(); ctx.arc(e.x, y, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = def.color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = def.color; ctx.font = "800 14px Sora, sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(ev.id === "area_contaminada" ? "☣" : "▣", e.x, y + 5);
+  });
+  ev.flashes.forEach(function (f) {
+    var alpha = Math.max(0, f.t / f.max);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (f.kind === "tempestade_eletrica") {
+      ctx.strokeStyle = "#dff6ff"; ctx.lineWidth = SETTINGS.reducedFx ? 3 : 5;
+      ctx.beginPath();
+      ctx.moveTo(f.x + 18, f.y - 190);
+      ctx.lineTo(f.x - 8, f.y - 118);
+      ctx.lineTo(f.x + 12, f.y - 112);
+      ctx.lineTo(f.x - 14, f.y - 34);
+      ctx.lineTo(f.x + 4, f.y - 28);
+      ctx.lineTo(f.x, f.y + 4);
+      ctx.stroke();
+      if (!SETTINGS.reducedFx && QUALITY.tier < 2) {
+        ctx.strokeStyle = "#7dd8ff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(f.x - 8, f.y - 118); ctx.lineTo(f.x - 42, f.y - 82); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(f.x - 14, f.y - 34); ctx.lineTo(f.x + 34, f.y - 58); ctx.stroke();
+      }
+    } else {
+      ctx.fillStyle = "rgba(255,209,102,.55)";
+      ctx.beginPath(); ctx.ellipse(f.x, f.y + 6, f.r, f.r * 0.46, 0, 0, Math.PI * 2); ctx.fill();
+      R(f.x - 18, f.y - 34, 36, 30, "#ff8a3d");
+      R(f.x - 10, f.y - 42, 20, 18, "#ffd166");
+    }
+    ctx.restore();
+  });
+}
+
 function drawIndicators() {
+  var dynEv = G.eventDirector && G.eventDirector.active;
+  if (dynEv) {
+    var evp = offscreenPos(dynEv.x, dynEv.y);
+    if (evp) drawArrow(evp.cx, evp.cy, evp.a, dynEv.def.color, 1,
+      dynEv.def.icon + " EVENTO", "diamond");
+  }
   if (G.npc.active && !G.npc.talked) {
     var np = offscreenPos(G.npc.x, G.npc.y);
     if (np) drawArrow(np.cx, np.cy, np.a, "#ffd166", 1, "Dona Cida");
@@ -8225,6 +9071,7 @@ function draw() {
   drawGroundCached();
   drawFirePatches();
   drawMissionGround();
+  drawDynamicEventGround();
   drawTornadoGround();
   drawExplosions();
   drawPickups();
@@ -8266,6 +9113,7 @@ function draw() {
   drawMiniTornado();
   drawTornadoColumn();
   drawFxLayer("front");
+  drawDynamicEventFront();
 
   G.particles.forEach(function (pt) {
     ctx.globalAlpha = Math.max(0, Math.min(1, pt.life / pt.maxLife * 1.6));
@@ -8362,6 +9210,9 @@ function buildPlaytestReport() {
     " · abates no vento: " + G.tornadoKills);
   lines.push("Dano sofrido: " + Math.round(G.damageTakenTotal) +
     " · vida final: " + Math.max(0, Math.ceil(G.player.hp)) + "/" + G.player.maxHp);
+  if (G.eventDirector)
+    lines.push("Eventos dinâmicos: " + G.eventDirector.completed + " vencidos · " +
+      G.eventDirector.failed + " perdidos · " + G.eventDirector.cancelled + " encerrados pela missão");
   lines.push("Moedas: ganhas " + G.build.coinsEarned + " · gastas " + G.build.coinsSpent +
     " · sobraram " + G.coins);
   return lines.join("\n");
@@ -8633,6 +9484,21 @@ function debugForceSpecial(name) {
   updateHUD();
   return name;
 }
+function debugForceDynamicEvent(id) {
+  debugEnsurePlaying();
+  G.npc.talked = true;
+  if (dynamicEventActive()) cancelDynamicEvent("debug trocou o evento", true);
+  G.tornado = null;
+  var ev = startDynamicEvent(id, { force: true,
+    anchorSeed: Math.floor(Math.random() * 1000000000) });
+  updateDebugPanel();
+  return ev ? dynamicEventSnapshot() : null;
+}
+function debugEndDynamicEvent() {
+  var result = cancelDynamicEvent("debug encerrou");
+  updateDebugPanel();
+  return result;
+}
 function debugStartRun(mode, seed) {
   pendingMode = mode === "daily" ? "daily" : "normal";
   if (pendingMode === "daily") {
@@ -8692,7 +9558,14 @@ function updateDebugPanel() {
     " · combo " + G.player.comboShown + "/3" +
     " · arma " + G.build.weapon + " · hab " + G.build.ability +
     " (" + G.player.abilityCd.toFixed(1) + "s) · relíquias " + G.build.relics.length +
-    " · fusões " + G.build.fusions.length + " · escudo " + Math.ceil(G.player.shield);
+    " · fusões " + G.build.fusions.length + " · escudo " + Math.ceil(G.player.shield) +
+    " · evento " + (dynamicEventActive()
+      ? G.eventDirector.active.id + "/" + G.eventDirector.active.phase + " " +
+        Math.ceil(G.eventDirector.active.t) + "s"
+      : G.eventDirector.plan ? "planejado " + G.eventDirector.plan.id + " em " +
+        Math.max(0, G.eventDirector.plan.triggerAt - G.eventDirector.plan.elapsed).toFixed(1) + "s"
+      : "—") +
+    " · diretor " + G.eventDirector.lastDecision;
 }
 debugPanel.addEventListener("click", function (ev) {
   var btn = ev.target.closest ? ev.target.closest("[data-dbg]") : null;
@@ -8707,6 +9580,11 @@ debugPanel.addEventListener("click", function (ev) {
   else if (a === "boss") debugGotoWave(6);
   else if (a === "tornado") debugForceTornado();
   else if (a === "special") debugForceSpecial();
+  else if (a === "eventMeteor") debugForceDynamicEvent("chuva_meteoros");
+  else if (a === "eventStorm") debugForceDynamicEvent("tempestade_eletrica");
+  else if (a === "eventContaminated") debugForceDynamicEvent("area_contaminada");
+  else if (a === "eventTreasure") debugForceDynamicEvent("tesouro_guardado");
+  else if (a === "eventEnd") debugEndDynamicEvent();
   else if (a === "relic") debugGiveRelic();
   else if (a === "merchant") { debugEnsurePlaying(); G.npc.talked = true; openMerchant(G.wave >= 5 ? 6 : 4); }
   else if (a === "choice") { debugEnsurePlaying(); G.npc.talked = true; if (!G.wave) G.wave = 2; openRelics(); }
@@ -8832,12 +9710,14 @@ window.__game = {
       tornado: G.tornado ? { kind: G.tornado.kind, phase: G.tornado.phase,
                              x: G.tornado.x, y: G.tornado.y, t: G.tornado.t } : null,
       blackoutT: G.blackoutT,
+      dynamicEvent: dynamicEventSnapshot(),
       pickups: G.pickups.map(function (pk) { return { kind: pk.kind, x: pk.x, y: pk.y, value: pk.value }; }),
       projectiles: G.projectiles.length, firePatches: G.firePatches.length,
       explosions: G.explosions.length,
       enemies: G.enemies.map(function (e) {
         return { type: e.type, elite: e.elite || null, x: e.x, y: e.y, hp: e.hp, maxHp: e.maxHp,
-                 state: e.state, mode: e.mode || null };
+                 state: e.state, mode: e.mode || null,
+                 dynamicEventId: e.dynamicEventId || null };
       }),
       boss: G.boss && !G.boss.dead ? { hp: G.boss.hp, maxHp: G.boss.maxHp, mode: G.boss.mode,
         kind: G.boss.bossKind, phase: G.boss.bossPhase, x: G.boss.x, y: G.boss.y, alt: G.boss.alt } : null,
@@ -8880,10 +9760,26 @@ window.__game = {
   talk: function () { G.player.x = G.npc.x - 40; G.player.y = G.npc.y; tryTalk(); },
   advance: advanceDialogue,
   killAll: function () { G.queue = []; G.enemies.slice().forEach(function (e) { damageEnemy(e, 9999, 0); }); },
+  killMainEnemies: function () {
+    G.queue = [];
+    G.enemies.slice().forEach(function (e) {
+      if (!e.dynamicEventId) damageEnemy(e, 9999, 0);
+    });
+  },
+  hurtDynamicEventEnemies: function (n) {
+    G.enemies.slice().forEach(function (e) {
+      if (e.dynamicEventId) damageEnemy(e, n || 9999, 0, 0, "debug");
+    });
+  },
   hurtPlayer: function (n) { G.player.iframes = 0; damagePlayer(n, 0); },
   gotoWave: debugGotoWave,
   forceTornado: debugForceTornado,
   forceSpecial: debugForceSpecial,
+  forceDynamicEvent: debugForceDynamicEvent,
+  endDynamicEvent: debugEndDynamicEvent,
+  dynamicEventsData: DYNAMIC_EVENTS,
+  eventRaritiesData: EVENT_RARITIES,
+  get dynamicEvent() { return dynamicEventSnapshot(); },
   spawn: function (type, opts) { debugEnsurePlaying(); G.npc.talked = true; return spawnEnemy(type, opts || {}).uid; },
   get coins() { return G.coins; },
   get tornadoKills() { return G.tornadoKills; },
