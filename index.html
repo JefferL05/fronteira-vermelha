@@ -94,6 +94,15 @@
   .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #6d1a10; }
   .ghost-btn { display: block; width: 100%; margin-top: 12px; padding: 13px 20px; border: 2px solid rgba(255,233,196,.55);
     background: transparent; color: #ffe9c4; font-weight: 800; font-size: 14px; }
+  /* voltar ao menu: topo do painel, fixo enquanto a lista rola, alvo grande */
+  .back-row { position: sticky; top: 0; z-index: 4; display: flex; justify-content: flex-start;
+    padding: 0 0 10px; margin-bottom: 4px;
+    background: linear-gradient(180deg, rgba(26,15,9,.98) 72%, rgba(26,15,9,0)); }
+  .back-btn { min-height: 48px; padding: 12px 18px; border: 3px solid #0d0704;
+    background: #1f6f66; color: #fff3dd; font-family: "Press Start 2P", monospace;
+    font-size: 11px; letter-spacing: .5px; box-shadow: 0 5px 0 #123f39, 4px 4px 0 rgba(0,0,0,.45); }
+  .back-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #123f39; }
+  .back-btn:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
   .controls-help { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 20px; font-size: 13px; color: #d9c49c; line-height: 1.45; }
   .controls-help b { color: #ffe9c4; }
   kbd { background: #3a2415; border: 1px solid #6b4a2c; border-bottom-width: 3px; padding: 1px 6px; border-radius: 4px;
@@ -885,6 +894,7 @@
 
   <section class="overlay hidden" id="buildScreen">
     <div class="panel build-panel">
+      <div class="back-row"><button class="back-btn" id="buildBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR AO MENU</button></div>
       <p class="kicker">ANTES DE ENTRAR NA PRAÇA</p>
       <h2>MONTE SUA BUILD</h2>
       <p class="sub" id="buildModeNote"></p>
@@ -943,6 +953,7 @@
 
   <section class="overlay hidden" id="mapScreen">
     <div class="panel map-panel">
+      <div class="back-row"><button class="back-btn" id="mapBackBtn" type="button" aria-label="Voltar ao menu inicial, a run fica salva">← MENU · RUN SALVA</button></div>
       <div class="map-head">
         <div>
           <p class="kicker" id="mapKicker">MAPA DA RUN</p>
@@ -1005,6 +1016,7 @@
       <div id="buildSummary"></div>
       <button class="big-btn" id="resumeBtn" type="button">CONTINUAR</button>
       <button class="ghost-btn" id="restartBtn" type="button">Recomeçar a partida</button>
+      <button class="ghost-btn" id="pauseMenuBtn" type="button">Voltar ao menu (run salva no mapa)</button>
       <button class="ghost-btn" id="fxToggleBtn" type="button">Tremida e clarões: normais</button>
       <p class="credit">Efeitos: pixelfx (patch-gg) · MIT</p>
     </div>
@@ -1040,6 +1052,7 @@
       <div id="endMeta" class="dust-line"></div>
       <div id="endBuild"></div>
       <button class="big-btn" id="againBtn" type="button">JOGAR DE NOVO</button>
+      <button class="ghost-btn" id="endMenuBtn" type="button">← Voltar ao menu</button>
       <button class="ghost-btn" id="copyReportBtn" type="button">Copiar relatório da partida</button>
       <div id="copyReportStatus" role="status" aria-live="polite"></div>
     </div>
@@ -2388,6 +2401,7 @@ window.addEventListener("keydown", function (ev) {
   if (typeof phase5Key === "function" && phase5Key(k, ev)) return;
   if (typeof phase4Key === "function" && phase4Key(k, ev)) return;
   if (G.state === "build") {
+    if (k === "escape") { goToMenu(); return; }
     var wk = ["facao", "laco", "estilingue", "enxada"], ak = ["grito", "redemoinho", "benzimento"];
     var ck = ["peao", "benzedeira", "cacador"];
     if (k >= "1" && k <= "4") selectBuild("weapon", wk[+k - 1]);
@@ -2397,6 +2411,7 @@ window.addEventListener("keydown", function (ev) {
     return;
   }
   if (G.state === "dialogue" && (k === "e" || k === " " || k === "enter")) { advanceDialogue(); return; }
+  if (k === "escape" && !ui.end.classList.contains("hidden")) { goToMenu(); return; }
   if ((k === "p" || k === "escape")) { togglePause(); return; }
   if (G.state !== "playing") return;
   if (k === "j" || k === " ") tryAttack();
@@ -2509,6 +2524,36 @@ function openBuildScreen(mode) {
   if (typeof hideMetaScreens === "function") hideMetaScreens();
   ui.build.classList.remove("hidden");
   if (typeof updateScrollHints === "function") updateScrollHints();
+}
+/* Voltar ao menu inicial sem iniciar run e sem tocar no save: a run salva
+   (SAVE.run, gravada ao abrir o mapa) continua lá para o CONTINUAR. */
+function goToMenu() {
+  AudioSys.init();
+  clearTransientFx();
+  resetGame();
+  buildWorld(1); groundCache = null;
+  G.state = "menu";
+  ui.build.classList.add("hidden");
+  ui.map.classList.add("hidden");
+  ui.choice.classList.add("hidden");
+  ui.result.classList.add("hidden");
+  ui.relic.classList.add("hidden");
+  ui.merchant.classList.add("hidden");
+  ui.pause.classList.add("hidden");
+  ui.end.classList.add("hidden");
+  ui.dialogue.classList.add("hidden");
+  ui.hud.classList.add("hidden");
+  ui.defenseWrap.classList.add("hidden");
+  ui.bossWrap.classList.add("hidden");
+  if (typeof hideMetaScreens === "function") hideMetaScreens();
+  setControls(false);
+  if (typeof refreshStartScreen === "function") refreshStartScreen();
+  if (typeof refreshDailyInfo === "function") refreshDailyInfo();
+  ui.start.classList.remove("hidden");
+  if (AudioSys.setMood) AudioSys.setMood("menu");
+  if (typeof updateScrollHints === "function") updateScrollHints();
+  var cont = $("continueBtn");
+  (cont && !cont.classList.contains("hidden") ? cont : $("playBtn")).focus();
 }
 function selectBuild(kind, id) {
   if (pendingMode === "daily") { AudioSys.denied(); return; }
@@ -8110,6 +8155,7 @@ function drawBoitata(e) {
 function phase4Key(k, ev) {
   if (!G) return false;
   if (G.state === "map") {
+    if (k === "escape") { goToMenu(); return true; }
     var avail = G.run.available.map(nodeById).filter(Boolean);
     if (k === "arrowleft" || k === "a") { mapSelIdx = (mapSelIdx + avail.length - 1) % avail.length; renderMap(); return true; }
     if (k === "arrowright" || k === "d") { mapSelIdx = (mapSelIdx + 1) % avail.length; renderMap(); return true; }
@@ -11593,6 +11639,10 @@ $("dailyBtn").addEventListener("click", function () { requestNewRun("daily"); })
 refreshDailyInfo();
 refreshStartScreen();
 $("buildStartBtn").addEventListener("click", confirmBuild);
+$("buildBackBtn").addEventListener("click", goToMenu);
+$("mapBackBtn").addEventListener("click", goToMenu);
+$("pauseMenuBtn").addEventListener("click", goToMenu);
+$("endMenuBtn").addEventListener("click", goToMenu);
 $("againBtn").addEventListener("click", function () { requestNewRun(pendingMode); });
 $("copyReportBtn").addEventListener("click", function () { AudioSys.init(); copyPlaytestReport(); });
 $("restartBtn").addEventListener("click", function () { requestNewRun(pendingMode); });
@@ -12046,6 +12096,7 @@ window.__game = {
   },
   start: startGame,
   openBuild: openBuildScreen,
+  goToMenu: goToMenu,
   confirmBuild: confirmBuild,
   talk: function () { G.player.x = G.npc.x - 40; G.player.y = G.npc.y; tryTalk(); },
   advance: advanceDialogue,
