@@ -759,10 +759,16 @@
      pílula mínima (ícone + nome curto + tempo + progresso). Tocar na
      pílula reexpande; tocar expandida encolhe na hora. Ao encerrar o
      evento, some. Nunca cobre o centro nem joystick/botões. */
-  #eventAlert { position:absolute; z-index:24;
+  /* pilha do canto: evento em cima, missão secundária/segredo embaixo —
+     nunca sobrepõem nem cobrem o centro (lição do print do aparelho) */
+  #cornerStack { position:absolute; z-index:24;
     right:calc(10px + env(safe-area-inset-right, 0px)); left:auto;
     top:calc(66px + env(safe-area-inset-top, 0px));
-    width:min(320px, 62vw); pointer-events:auto; cursor:pointer;
+    display:flex; flex-direction:column; align-items:flex-end; gap:6px;
+    pointer-events:none; }
+  #cornerStack > * { pointer-events:auto; }
+  #eventAlert { position:relative;
+    width:min(320px, 62vw); cursor:pointer;
     color:#fff3dd; background:rgba(24,13,7,.92);
     border:2px solid var(--event-color, #ffd166); border-radius:12px;
     box-shadow:4px 4px 0 rgba(0,0,0,.45); padding:8px 11px 9px;
@@ -804,8 +810,8 @@
   #bossWrap, #defenseWrap { transition:top .25s ease; }
   @media (max-width:640px) {
     /* retrato: abaixo do objetivo, encostada na direita (lateral) */
-    #eventAlert { top:calc(196px + env(safe-area-inset-top, 0px));
-      width:min(252px, 65vw); padding:7px 10px 8px; }
+    #cornerStack { top:calc(196px + env(safe-area-inset-top, 0px)); }
+    #eventAlert { width:min(252px, 65vw); padding:7px 10px 8px; }
     #eventAlert.mini { width:min(224px, 58vw); padding:6px 11px 7px; }
     #eventName { font-size:9.5px; }
     #eventMeta { font-size:10px; }
@@ -818,8 +824,8 @@
     body.event-expanded #defenseWrap { top:calc(344px + env(safe-area-inset-top, 0px)); }
   }
   @media (max-height:480px) and (orientation:landscape) {
-    #eventAlert { top:calc(58px + env(safe-area-inset-top, 0px));
-      width:min(300px, 40vw); padding:6px 10px 7px; }
+    #cornerStack { top:calc(58px + env(safe-area-inset-top, 0px)); }
+    #eventAlert { width:min(300px, 40vw); padding:6px 10px 7px; }
     #eventAlert.mini { width:min(230px, 34vw); padding:5px 11px 6px; }
     #eventName { font-size:9.5px; }
     #eventObjective { font-size:11.5px; margin-top:2px; }
@@ -834,6 +840,63 @@
   }
   body.reduced-fx #eventProgressFill, body.reduced-fx #eventAlert,
   body.reduced-fx #bossWrap, body.reduced-fx #defenseWrap { transition:none; }
+
+  /* ---------- Missão secundária/segredo: pílula compacta no canto ----------
+     Mesmo padrão da notificação de evento (Fase 4 da expansão): expande
+     por poucos segundos ao surgir/resolver e encolhe para uma pílula
+     mínima (ícone + nome curto + progresso). Toque reexpande/encolhe.
+     Telegrafia forma+cor: ◆ secundária, ★ segredo, ✓ cumprida, ✕ falhada. */
+  #missionPill { position:relative; width:min(300px, 60vw); cursor:pointer;
+    color:#fff3dd; background:rgba(24,13,7,.92);
+    border:2px solid var(--mission-color, #57c7b8); border-radius:12px;
+    box-shadow:4px 4px 0 rgba(0,0,0,.45); padding:7px 11px 8px;
+    transition:width .25s ease, border-radius .25s ease, padding .25s ease,
+      background .25s ease; }
+  #missionPill:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+  #missionPill .mission-top { display:flex; flex-direction:row; align-items:center;
+    justify-content:space-between; gap:8px; }
+  #missionName { font-family:"Press Start 2P", monospace; font-size:9.5px; line-height:1.5;
+    color:var(--mission-color, #57c7b8); text-shadow:2px 2px 0 #000; min-width:0;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #missionMeta { flex:0 0 auto; font-size:11px; font-weight:800; letter-spacing:.4px;
+    color:#ffe9c4; text-shadow:1px 1px 0 #000; }
+  #missionObjective { margin-top:3px; font-size:12.5px; font-weight:700; line-height:1.35;
+    text-shadow:1px 1px 0 #000; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; overflow:hidden; }
+  #missionReward { margin-top:2px; font-size:11px; line-height:1.35; color:#e8d3ae;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  #missionProgressWrap { height:6px; margin-top:6px; background:rgba(0,0,0,.62);
+    border:1px solid rgba(255,233,196,.55); border-radius:999px; overflow:hidden; }
+  #missionProgressFill { height:100%; width:0%; background:var(--mission-color, #57c7b8);
+    transition:width .18s linear; }
+  #missionPill.mini { width:min(238px, 58vw); border-radius:999px;
+    padding:6px 12px 7px; background:rgba(24,13,7,.85); }
+  #missionPill.mini #missionObjective, #missionPill.mini #missionReward { display:none; }
+  #missionPill.mini #missionProgressWrap { height:4px; margin-top:5px; }
+  #missionPill.done { --mission-color:#7dd87d; }
+  #missionPill.failed { --mission-color:#ff8a75; }
+  #missionPill.secret { --mission-color:#ffd166; }
+  @media (max-width:640px) {
+    #missionPill { width:min(252px, 65vw); padding:6px 10px 7px; }
+    #missionPill.mini { width:min(224px, 58vw); padding:5px 11px 6px; }
+    #missionName { font-size:9px; }
+    #missionObjective { font-size:12px; }
+    #missionReward { font-size:10.5px; }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #missionPill { width:min(290px, 40vw); padding:5px 10px 6px; }
+    #missionPill.mini { width:min(230px, 34vw); padding:5px 11px 6px; }
+    #missionObjective { font-size:11.5px; }
+    #missionReward { display:none; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    #missionPill, #missionProgressFill { transition:none; }
+  }
+  body.reduced-fx #missionPill, body.reduced-fx #missionProgressFill { transition:none; }
+  /* resumo de missões no fim da run (tela de resultado usa .result-lines) */
+  #endMissions { margin-top:10px; font-size:13px; line-height:1.55; color:#e8d3ae;
+    text-align:left; }
+  #endMissions b { color:#ffd166; }
 </style>
 </head>
 <body>
@@ -870,6 +933,7 @@
     <div id="defenseName">DEFESA</div>
     <div class="bar"><div id="defenseFill"></div></div>
   </div>
+  <div id="cornerStack">
   <div id="eventAlert" class="hidden" role="button" tabindex="0" aria-expanded="true"
        aria-label="Evento dinâmico — toque para encolher ou ver detalhes">
     <div class="event-top"><span id="eventName">EVENTO</span><span id="eventMeta"></span></div>
@@ -877,6 +941,14 @@
     <div id="eventReward"></div>
     <div id="eventHint">toque para encolher ▴</div>
     <div id="eventProgressWrap" aria-hidden="true"><div id="eventProgressFill"></div></div>
+  </div>
+  <div id="missionPill" class="hidden" role="button" tabindex="0" aria-expanded="true"
+       aria-label="Missão secundária — toque para encolher ou ver detalhes">
+    <div class="mission-top"><span id="missionName">◆ MISSÃO</span><span id="missionMeta"></span></div>
+    <div id="missionObjective"></div>
+    <div id="missionReward"></div>
+    <div id="missionProgressWrap" aria-hidden="true"><div id="missionProgressFill"></div></div>
+  </div>
   </div>
   <div id="banner" aria-live="polite"></div>
 
@@ -931,7 +1003,7 @@
       <div class="controls-help">
         <div><b>Celular:</b> joystick à esquerda, botões <b>ATAQUE</b> e <b>ESQUIVA</b> à direita.</div>
         <div><b>Teclado:</b> <kbd>WASD</kbd>/<kbd>setas</kbd> move · <kbd>J</kbd> ou <kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala.</div>
-        <div class="wide"><b>Run:</b> mapa com bifurcações, combate, elite, comerciante, descanso, evento e chefe em cada capítulo. <b>Build:</b> 3 personagens, 4 armas, habilidade ativa e 30 relíquias em 5 famílias. <b>Progressão:</b> Poeira de Estrada, desbloqueios e conquistas ficam salvos neste aparelho — dá para continuar a run depois. Se o céu escurecer, vem redemoinho: ele também pega os bichos! Se um portal roxo abrir, destrua o núcleo para recompensa maior; se cápsulas descerem dos feixes de luz, derrube o Comandante (ou o Imperador) para encerrar a invasão. Olhos vermelhos no mato são zumbis robóticos: contenha as ondas e derrube o Titã Infectado. E cuidado com o touro mutante: ao apanhar ele se divide em dois menores, até o limite — derrube a manada inteira.</div>
+        <div class="wide"><b>Run:</b> mapa com bifurcações, combate, elite, comerciante, descanso, evento e chefe em cada capítulo. <b>Build:</b> 3 personagens, 4 armas, habilidade ativa e 30 relíquias em 5 famílias. <b>Progressão:</b> Poeira de Estrada, desbloqueios e conquistas ficam salvos neste aparelho — dá para continuar a run depois. Se o céu escurecer, vem redemoinho: ele também pega os bichos! Se um portal roxo abrir, destrua o núcleo para recompensa maior; se cápsulas descerem dos feixes de luz, derrube o Comandante (ou o Imperador) para encerrar a invasão. Olhos vermelhos no mato são zumbis robóticos: contenha as ondas e derrube o Titã Infectado. E cuidado com o touro mutante: ao apanhar ele se divide em dois menores, até o limite — derrube a manada inteira. <b>Missões secundárias:</b> cada evento traz uma missão extra na pílula ◆ do canto (uma por vez) — cumpra para moedas, Poeira, cura ou relíquia; falhar não trava a run. E há segredos ★ escondidos na fronteira, revelados só quando você os faz sem saber.</div>
       </div>
       <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
       <p class="credit">Arte e música originais, geradas por código · Efeitos: pixelfx (patch-gg) · MIT</p>
@@ -1095,6 +1167,7 @@
         <div class="stat"><b id="statScore">0</b><span>Pontuação</span></div>
       </div>
       <div id="endRelics"></div>
+      <div id="endMissions"></div>
       <div id="endMeta" class="dust-line"></div>
       <div id="endBuild"></div>
       <button class="big-btn" id="againBtn" type="button">JOGAR DE NOVO</button>
@@ -1214,6 +1287,11 @@
       <button type="button" data-dbg="bossAlfa">Chefe: Touro Alfa</button>
       <button type="button" data-dbg="bossEmperor">Chefe: Imperador Galáctico</button>
       <button type="button" data-dbg="eventEnd">Encerrar evento</button>
+      <button type="button" data-dbg="missionNext">Missão: forçar próxima secundária</button>
+      <button type="button" data-dbg="timeOfDay">Cenário: trocar horário (dia/entardecer/noite)</button>
+      <button type="button" data-dbg="missionWin">Missão: cumprir secundária</button>
+      <button type="button" data-dbg="missionFail">Missão: falhar secundária</button>
+      <button type="button" data-dbg="missionSecret">Missão: revelar segredo</button>
       <button type="button" data-dbg="relic">Dar relíquia</button>
       <button type="button" data-dbg="merchant">Comerciante</button>
       <button type="button" data-dbg="choice">Escolha relíquia</button>
@@ -1273,6 +1351,9 @@ var ui = {
   eventAlert: $("eventAlert"), eventName: $("eventName"), eventMeta: $("eventMeta"),
   eventObjective: $("eventObjective"), eventReward: $("eventReward"),
   eventProgressFill: $("eventProgressFill"),
+  missionPill: $("missionPill"), missionName: $("missionName"), missionMeta: $("missionMeta"),
+  missionObjective: $("missionObjective"), missionReward: $("missionReward"),
+  missionProgressFill: $("missionProgressFill"),
   map: $("mapScreen"), choice: $("choiceScreen"), result: $("resultScreen"),
   merchantCoins: $("merchantCoins"), relicCoins: $("relicCoins")
 };
@@ -2007,6 +2088,41 @@ function lineBlocked(x1, y1, x2, y2, r) {
   }
   return false;
 }
+/* Fase 4: touro mutante/Alfa investem ATRAVÉS de caixas e barris (eles
+   quebram no caminho) — só obstáculo de verdade bloqueia a investida.
+   Sem isso o segredo do cercado seria quase impossível de descobrir. */
+function lineBlockedExceptDestructible(x1, y1, x2, y2, r) {
+  var d = Math.hypot(x2 - x1, y2 - y1), steps = Math.max(1, Math.floor(d / 24));
+  r = r || 6;
+  for (var i = 1; i < steps; i++) {
+    var f = i / steps;
+    var x = x1 + (x2 - x1) * f, y = y1 + (y2 - y1) * f;
+    if (x < WORLD.margin + r || x > WORLD.w - WORLD.margin - r ||
+        y < WORLD.margin + r || y > WORLD.h - WORLD.margin - r) return true;
+    for (var j = 0; j < obstacles.length; j++) {
+      var o = obstacles[j];
+      if (o.type === "crate" || o.type === "barrel") continue;
+      var nx = Math.max(o.x, Math.min(x, o.x + o.w));
+      var ny = Math.max(o.y, Math.min(y, o.y + o.h));
+      var dx = x - nx, dy = y - ny;
+      if (dx * dx + dy * dy < r * r) return true;
+    }
+  }
+  return false;
+}
+function collidesExceptDestructible(x, y, r) {
+  if (x < WORLD.margin + r || x > WORLD.w - WORLD.margin - r ||
+      y < WORLD.margin + r || y > WORLD.h - WORLD.margin - r) return true;
+  for (var i = 0; i < obstacles.length; i++) {
+    var o = obstacles[i];
+    if (o.type === "crate" || o.type === "barrel") continue;
+    var nx = Math.max(o.x, Math.min(x, o.x + o.w));
+    var ny = Math.max(o.y, Math.min(y, o.y + o.h));
+    var dx = x - nx, dy = y - ny;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  return false;
+}
 function moveEntity(e, dx, dy) {
   if (!collides(e.x + dx, e.y, e.r)) e.x += dx; else e.hitWall = true;
   if (!collides(e.x, e.y + dy, e.r)) e.y += dy; else e.hitWall = true;
@@ -2296,6 +2412,126 @@ var EVENT_DIRECTOR_RULES = {
   chancePerNode: 0.58, earliest: 9, latest: 18, maxPerNode: 1,
   maxAliveEventEnemies: 8, anchorMinPlayerDist: 300, anchorMaxPlayerDist: 760
 };
+
+/* ===== Expansão Fase 4 — MissionManager (conteúdo em dados) =====
+   Missões principais continuam as dos nós (MISSION_DEFS, sem duplicar);
+   aqui entram as SECUNDÁRIAS ligadas aos eventos dinâmicos (1 ativa por
+   vez, sorteio determinístico pela semente do nó — Desafio do Dia igual
+   para todo mundo) e as SECRETAS (condição escondida, revelada ao
+   cumprir). Toda linha declara tipo, objetivo, progresso, recompensa e
+   condição de falha/expiração. Falhar/expirar NUNCA trava a run nem a
+   missão principal: só perde a recompensa extra. Recompensa creditada
+   uma única vez (estado resolvido é terminal). Valores = hipóteses de
+   balanceamento comparáveis aos opcionais de nó (20–24 moedas) e às
+   recompensas de evento, para teste do Jefferson. */
+var MISSION_RULES = {
+  maxActiveSide: 1,          /* limite declarado: 1 secundária por vez */
+  pillExpandMs: 3800,        /* pílula expandida ao surgir, depois encolhe */
+  pillResultMs: 4200,        /* ✓/✕ visível após resolver */
+  secretPillMs: 5200,        /* segredo revelado fica mais tempo */
+  relicFallbackCoins: 35     /* relíquia pendente se a run acabar antes */
+};
+var SIDE_MISSIONS = [
+  { id: "nucleo_intacto", kind: "secundaria", icon: "◆", color: "#b388ff",
+    name: "Núcleo sem arranhão", short: "Núcleo intacto",
+    events: ["portal_dimensional"], chapters: [1, 2],
+    objective: "Destrua o núcleo do portal sem tomar dano das descargas dele",
+    fail: "tomar dano de descarga do portal, ou o portal fechar sem o núcleo cair",
+    reward: { coins: 40, heal: 0, dust: 1 } },
+  { id: "comandante_rapido", kind: "secundaria", icon: "◆", color: "#7dffcb",
+    name: "Antes das cápsulas acabarem", short: "Comandante rápido",
+    events: ["invasao_alienigena"], chapters: [1, 2],
+    objective: "Derrube o comandante (ou o Imperador) antes de todas as cápsulas de grupo descerem",
+    fail: "a última cápsula de grupo descer com o comandante ainda de pé",
+    reward: { coins: 45, heal: 0, dust: 1 } },
+  { id: "proteger_estrutura", kind: "secundaria", icon: "◆", color: "#ffd166",
+    name: "Segure a estrutura", short: "Proteger estrutura",
+    events: ["invasao_alienigena"], chapters: [1, 2], requiresDefense: true,
+    objective: "Vença a invasão mantendo a estrutura/carroça com pelo menos 70% da vida que ela tinha",
+    fail: "a estrutura cair abaixo de 70% da vida do início da invasão",
+    reward: { coins: 40, heal: 20, dust: 1 } },
+  { id: "colosso_sem_acertar", kind: "secundaria", icon: "◆", color: "#ff8a75",
+    name: "Longe do Colosso", short: "Sem apanhar do Colosso",
+    events: ["zumbis_roboticos"], chapters: [1, 2],
+    objective: "Contenha a infecção sem deixar o Colosso Mecânico te acertar",
+    fail: "tomar uma pancada do Colosso, ou a infecção vencer no tempo",
+    reward: { coins: 45, heal: 0, dust: 2 } },
+  { id: "manada_exterminada", kind: "secundaria", icon: "◆", color: "#ff8a3d",
+    name: "Exterminar a manada", short: "Exterminar manada",
+    events: ["touro_multiplicador"], chapters: [1, 2], target: 2,
+    objective: "Faça o touro se dividir pelo menos 2 vezes e extermine a manada inteira",
+    fail: "a manada escapar no tempo, ou acabar sem 2 divisões",
+    reward: { coins: 50, heal: 0, dust: 2 } },
+  { id: "cargas_tecnologicas", kind: "secundaria", icon: "◆", color: "#7dd8ff",
+    name: "Cargas tecnológicas", short: "Cargas tecnológicas",
+    events: ["chuva_meteoros", "tempestade_eletrica", "area_contaminada",
+      "tesouro_guardado", "portal_dimensional", "invasao_alienigena",
+      "zumbis_roboticos", "touro_multiplicador"], chapters: [1, 2], target: 3,
+    objective: "Colete as 3 cargas tecnológicas ⚡ espalhadas pelo evento antes dele acabar",
+    fail: "o evento acabar com carga faltando",
+    reward: { coins: 35, heal: 0, dust: 1 } },
+  { id: "sem_dano_evento", kind: "secundaria", icon: "◆", color: "#57c7b8",
+    name: "Nem um arranhão do céu", short: "Evento sem dano",
+    events: ["chuva_meteoros", "tempestade_eletrica", "area_contaminada",
+      "tesouro_guardado"], chapters: [1, 2],
+    objective: "Termine o evento sem tomar dano nenhum",
+    fail: "tomar qualquer dano durante o evento",
+    reward: { coins: 35, heal: 24, dust: 0 } },
+  { id: "chuva_a_favor", kind: "secundaria", icon: "◆", color: "#ff9a3d",
+    name: "Chuva a seu favor", short: "Chuva a seu favor",
+    events: ["chuva_meteoros", "tempestade_eletrica"], chapters: [1, 2], target: 3,
+    objective: "Faça os impactos do céu derrubarem 3 inimigos por você",
+    fail: "o céu fechar com menos de 3 abates dele",
+    reward: { coins: 35, heal: 0, dust: 1 } },
+  { id: "fora_da_area", kind: "secundaria", icon: "◆", color: "#9be15d",
+    name: "Sem pisar na contaminação", short: "Fora da área",
+    events: ["area_contaminada"], chapters: [1, 2],
+    objective: "Derrote os contaminados marcados sem entrar na área contaminada",
+    fail: "pisar dentro do círculo contaminado",
+    reward: { coins: 40, heal: 0, dust: 1 } },
+  { id: "limpar_tesouro", kind: "secundaria", icon: "◆", color: "#ffd166",
+    name: "Limpar o tesouro", short: "Limpar o tesouro",
+    events: ["tesouro_guardado"], chapters: [1, 2],
+    objective: "Derrube todos os guardas do baú antes de terminar de abri-lo",
+    fail: "o baú abrir (ou o tempo acabar) com guarda de pé",
+    reward: { coins: 45, heal: 0, dust: 1 } },
+  { id: "lendario_vencido", kind: "secundaria", icon: "◆", color: "#ffd166",
+    name: "Lenda derrubada", short: "Vencer o lendário",
+    events: ["portal_dimensional", "invasao_alienigena", "touro_multiplicador"],
+    chapters: [1, 2],
+    objective: "Vença este evento lendário — a recompensa é uma escolha de relíquia no fim do nó",
+    fail: "o evento lendário vencer você (tempo esgotado)",
+    reward: { coins: 0, heal: 0, dust: 0, relic: true } }
+];
+var SECRET_MISSIONS = [
+  { id: "vento_vingador", kind: "secreta", icon: "★", color: "#ffd166",
+    name: "O vento trabalha por você", target: 4,
+    objective: "Deixar o redemoinho/tornado derrubar 4 inimigos num mesmo nó",
+    hint: "O vento da fronteira gosta de quem atrai a horda para dentro dele…",
+    fail: "não expira: vale em qualquer nó, uma vez por run",
+    reward: { coins: 45, heal: 0, dust: 2 }, achievement: "segredo_vento" },
+  { id: "pe_no_chao", kind: "secreta", icon: "★", color: "#ffd166",
+    name: "Pé no chão", target: 1,
+    objective: "Vencer um nó inteiro sem usar a esquiva nenhuma vez",
+    hint: "Tem gente que atravessa a praça sem rolar uma vez sequer…",
+    fail: "não expira: vale em qualquer nó, uma vez por run",
+    reward: { coins: 40, heal: 0, dust: 2 }, achievement: "segredo_sem_esquiva" },
+  { id: "cercado_quebrado", kind: "secreta", icon: "★", color: "#ffd166",
+    name: "Cercado quebrado", target: 4,
+    objective: "Fazer o touro mutante quebrar 4 caixas e barris num mesmo nó",
+    hint: "Caixa e barril no caminho de um touro bravo não duram muito…",
+    fail: "não expira: vale em qualquer nó com touro, uma vez por run",
+    reward: { coins: 60, heal: 0, dust: 3 }, achievement: "segredo_cercado" },
+  { id: "paciencia_dimensional", kind: "secreta", icon: "★", color: "#ffd166",
+    name: "Paciência dimensional", target: 1,
+    objective: "Sobreviver ao portal dimensional e deixar ele fechar sozinho, sem destruir o núcleo",
+    hint: "Nem todo portal precisa ser fechado na porrada…",
+    fail: "não expira: vale em qualquer portal, uma vez por run",
+    reward: { coins: 50, heal: 0, dust: 2 }, achievement: "segredo_portal" }
+];
+var SIDE_MISSION_BY_ID = {}, SECRET_MISSION_BY_ID = {};
+SIDE_MISSIONS.forEach(function (d) { SIDE_MISSION_BY_ID[d.id] = d; });
+SECRET_MISSIONS.forEach(function (d) { SECRET_MISSION_BY_ID[d.id] = d; });
 function newPlayer() {
   var B = BALANCE.player;
   return {
@@ -2374,11 +2610,18 @@ function resetGame() {
     afterMerchant: null, afterChoice: null, pendingAdvance: false,
     score: 0, endReason: "", daily: null, rngState: 123456789,
     eventDirector: null,
+    /* Expansão Fase 4 — MissionManager: 1 secundária ativa, registro da
+       run, rastreio de secretas por nó e relíquia pendente de missão */
+    missionManager: null, secretTrack: null, secretsDoneRun: [],
+    scene: { presetId: "praca_estrada", timeOfDay: "entardecer", seed: 0 },
+    pendingMissionRelic: false, relicQueue: 0, missionRelicConverted: 0,
     reportNodes: [], damageTakenTotal: 0, endWon: null,
     dustRun: 0, endRecorded: false, statsTimeSaved: 0, newAchievements: []
   };
   ANIM_CORPSES.length = 0;
   G.eventDirector = newEventDirectorState();
+  G.missionManager = newMissionManagerState();
+  G.secretTrack = newSecretTrack();
   cam.x = G.player.x - view.w / 2; cam.y = G.player.y - view.h / 2;
   clampCam(true);
   updateHUD();
@@ -3101,6 +3344,12 @@ function startWave(n) {
      (portal/invasão duram mais que uma onda curta); ele pausa nas telas
      de relíquia/comerciante e só encerra no fim da run ou com chefe. */
   G.wave = n; G.waveActive = true; G.spawnT = 0.4; G.intermission = null;
+  if (n === 1) setScene("praca_estrada", "dia", 1);
+  missionManager();
+  G.secretTrack = newSecretTrack();
+  G.secretTrack.destructibles = obstacles.filter(function (o) {
+    return BULL_SPLIT.destructible.indexOf(o.type) >= 0;
+  }).length;
   if (G.player.flags.waveShield) {
     G.player.shield = Math.max(G.player.shield, G.player.flags.waveShield);
     floater(G.player.x, G.player.y - 48, "Escudo " + G.player.flags.waveShield, "#bfe8e0", 15);
@@ -3265,7 +3514,16 @@ function waveCleared() {
     openMerchant(4);
     return;
   }
-  if (G.wave === 2 || G.wave === 5) { openRelics(); return; }
+  if (G.wave === 2 || G.wave === 5) {
+    if (G.pendingMissionRelic) { G.pendingMissionRelic = false; G.relicQueue = 1; }
+    openRelics(); return;
+  }
+  if (G.pendingMissionRelic && G.wave !== 3) {
+    /* relíquia de missão secundária entregue no respiro, sem interromper */
+    G.pendingMissionRelic = false;
+    dropWaveRewards(G.wave);
+    openRelics(); return;
+  }
   /* ondas 1, 3 e 4: moedas e cura caem no chão + respiro de 5s */
   dropWaveRewards(G.wave);
   showBanner("ONDA " + G.wave + " VENCIDA!",
@@ -3372,9 +3630,17 @@ function closeRelicChoice(nextLabel) {
     return;
   }
   if (G.afterRelic === "map") {
+    if (G.relicQueue > 0) { /* relíquia extra de missão/opcional em fila */
+      G.relicQueue--;
+      openRelics(); return;
+    }
     G.afterRelic = null;
     if (typeof persistRunSnapshot === "function") persistRunSnapshot();
     advanceAfterNode(); return;
+  }
+  if (G.relicQueue > 0 && !G.node) {
+    G.relicQueue--;
+    openRelics(); return;
   }
   if (G.wave === 5) { openMerchant(6); return; }
   G.state = "playing";
@@ -3513,6 +3779,12 @@ function fmtTime(s) {
 }
 function endGame(won, reason) {
   cancelDynamicEvent(won ? "run vencida" : "run encerrada", true);
+  /* Fase 4: relíquia de missão não entregue vira moedas declaradas */
+  G.missionRelicConverted = 0;
+  if (G.pendingMissionRelic) {
+    G.pendingMissionRelic = false;
+    G.missionRelicConverted = gainCoins(MISSION_RULES.relicFallbackCoins);
+  }
   G.endWon = !!won;
   G.state = won ? "victory" : "defeat";
   setControls(false);
@@ -3545,6 +3817,18 @@ function endGame(won, reason) {
       (G.run.mode === "daily" ? " · Desafio do dia (" + G.run.modifiers.map(function(m){return m.name;}).join(" + ") + ")" : " · Run normal")
     : "";
   $("endBuild").innerHTML = buildSummaryHTML();
+  var endMissionHTML = typeof missionSummaryHTML === "function"
+    ? missionSummaryHTML(null) : "";
+  $("endMissions").innerHTML = endMissionHTML
+    ? endMissionHTML +
+      (G.missionRelicConverted
+        ? "<br>Relíquia de missão não entregue virou +" +
+          G.missionRelicConverted + " moedas."
+        : "")
+    : (G.missionRelicConverted
+        ? "Relíquia de missão não entregue virou +" +
+          G.missionRelicConverted + " moedas."
+        : "");
   if (typeof recordRunEnd === "function") recordRunEnd(won, score);
   $("endMeta").textContent = (typeof SAVE !== "undefined" && SAVE)
     ? "✦ +" + (G.dustRun || 0) + " DE POEIRA NESTA RUN · SALDO " + SAVE.meta.dust +
@@ -3911,6 +4195,7 @@ function tryDodge() {
   if (p.dead) return;
   if (p.dodgeCd > 0 || p.dodgeT > 0) { p.dodgeBuffer = 0.14; return; }
   p.dodgeBuffer = 0;
+  missionManager(); G.secretTrack.dodges++;
   var v = inputVector();
   if (v.len > 0.1) { p.dodgeDx = v.x / (v.len || 1); p.dodgeDy = v.y / (v.len || 1); p.facing = Math.atan2(p.dodgeDy, p.dodgeDx); }
   else { p.dodgeDx = Math.cos(p.facing); p.dodgeDy = Math.sin(p.facing); }
@@ -3957,6 +4242,8 @@ function tryDodge() {
 function damagePlayer(amount, fromAngle, source) {
   var p = G.player;
   if (p.dead || p.iframes > 0 || G.state !== "playing") return;
+  /* Fase 4: golpe que conecta conta para secundárias (mesmo no escudo) */
+  onPlayerHitMissions(source);
   if (source && source.buffT > 0) amount = Math.round(amount * 1.25); /* aura do Líder */
   var dmg = Math.max(1, Math.round(amount * (1 - p.armor)));
   if (p.shield > 0) {
@@ -3978,7 +4265,8 @@ function damagePlayer(amount, fromAngle, source) {
   if (G.nodeStats) G.nodeStats.damageTaken += dmg;
   G.damageTakenTotal += dmg;
   p.shieldRegenT = 5;
-  if (source && !source.dead && p.mods && p.mods.thorns > 0) {
+  if (source && !source.dead && typeof source.hp === "number" &&
+      p.mods && p.mods.thorns > 0) {
     var reflected = Math.max(1, Math.round(amount * p.mods.thorns));
     setTimeout(function () {
       if (G.state === "playing" && !source.dead)
@@ -4092,6 +4380,7 @@ function damageEnemy(e, dmg, angle, step, source) {
   }
   if (killed) {
     e.dead = true; G.kills++;
+    onEnemyKilledMissions(e, source);
     animCorpse(e); /* tomba/encolhe visualmente; gameplay já resolveu */
     if (typeof SAVE !== "undefined" && SAVE) SAVE.stats.kills++;
     if (source === "tornado") {
@@ -4402,6 +4691,8 @@ function startDynamicEvent(id, opts) {
   }
   dir.active = ev;
   dir.plan = null;
+  /* Fase 4: cada evento traz 1 missão secundária (sorteio determinístico) */
+  startSideMissionForEvent(ev, opts);
   dir.lastDecision = "ativo: " + def.id + " (preparação)";
   /* sem banner central: a notificação de canto expandida já anuncia
      nome + objetivo sem tampar o meio da tela */
@@ -4457,6 +4748,7 @@ function activateDynamicEvent(ev) {
     AudioSys.roar();
     addShake(5);
   }
+  spawnTechCharges(ev);
   floater(ev.x, ev.y - ev.radius * 0.45 - 24, ev.def.icon + " " + ev.def.name,
     ev.def.color, 17);
   AudioSys.objective();
@@ -4521,6 +4813,8 @@ function finishDynamicEvent(success, reason, rewardOverride) {
   var dir = eventDirector(), ev = dir.active;
   if (!ev) return null;
   var def = ev.def;
+  /* Fase 4: secundária resolve com o evento (antes da limpeza) */
+  resolveSideMissionAtEventEnd(ev, !!success, reason || "");
   var reward = rewardOverride || ev.rewardOverride || def.reward;
   cleanupDynamicEventEnemies(ev, true);
   ev.zones.length = 0;
@@ -4558,6 +4852,8 @@ function cancelDynamicEvent(reason, silent) {
   var dir = eventDirector(), ev = dir.active;
   if (dir.plan && !ev) dir.plan = null;
   if (!ev) { updateEventAlert(); return null; }
+  /* Fase 4: missão principal vem primeiro — secundária expira sem travar */
+  expireSideMission(reason || "evento encerrado antes");
   cleanupDynamicEventEnemies(ev, !silent);
   ev.zones.length = 0;
   ev.flashes.length = 0;
@@ -4612,7 +4908,8 @@ function resolveEventImpact(ev, zone) {
   if (!p.dead && p.dodgeT <= 0 &&
       Math.hypot(p.x - zone.x, p.y - zone.y) < zone.r + p.r * 0.35) {
     damagePlayer(def.params.playerDmg,
-      Math.atan2(p.y - zone.y, p.x - zone.x), null);
+      Math.atan2(p.y - zone.y, p.x - zone.x),
+      { eventKind: ev.id, dynamicEventId: ev.instanceId });
   }
   G.enemies.slice().forEach(function (e) {
     if (e.dead || e.type === "boss" || e.state === "spawn") return;
@@ -4699,6 +4996,7 @@ function checkEventBossPhase(e) {
         : "Divisões controladas entram na briga (teto respeitado)");
     e.speed = ENEMIES.boss_touro_alfa.speed * (phase === 3 ? 1.22 : 1.1);
     if (ev && ev.phase === "active") {
+      onBullSplitMissions();
       for (var bi = 0; bi < 2 && bullAliveCount() < 6; bi++) {
         var ba = bi * Math.PI + 0.7;
         spawnEventEnemyAt(ev, "mut_bull",
@@ -4737,6 +5035,7 @@ function bullAliveCount() {
 }
 function splitBull(e) {
   e.splitDone = true;
+  onBullSplitMissions();
   e.dead = true; /* o pai vira dois menores: sem moeda/kill duplicados */
   var ev = G.eventDirector ? G.eventDirector.active : null;
   var gen = e.gen + 1;
@@ -4773,17 +5072,17 @@ function splitBull(e) {
 }
 function bullSmashObstacles(e) {
   /* só caixas e barris (declarado): barraca, muro, poço e árvore ficam */
-  var smashed = false;
+  var smashed = false, smashedCount = 0;
   for (var i = obstacles.length - 1; i >= 0; i--) {
     var o = obstacles[i];
     if (BULL_SPLIT.destructible.indexOf(o.type) < 0) continue;
     var nx = Math.max(o.x, Math.min(e.x, o.x + o.w));
     var ny = Math.max(o.y, Math.min(e.y, o.y + o.h));
-    if (Math.hypot(e.x - nx, e.y - ny) < e.r + 6) {
+    if (Math.hypot(e.x - nx, e.y - ny) < e.r + 14) {
       burst(o.x + o.w / 2, o.y + o.h / 2, SETTINGS.reducedFx ? 8 : 18,
         ["#c9a06b", "#8a5f34", "#e2c491"], 150, 0.6, 5);
       obstacles.splice(i, 1);
-      smashed = true;
+      smashed = true; smashedCount++;
     }
   }
   if (smashed) {
@@ -4791,6 +5090,7 @@ function bullSmashObstacles(e) {
     addShake(4);
     AudioSys.slam();
     floater(e.x, e.y - e.r - 40, "♟ Quebrou as caixas!", "#ffb37a", 14);
+    onBullSmashMissions(smashedCount);
   }
   return smashed;
 }
@@ -4943,7 +5243,8 @@ function resolveCapsule(ev, cap) {
   var p = G.player;
   if (!p.dead && p.dodgeT <= 0 &&
       Math.hypot(p.x - cap.x, p.y - cap.y) < def.params.impactR + p.r * 0.35)
-    damagePlayer(def.params.playerDmg, Math.atan2(p.y - cap.y, p.x - cap.x), null);
+    damagePlayer(def.params.playerDmg, Math.atan2(p.y - cap.y, p.x - cap.x),
+      { eventKind: ev.id, dynamicEventId: ev.instanceId });
   G.enemies.slice().forEach(function (e) {
     if (e.dead || e.type === "boss" || e.state === "spawn" || e.dynamicEventId) return;
     if (Math.hypot(e.x - cap.x, e.y - cap.y) < def.params.impactR + e.r * 0.35)
@@ -5211,7 +5512,8 @@ function updateDynamicEvent(dt) {
       if (!G.player.dead && G.player.dodgeT <= 0 &&
           Math.hypot(G.player.x - ev.x, G.player.y - ev.y) < ev.radius) {
         damagePlayer(ev.def.params.playerDmg,
-          Math.atan2(G.player.y - ev.y, G.player.x - ev.x), null);
+          Math.atan2(G.player.y - ev.y, G.player.x - ev.x),
+          { eventKind: ev.id, dynamicEventId: ev.instanceId });
       }
     }
     var remaining = eventEnemyCount(ev.instanceId) + ev.pendingSpawns;
@@ -5445,7 +5747,10 @@ function dynamicEventSnapshot() {
       id: dir.active.id, instanceId: dir.active.instanceId, phase: dir.active.phase,
       t: dir.active.t, elapsed: dir.active.elapsed, duration: dir.active.duration,
       x: dir.active.x, y: dir.active.y, radius: dir.active.radius,
-      zones: dir.active.zones.length, flashes: dir.active.flashes.length,
+      zones: dir.active.zones.length,
+      zoneList: dir.active.zones.map(function (z) {
+        return { x: z.x, y: z.y, r: z.r, t: z.t }; }),
+      flashes: dir.active.flashes.length,
       enemies: eventEnemyCount(dir.active.instanceId),
       pendingSpawns: dir.active.pendingSpawns,
       spawnedTotal: dir.active.spawnedTotal, targetTotal: dir.active.targetTotal,
@@ -5479,6 +5784,640 @@ function dynamicEventSnapshot() {
   };
 }
 
+
+/* ===== Expansão Fase 4 — MissionManager =====
+   Uma secundária ativa por vez, ligada ao evento dinâmico em cena; a
+   missão principal do nó nunca é interrompida (se ela terminar antes, a
+   secundária expira sem recompensa e sem travar nada). Progresso real
+   lido do estado do evento/jogador, recompensa creditada uma única vez
+   na resolução (cumprida/falhada/expirada é terminal), registro da run
+   para o resumo de nó/fim de run e estatísticas reais no save. */
+function newMissionManagerState() {
+  return { active: null, log: [], seq: 0, lastResult: null,
+    lastDecision: "sem missão secundária" };
+}
+function newSecretTrack() {
+  return { dodges: 0, tornadoKills: 0, smashed: 0, destructibles: 0 };
+}
+function missionManager() {
+  if (!G.missionManager) G.missionManager = newMissionManagerState();
+  if (!G.secretTrack) G.secretTrack = newSecretTrack();
+  return G.missionManager;
+}
+function missionNodeKey() {
+  return G.node ? G.node.id : "onda-" + (G.wave || 0);
+}
+function missionNodeLabel() {
+  if (G.node) return "Cap. " + G.node.chapter + " · " +
+    (typeof nodeTitle === "function" ? nodeTitle(G.node) : G.node.type);
+  return "Praça · onda " + Math.max(1, G.wave || 1);
+}
+function missionRewardText(reward) {
+  if (!reward) return "sem recompensa";
+  var parts = [];
+  if (reward.relic) parts.push("escolha de relíquia no fim do nó");
+  if (reward.coins) parts.push(reward.coins + " moedas");
+  if (reward.heal) parts.push("cura " + reward.heal);
+  if (reward.dust) parts.push(reward.dust + " de Poeira de Estrada");
+  return parts.length ? parts.join(" · ") : "sem recompensa";
+}
+function sideMissionEligible(def, ev) {
+  if (!def || !ev) return false;
+  if (def.events.indexOf(ev.id) < 0) return false;
+  if (def.chapters.indexOf(G.chapter) < 0) return false;
+  if (def.requiresDefense &&
+      !(G.defense && G.mission &&
+        (G.mission.kind === "defend" || G.mission.kind === "escort")))
+    return false;
+  return true;
+}
+function missionSeedHash(str) {
+  var h = 2166136261;
+  for (var i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i); h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+function pickSideMission(ev, forcedId) {
+  var eligible = SIDE_MISSIONS.filter(function (def) {
+    return sideMissionEligible(def, ev);
+  });
+  if (!eligible.length) return null;
+  if (forcedId) {
+    for (var i = 0; i < eligible.length; i++)
+      if (eligible[i].id === forcedId) return eligible[i];
+    return null;
+  }
+  /* determinístico: semente do nó/onda + semente do plano do evento.
+     No Desafio do Dia todo mundo recebe a mesma secundária no mesmo nó. */
+  var rng = rngFromSeed((eventContextSeed() ^ (ev.seed || 0) ^
+    missionSeedHash(ev.id) ^ 0x6d697373) >>> 0);
+  return eligible[Math.floor(rng() * eligible.length)];
+}
+function startSideMissionForEvent(ev, opts) {
+  opts = opts || {};
+  var mm = missionManager();
+  if (mm.active) expireSideMission("substituída por novo evento");
+  var def = pickSideMission(ev, opts.missionId || null);
+  if (!def) {
+    mm.lastDecision = "sem secundária elegível para " + ev.id;
+    updateMissionPill();
+    return null;
+  }
+  var m = {
+    instanceId: def.id + "-" + (++mm.seq), defId: def.id, def: def,
+    kind: def.kind, eventId: ev.id, eventInstanceId: ev.instanceId,
+    state: "active", progress: 0, target: def.target || 0,
+    nodeKey: missionNodeKey(), nodeLabel: missionNodeLabel(),
+    flags: { hit: false, portalHit: false, colossusHit: false,
+      colossusSeen: false, splits: 0, skyKills: 0, charges: 0,
+      defenseHp0: G.defense ? G.defense.hp : 0,
+      defenseThreshold: G.defense ? G.defense.hp * 0.7 : 0 },
+    startedAt: G.time
+  };
+  mm.active = m;
+  mm.lastDecision = "secundária ativa: " + def.id + " (" + ev.id + ")";
+  missionPillState.expandedUntil = performance.now() + MISSION_RULES.pillExpandMs;
+  missionPillState.resultUntil = 0;
+  floater(G.player.x, G.player.y - 66,
+    "◆ Missão secundária: " + def.name, def.color, 15);
+  AudioSys.objective();
+  updateMissionPill();
+  return m;
+}
+function spawnTechCharges(ev) {
+  var mm = missionManager(), m = mm.active;
+  if (!m || m.defId !== "cargas_tecnologicas" ||
+      m.eventInstanceId !== ev.instanceId || m.flags.chargesSpawned) return;
+  m.flags.chargesSpawned = true;
+  var rng = rngFromSeed(((ev.seed || 424242) ^ 0x7ec4a9) >>> 0);
+  for (var i = 0; i < m.target; i++) {
+    var pos = null;
+    for (var tr = 0; tr < 24 && !pos; tr++) {
+      var a = (i / m.target) * Math.PI * 2 + rng() * 1.1 + tr * 0.37;
+      var d = 130 + rng() * 160;
+      var x = clampWorld(ev.x + Math.cos(a) * d, 40);
+      var y = clampWorldY(ev.y + Math.sin(a) * d * 0.78, 40);
+      if (!collides(x, y, 20) &&
+          Math.hypot(x - G.player.x, y - G.player.y) > 90) pos = { x: x, y: y };
+    }
+    if (!pos) pos = { x: clampWorld(ev.x + 140 + i * 60, 40),
+      y: clampWorldY(ev.y + 80, 40) };
+    addPickup("tech", pos.x, pos.y, 1);
+    var pk = G.pickups[G.pickups.length - 1];
+    if (pk) { pk.life = ev.duration + 15; pk.missionInstanceId = m.instanceId; }
+  }
+  floater(ev.x, ev.y - ev.radius * 0.45 - 52,
+    "⚡ 3 cargas tecnológicas no chão!", "#7dd8ff", 15);
+}
+function creditMissionReward(def) {
+  var reward = def.reward || {};
+  var parts = [];
+  if (reward.coins) {
+    var gained = gainCoins(reward.coins);
+    parts.push("+" + gained + " moedas");
+  }
+  if (reward.dust && typeof awardDust === "function") {
+    var dust = awardDust(reward.dust, "missão");
+    if (dust) parts.push("+" + dust + " de Poeira");
+  }
+  if (reward.heal) {
+    var heal = Math.round(reward.heal *
+      (G.player.mods ? G.player.mods.healMult : 1) *
+      (G.run && G.run.healMult ? G.run.healMult : 1));
+    var healed = Math.min(heal, G.player.maxHp - G.player.hp);
+    G.player.hp += healed;
+    parts.push("+" + Math.round(healed) + " de vida");
+  }
+  if (reward.relic) {
+    G.pendingMissionRelic = true;
+    parts.push("escolha de relíquia no fim do nó");
+  }
+  return parts.length ? parts.join(" · ") : "sem recompensa";
+}
+function recordMissionLog(entry) {
+  var mm = missionManager();
+  mm.log.push(entry);
+  if (mm.log.length > 60) mm.log.splice(0, mm.log.length - 60);
+  mm.lastResult = entry;
+  return entry;
+}
+function resolveSideMission(result, reason) {
+  var mm = missionManager(), m = mm.active;
+  if (!m || m.state !== "active") return null;
+  m.state = result;
+  mm.active = null;
+  /* cargas tecnológicas restantes somem com a missão (sem drop órfão) */
+  for (var i = G.pickups.length - 1; i >= 0; i--)
+    if (G.pickups[i].kind === "tech" &&
+        G.pickups[i].missionInstanceId === m.instanceId)
+      G.pickups.splice(i, 1);
+  var rewardText = "sem recompensa";
+  if (result === "cumprida") rewardText = creditMissionReward(m.def);
+  var entry = recordMissionLog({
+    id: m.defId, name: m.def.name, kind: m.kind, result: result,
+    reason: reason || "", rewardText: rewardText,
+    eventId: m.eventId, nodeKey: m.nodeKey, nodeLabel: m.nodeLabel,
+    progress: m.progress, target: m.target
+  });
+  if (typeof SAVE !== "undefined" && SAVE) {
+    if (result === "cumprida") {
+      SAVE.stats.sideDone = (SAVE.stats.sideDone || 0) + 1;
+      if (typeof unlockAchievement === "function") {
+        unlockAchievement("secundaria1");
+        if (SAVE.stats.sideDone >= 10) unlockAchievement("missoes10");
+      }
+    } else if (result === "falhada") {
+      SAVE.stats.sideFailed = (SAVE.stats.sideFailed || 0) + 1;
+    } else {
+      SAVE.stats.sideExpired = (SAVE.stats.sideExpired || 0) + 1;
+    }
+    if (typeof persistSave === "function") persistSave();
+  }
+  mm.lastDecision = "secundária " + result + ": " + m.defId +
+    (reason ? " (" + reason + ")" : "");
+  missionPillState.resultEntry = entry;
+  missionPillState.resultUntil = performance.now() + MISSION_RULES.pillResultMs;
+  if (result === "cumprida") {
+    floater(G.player.x, G.player.y - 70,
+      "◆ Missão cumprida: " + m.def.name, "#7dd87d", 16);
+    floater(G.player.x, G.player.y - 48, rewardText, "#ffd166", 14);
+    burst(G.player.x, G.player.y - 10, SETTINGS.reducedFx ? 8 : 20,
+      [m.def.color, "#ffd166", "#fff3dd"], 130, 0.7, 4);
+    AudioSys.relic();
+  } else if (result === "falhada") {
+    floater(G.player.x, G.player.y - 66,
+      "◆ Missão falhou: " + m.def.name, "#ff8a75", 15);
+    AudioSys.denied();
+  }
+  updateMissionPill();
+  updateHUD();
+  return entry;
+}
+function completeSideMission(reason) {
+  return resolveSideMission("cumprida", reason || "objetivo cumprido");
+}
+function failSideMission(reason) {
+  return resolveSideMission("falhada", reason || "condição de falha");
+}
+function expireSideMission(reason) {
+  var mm = missionManager();
+  if (!mm.active) return null;
+  return resolveSideMission("expirada", reason || "evento encerrado antes");
+}
+function resolveSideMissionAtEventEnd(ev, success, reason) {
+  /* segredo: deixar o portal fechar sozinho (sem destruir o núcleo) */
+  if (ev.id === "portal_dimensional" && success &&
+      reason === "portal fechou sozinho")
+    revealSecret("paciencia_dimensional");
+  var mm = missionManager(), m = mm.active;
+  if (!m || m.eventInstanceId !== ev.instanceId) return null;
+  var f = m.flags;
+  switch (m.defId) {
+    case "nucleo_intacto":
+      return success && reason === "núcleo destruído" && !f.portalHit
+        ? completeSideMission("núcleo destruído sem dano de descarga")
+        : failSideMission(f.portalHit ? "dano de descarga do portal"
+          : "o portal fechou sem o núcleo cair");
+    case "comandante_rapido":
+      return success && ev.groupIdx < ev.def.params.groups.length
+        ? completeSideMission("comandante derrubado antes da última cápsula")
+        : failSideMission("as cápsulas acabaram com o comandante de pé");
+    case "proteger_estrutura":
+      return success && G.defense && G.defense.hp >= f.defenseThreshold
+        ? completeSideMission("estrutura segurada durante a invasão")
+        : failSideMission("a estrutura apanhou demais na invasão");
+    case "colosso_sem_acertar":
+      return success && f.colossusSeen && !f.colossusHit
+        ? completeSideMission("infecção contida sem apanhar do Colosso")
+        : failSideMission(f.colossusHit ? "o Colosso te acertou"
+          : "a infecção não foi contida");
+    case "manada_exterminada":
+      return success && f.splits >= m.target
+        ? completeSideMission("manada exterminada com " + f.splits + " divisões")
+        : failSideMission(success ? "acabou sem " + m.target + " divisões"
+          : "a manada escapou");
+    case "cargas_tecnologicas":
+      return f.charges >= m.target
+        ? completeSideMission("3 cargas coletadas")
+        : failSideMission("o evento acabou com carga faltando (" +
+            f.charges + "/" + m.target + ")");
+    case "sem_dano_evento":
+      return success && !f.hit
+        ? completeSideMission("evento terminado sem dano")
+        : failSideMission(f.hit ? "tomou dano durante o evento"
+          : "o evento não foi vencido");
+    case "chuva_a_favor":
+      return f.skyKills >= m.target
+        ? completeSideMission("o céu derrubou " + f.skyKills + " por você")
+        : failSideMission("o céu derrubou só " + f.skyKills + "/" + m.target);
+    case "fora_da_area":
+      return success
+        ? completeSideMission("marcados derrubados de fora da área")
+        : failSideMission("os marcados não caíram a tempo");
+    case "limpar_tesouro":
+      return failSideMission("o baú abriu (ou o tempo acabou) com guarda de pé");
+    case "lendario_vencido":
+      return success
+        ? completeSideMission("evento lendário vencido")
+        : failSideMission("o evento lendário venceu no tempo");
+    default:
+      return success ? completeSideMission("evento vencido")
+        : failSideMission("evento perdido");
+  }
+}
+function onPlayerHitMissions(source) {
+  var mm = missionManager(), m = mm.active;
+  if (!m) return;
+  m.flags.hit = true;
+  if (source && source.eventKind === "portal_dimensional")
+    m.flags.portalHit = true;
+  if (source && source.type === "zombie_colossus")
+    m.flags.colossusHit = true;
+  if (m.defId === "sem_dano_evento")
+    failSideMission("tomou dano durante o evento");
+  else if (m.defId === "nucleo_intacto" && m.flags.portalHit)
+    failSideMission("dano de descarga do portal");
+  else if (m.defId === "colosso_sem_acertar" && m.flags.colossusHit)
+    failSideMission("o Colosso te acertou");
+  else updateMissionPill();
+}
+function onEnemyKilledMissions(e, source) {
+  if (source === "tornado") {
+    missionManager();
+    G.secretTrack.tornadoKills++;
+    var def = SECRET_MISSION_BY_ID.vento_vingador;
+    if (G.secretTrack.tornadoKills >= def.target)
+      revealSecret("vento_vingador");
+  }
+  var mm = missionManager(), m = mm.active;
+  if (!m) return;
+  if (m.defId === "chuva_a_favor" && source === "dynamic_event" &&
+      e.dynamicEventId !== m.eventInstanceId) {
+    m.flags.skyKills++;
+    m.progress = m.flags.skyKills;
+    floater(e.x, e.y - 52, "☄ O céu derrubou " + m.flags.skyKills + "/" +
+      m.target, "#ff9a3d", 14);
+    if (m.flags.skyKills >= m.target)
+      completeSideMission("o céu derrubou " + m.target + " por você");
+    else updateMissionPill();
+  }
+}
+function onBullSplitMissions() {
+  var mm = missionManager(), m = mm.active;
+  if (m && m.defId === "manada_exterminada") {
+    m.flags.splits++;
+    m.progress = m.flags.splits;
+    updateMissionPill();
+  }
+}
+function onBullSmashMissions(n) {
+  if (!n) return;
+  missionManager();
+  G.secretTrack.smashed += n;
+  var cercadoTarget = Math.min(SECRET_MISSION_BY_ID.cercado_quebrado.target,
+    G.secretTrack.destructibles || 0);
+  if (cercadoTarget > 0 && G.secretTrack.smashed >= cercadoTarget)
+    revealSecret("cercado_quebrado");
+}
+function revealSecret(id) {
+  var def = SECRET_MISSION_BY_ID[id];
+  if (!def || G.secretsDoneRun.indexOf(id) >= 0) return null;
+  G.secretsDoneRun.push(id);
+  var rewardText = creditMissionReward(def);
+  var entry = recordMissionLog({
+    id: def.id, name: def.name, kind: "secreta", result: "cumprida",
+    reason: def.objective, rewardText: rewardText,
+    eventId: null, nodeKey: missionNodeKey(), nodeLabel: missionNodeLabel(),
+    progress: def.target, target: def.target
+  });
+  if (typeof SAVE !== "undefined" && SAVE) {
+    SAVE.stats.secrets = (SAVE.stats.secrets || 0) + 1;
+    if (typeof unlockAchievement === "function")
+      unlockAchievement(def.achievement);
+    if (typeof persistSave === "function") persistSave();
+  }
+  missionPillState.secretEntry = entry;
+  missionPillState.secretUntil = performance.now() + MISSION_RULES.secretPillMs;
+  floater(G.player.x, G.player.y - 78, "★ SEGREDO REVELADO!", "#ffd166", 18);
+  floater(G.player.x, G.player.y - 54, def.name + " · " + rewardText,
+    "#ffe9c4", 14);
+  burst(G.player.x, G.player.y - 12, SETTINGS.reducedFx ? 10 : 26,
+    ["#ffd166", "#fff3dd", "#57c7b8"], 150, 0.8, 5);
+  AudioSys.relic();
+  updateMissionPill();
+  updateHUD();
+  return entry;
+}
+function sideMissionProgress(m, ev) {
+  var f = m.flags;
+  switch (m.defId) {
+    case "nucleo_intacto": {
+      var core = ev && ev.core;
+      return { text: core ? "núcleo " + Math.max(0, Math.ceil(core.hp)) +
+          "/" + core.maxHp : "núcleo —",
+        frac: core ? 1 - Math.max(0, core.hp) / core.maxHp : 0 };
+    }
+    case "comandante_rapido": {
+      var chief = ev ? (ev.bossRef || ev.commander) : null;
+      var groups = ev ? ev.def.params.groups.length : 4;
+      return { text: (chief && !chief.dead
+          ? "comandante " + Math.max(0, Math.ceil(chief.hp)) + "/" + chief.maxHp + " · "
+          : "comandante vem aí · ") +
+          "cápsulas " + (ev ? ev.groupIdx : 0) + "/" + groups,
+        frac: ev ? ev.groupIdx / groups : 0 };
+    }
+    case "proteger_estrutura": {
+      var pct = G.defense && f.defenseHp0
+        ? Math.round(G.defense.hp / f.defenseHp0 * 100) : 0;
+      return { text: "estrutura " + pct + "% (mínimo 70%)",
+        frac: Math.max(0, Math.min(1, pct / 100)) };
+    }
+    case "colosso_sem_acertar":
+      return { text: f.colossusSeen ? "Colosso em cena — não apanhe dele"
+          : "o Colosso ainda vem aí",
+        frac: ev ? eventProgress(ev) : 0 };
+    case "manada_exterminada":
+      return { text: "divisões " + f.splits + "/" + m.target +
+          " · touros vivos " + bullAliveCount(),
+        frac: Math.min(1, f.splits / m.target) };
+    case "cargas_tecnologicas":
+      return { text: "cargas ⚡ " + f.charges + "/" + m.target,
+        frac: f.charges / m.target };
+    case "sem_dano_evento":
+      return { text: f.hit ? "já tomou dano" : "sem dano até agora",
+        frac: ev ? eventProgress(ev) : 0 };
+    case "chuva_a_favor":
+      return { text: "abates do céu " + f.skyKills + "/" + m.target,
+        frac: Math.min(1, f.skyKills / m.target) };
+    case "fora_da_area": {
+      var left = ev ? eventEnemyCount(ev.instanceId) + ev.pendingSpawns : 0;
+      return { text: "marcados restam " + left + " · fora do círculo!",
+        frac: ev && ev.targetTotal ? 1 - left / ev.targetTotal : 0 };
+    }
+    case "limpar_tesouro": {
+      var alive = ev ? eventEnemyCount(ev.instanceId) : 0;
+      var down = ev ? Math.max(0, ev.spawnedTotal - alive) : 0;
+      return { text: "guardas derrubados " + down + "/" +
+          (ev ? ev.targetTotal : 0),
+        frac: ev && ev.targetTotal ? down / ev.targetTotal : 0 };
+    }
+    default:
+      return { text: ev ? Math.max(0, Math.ceil(ev.t)) + "s restantes" : "",
+        frac: ev ? eventProgress(ev) : 0 };
+  }
+}
+function updateSideMission(dt) {
+  var mm = missionManager(), m = mm.active;
+  if (!m || G.state !== "playing") return;
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (!ev || ev.instanceId !== m.eventInstanceId) return;
+  if (ev.phase !== "active") return;
+  var f = m.flags;
+  if (m.defId === "colosso_sem_acertar" && !f.colossusSeen) {
+    for (var i = 0; i < G.enemies.length; i++)
+      if (G.enemies[i].type === "zombie_colossus" &&
+          G.enemies[i].dynamicEventId === ev.instanceId) {
+        f.colossusSeen = true;
+        floater(G.player.x, G.player.y - 66,
+          "◆ O Colosso chegou — não deixe ele te acertar!", "#ff8a75", 14);
+        break;
+      }
+  }
+  if (m.defId === "comandante_rapido") {
+    var chief = ev.bossRef || ev.commander;
+    if (ev.groupIdx >= ev.def.params.groups.length &&
+        !(chief && chief.dead)) {
+      failSideMission("a última cápsula desceu com o comandante de pé");
+      return;
+    }
+  } else if (m.defId === "proteger_estrutura") {
+    if (G.defense && G.defense.hp < f.defenseThreshold) {
+      failSideMission("a estrutura caiu abaixo de 70%");
+      return;
+    }
+  } else if (m.defId === "fora_da_area") {
+    if (Math.hypot(G.player.x - ev.x, G.player.y - ev.y) < ev.radius) {
+      failSideMission("pisou na área contaminada");
+      return;
+    }
+  } else if (m.defId === "limpar_tesouro") {
+    if (ev.spawnedTotal >= ev.targetTotal &&
+        eventEnemyCount(ev.instanceId) <= 0 && !ev.pendingSpawns) {
+      completeSideMission("todos os guardas derrubados antes do baú abrir");
+      return;
+    }
+  }
+  var prog = sideMissionProgress(m, ev);
+  if (m.def.target) m.progress = Math.min(m.def.target,
+    m.defId === "cargas_tecnologicas" ? f.charges
+    : m.defId === "chuva_a_favor" ? f.skyKills
+    : m.defId === "manada_exterminada" ? f.splits : m.progress);
+  if (hudCache.missionProgText !== prog.text) updateMissionPill();
+}
+/* Catálogo unificado (principal/secundária/secreta) em dados: a principal
+   é lida de MISSION_DEFS sem duplicar valores. */
+function missionCatalog() {
+  var list = [];
+  if (typeof MISSION_DEFS !== "undefined") {
+    Object.keys(MISSION_DEFS).forEach(function (id) {
+      var d = MISSION_DEFS[id];
+      list.push({ id: id, kind: "principal", name: d.title,
+        objective: "Objetivo do nó (" + d.kind + ") — ver pílula do capítulo",
+        reward: { coins: d.reward, heal: 0, dust: 0, relic: !!d.relic },
+        fail: "jogador cair; em defender/escoltar, a estrutura/carroça cair" });
+    });
+  }
+  SIDE_MISSIONS.forEach(function (d) {
+    list.push({ id: d.id, kind: d.kind, name: d.name, objective: d.objective,
+      events: d.events.slice(), reward: d.reward, fail: d.fail });
+  });
+  SECRET_MISSIONS.forEach(function (d) {
+    list.push({ id: d.id, kind: d.kind, name: d.name, objective: d.objective,
+      hint: d.hint, reward: d.reward, fail: d.fail });
+  });
+  return list;
+}
+function missionLogEntries(nodeKey) {
+  var mm = missionManager();
+  return nodeKey ? mm.log.filter(function (e) { return e.nodeKey === nodeKey; })
+    : mm.log.slice();
+}
+function missionSummaryHTML(nodeKey) {
+  var entries = missionLogEntries(nodeKey);
+  if (!entries.length) return "";
+  var done = entries.filter(function (e) { return e.result === "cumprida"; });
+  var failed = entries.filter(function (e) { return e.result === "falhada"; });
+  var expired = entries.filter(function (e) { return e.result === "expirada"; });
+  var lines = entries.map(function (e) {
+    var mark = e.result === "cumprida" ? "✓" : e.result === "falhada" ? "✕" : "◷";
+    var kind = e.kind === "secreta" ? "★ Secreta" : "◆ Secundária";
+    return mark + " " + kind + " <b>" + e.name + "</b> — " + e.result +
+      (e.result === "cumprida" ? " (" + e.rewardText + ")"
+        : e.reason ? " (" + e.reason + ")" : "");
+  });
+  return "<b>Missões:</b> " + done.length + " cumprida(s) · " +
+    failed.length + " falhada(s)" +
+    (expired.length ? " · " + expired.length + " expirada(s)" : "") +
+    "<br>" + lines.join("<br>");
+}
+function missionSnapshot() {
+  var mm = missionManager();
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  return {
+    active: mm.active ? {
+      id: mm.active.defId, name: mm.active.def.name, kind: mm.active.kind,
+      state: mm.active.state, eventId: mm.active.eventId,
+      progress: mm.active.progress, target: mm.active.target,
+      progressText: sideMissionProgress(mm.active,
+        ev && ev.instanceId === mm.active.eventInstanceId ? ev : null).text,
+      objective: mm.active.def.objective,
+      reward: mm.active.def.reward, fail: mm.active.def.fail,
+      flags: JSON.parse(JSON.stringify(mm.active.flags))
+    } : null,
+    log: JSON.parse(JSON.stringify(mm.log)),
+    lastResult: mm.lastResult, lastDecision: mm.lastDecision,
+    pendingRelic: !!G.pendingMissionRelic,
+    secretsDoneRun: G.secretsDoneRun.slice(),
+    secretTrack: JSON.parse(JSON.stringify(G.secretTrack || {}))
+  };
+}
+/* Pílula de missão no canto (mesmo padrão da notificação de evento):
+   expandida ao surgir/resolver, mínima depois; toque alterna. */
+var missionPillState = { expandedUntil: 0, resultUntil: 0, resultEntry: null,
+  secretUntil: 0, secretEntry: null };
+function toggleMissionPill() {
+  if (!ui.missionPill || ui.missionPill.classList.contains("hidden")) return;
+  if (performance.now() < missionPillState.expandedUntil)
+    missionPillState.expandedUntil = 0;
+  else missionPillState.expandedUntil = performance.now() + 4200;
+  updateMissionPill();
+}
+if (ui.missionPill) {
+  ui.missionPill.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault(); ev.stopPropagation(); toggleMissionPill();
+  });
+  ui.missionPill.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" || ev.key === " ") {
+      ev.preventDefault(); toggleMissionPill();
+    }
+  });
+}
+function setMissionPill(cls, color, name, meta, objective, reward, frac, expanded) {
+  ui.missionPill.classList.remove("hidden", "done", "failed", "secret");
+  if (cls) ui.missionPill.classList.add(cls);
+  ui.missionPill.classList.toggle("mini", !expanded);
+  ui.missionPill.setAttribute("aria-expanded", expanded ? "true" : "false");
+  ui.missionPill.style.setProperty("--mission-color", color);
+  if (hudCache.missionName !== name) {
+    hudCache.missionName = name; ui.missionName.textContent = name;
+  }
+  if (hudCache.missionMeta !== meta) {
+    hudCache.missionMeta = meta; ui.missionMeta.textContent = meta;
+  }
+  if (hudCache.missionObjective !== objective) {
+    hudCache.missionObjective = objective;
+    ui.missionObjective.textContent = objective;
+  }
+  if (hudCache.missionReward !== reward) {
+    hudCache.missionReward = reward; ui.missionReward.textContent = reward;
+  }
+  var pct = Math.round(Math.max(0, Math.min(1, frac || 0)) * 100);
+  if (hudCache.missionProgress !== pct) {
+    hudCache.missionProgress = pct;
+    ui.missionProgressFill.style.width = pct + "%";
+  }
+  hudCache.missionProgText = meta;
+}
+function updateMissionPill() {
+  if (!ui.missionPill || !G) return;
+  var now = performance.now();
+  if (G.state === "menu" || G.state === "victory" || G.state === "defeat" ||
+      G.state === "result" || G.state === "map" || G.state === "build") {
+    ui.missionPill.classList.add("hidden");
+    return;
+  }
+  var mm = missionManager();
+  if (missionPillState.secretEntry && now < missionPillState.secretUntil) {
+    var se = missionPillState.secretEntry;
+    var sdef = SECRET_MISSION_BY_ID[se.id];
+    setMissionPill("secret", "#ffd166", "★ SEGREDO REVELADO", "✓",
+      se.name + " — " + (sdef ? sdef.objective : se.reason),
+      "Recompensa: " + se.rewardText, 1, true);
+    return;
+  }
+  if (mm.active) {
+    var m = mm.active;
+    var ev = G.eventDirector ? G.eventDirector.active : null;
+    var prog = sideMissionProgress(m,
+      ev && ev.instanceId === m.eventInstanceId ? ev : null);
+    var expanded = now < missionPillState.expandedUntil;
+    setMissionPill("", m.def.color,
+      expanded ? "◆ SECUNDÁRIA · " + m.def.name.toUpperCase()
+        : "◆ " + (m.def.short || m.def.name),
+      expanded ? prog.text : prog.text + " ▾",
+      m.def.objective,
+      "Recompensa: " + missionRewardText(m.def.reward) +
+        " · Falha se: " + m.def.fail,
+      prog.frac, expanded);
+    return;
+  }
+  if (missionPillState.resultEntry && now < missionPillState.resultUntil) {
+    var re = missionPillState.resultEntry;
+    var ok = re.result === "cumprida";
+    setMissionPill(ok ? "done" : "failed", ok ? "#7dd87d" : "#ff8a75",
+      (ok ? "✓ MISSÃO CUMPRIDA" : re.result === "expirada"
+        ? "◷ MISSÃO EXPIRADA" : "✕ MISSÃO FALHOU"),
+      ok ? "✓" : "✕",
+      re.name + (re.reason ? " — " + re.reason : ""),
+      ok ? "Recompensa: " + re.rewardText
+        : "Sem recompensa — a run segue normal",
+      ok ? 1 : 0, true);
+    return;
+  }
+  ui.missionPill.classList.add("hidden");
+}
+
 /* ---------------- Atualização ---------------- */
 function update(dt) {
   /* hit-stop (Fase 1) é por ator: quem bateu e quem apanhou quase param
@@ -5497,6 +6436,7 @@ function update(dt) {
     if (fl.life <= 0) { floaterPool.push(fl); G.floaters[f] = G.floaters[G.floaters.length - 1]; G.floaters.pop(); }
   }
   shake = Math.max(0, shake - (26 + shake * 3.2) * dt);
+  updateSceneParticles(dt);
   if (G.state !== "paused") updateFx(dt);
   if (G.state !== "playing") {
     if (G.state !== "paused") { /* idle vivo no menu/diálogo */
@@ -5666,6 +6606,7 @@ function update(dt) {
   updateExplosions(dt);
   if (G.node && G.mission && G.mission.active) updateMission(dt);
   updateDynamicEvent(dt);
+  updateSideMission(dt);
 
   // inimigos
   G.enemies.forEach(function (e) { updateEnemy(e, dt); });
@@ -5862,6 +6803,29 @@ function updatePickups(dt) {
       }
       continue;
     }
+    if (pk.kind === "tech") { /* carga tecnológica da missão secundária */
+      if (d < 120 && d > 1) {
+        pk.x += dx / d * 170 * dt; pk.y += dy / d * 170 * dt;
+      }
+      if (d < 38) {
+        G.pickups.splice(i, 1);
+        var mm = missionManager(), sm = mm.active;
+        if (sm && sm.defId === "cargas_tecnologicas" &&
+            pk.missionInstanceId === sm.instanceId) {
+          sm.flags.charges++;
+          sm.progress = sm.flags.charges;
+          AudioSys.objective();
+          floater(pk.x, pk.y - 36, "⚡ Carga tecnológica " +
+            sm.flags.charges + "/" + sm.target, "#7dd8ff", 16);
+          burst(pk.x, pk.y - 8, 14, ["#7dd8ff", "#ffd166"], 100, 0.5, 4);
+          if (sm.flags.charges >= sm.target)
+            completeSideMission("3 cargas tecnológicas coletadas");
+          else updateMissionPill();
+        }
+        updateHUD();
+      }
+      continue;
+    }
     var magnetR = 92 + (p.mods ? p.mods.magnetAdd : 0);
     if (d < magnetR && d > 1) { /* ímã suave: pegar drop não pode ser caça ao pixel */
       var pull = (pk.kind === "coin" ? 300 : 170) * dt;
@@ -5977,7 +6941,9 @@ function steerMove(e, ang, speed, dt) {
      de lado sempre para o mesmo lado até o caminho abrir, em vez de oscilar
      encostado no obstáculo — o anti-travamento acima sozinho não bastava
      para corpos grandes (r=40) */
-  if (collides(e.x + Math.cos(ang) * (e.r + 26), e.y + Math.sin(ang) * (e.r + 26), e.r)) {
+  var bullLike = e.type === "mut_bull" || e.type === "boss_touro_alfa";
+  var steerCollides = bullLike ? collidesExceptDestructible : collides;
+  if (steerCollides(e.x + Math.cos(ang) * (e.r + 26), e.y + Math.sin(ang) * (e.r + 26), e.r)) {
     ang += (e.detourDir || 1) * 1.15;
   }
   var offs = [0, 0.55, -0.55, 1.1, -1.1, 1.7, -1.7, 2.4, -2.4];
@@ -5985,7 +6951,7 @@ function steerMove(e, ang, speed, dt) {
   for (var i = 0; i < offs.length; i++) {
     var a = ang + offs[i];
     var px = e.x + Math.cos(a) * (step + 14), py = e.y + Math.sin(a) * (step + 14);
-    if (collides(px, py, e.r)) continue;
+    if (steerCollides(px, py, e.r)) continue;
     var nx = e.x + Math.cos(a) * step, ny = e.y + Math.sin(a) * step;
     var score = Math.hypot(p.x - nx, p.y - ny) + Math.abs(offs[i]) * 30;
     if (score < bestScore) { bestScore = score; best = { dx: Math.cos(a) * step, dy: Math.sin(a) * step }; }
@@ -6794,7 +7760,7 @@ function updateMutBull(e, dt, dist, ang) {
   }
   e.facing = ang;
   if (dist > 170 && dist < 440 && e.chargeCd <= 0 &&
-      !lineBlocked(e.x, e.y, p.x, p.y, 14)) {
+      !lineBlockedExceptDestructible(e.x, e.y, p.x, p.y, 14)) {
     e.mode = "telegraph"; e.modeT = 0.62;
     e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
     AudioSys.tone(150, 0.28, "sawtooth", 0.05, 90);
@@ -6820,7 +7786,10 @@ function updateMutBull(e, dt, dist, ang) {
     if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.5; e.atkCd = e.cdMax; }
     return;
   }
-  if (dist > e.r + p.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 13; }
+  if (dist > e.r + p.r - 2) {
+    steerMove(e, ang, esp(e), dt); e.walk += dt * 13;
+    bullSmashObstacles(e); /* perseguindo também atropela caixa/barril */
+  }
   else if (e.atkCd <= 0) {
     e.state = "windup"; e.stateT = 0.45; e.windupMax = 0.45; e.lockAng = ang;
   }
@@ -6955,7 +7924,7 @@ function updateAlfa(e, dt, dist, ang) {
     return;
   }
   if (dist > 190 && dist < 470 && e.chargeCd <= 0 &&
-      !lineBlocked(e.x, e.y, p.x, p.y, 18)) {
+      !lineBlockedExceptDestructible(e.x, e.y, p.x, p.y, 18)) {
     e.mode = "telegraph"; e.modeT = 0.72;
     e.chargeChain = phase === 3 ? 3 : phase === 2 ? 2 : 1;
     e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
@@ -6966,7 +7935,10 @@ function updateAlfa(e, dt, dist, ang) {
     e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
     return;
   }
-  if (dist > e.r + p.r - 2) { steerMove(e, ang, esp(e), dt); e.walk += dt * 10; }
+  if (dist > e.r + p.r - 2) {
+    steerMove(e, ang, esp(e), dt); e.walk += dt * 10;
+    bullSmashObstacles(e);
+  }
 }
 function updateEmperor(e, dt, dist, ang) {
   var p = G.player, phase = e.bossPhase || 1;
@@ -7160,6 +8132,7 @@ function updateHUD() {
   if (hudCache.objVis !== objVis) { hudCache.objVis = objVis; ui.objective.style.visibility = objVis; }
   if (G.boss && !G.boss.dead) hudWidth(ui.bossFill, "boss", G.boss.hp / G.boss.maxHp * 100);
   updateEventAlert();
+  updateMissionPill();
 }
 </script>
 <script>
@@ -7583,6 +8556,7 @@ function advanceAfterNode() {
     var heal = Math.round(G.player.maxHp * 0.35 * run.healMult);
     G.player.hp = Math.min(G.player.maxHp, G.player.hp + heal);
     buildWorld(2); groundCache = null;
+    setScene("mata_rio", "entardecer", 0);
     run.available = run.chapters[1].layers[0].map(function (n) { return n.id; });
     openMap("Capítulo 1 vencido! +" + heal + " de vida no acampamento. Agora: Mata e Rio — a ponte é o caminho.");
     showBanner("CAPÍTULO 2", "Mata e Rio");
@@ -7616,6 +8590,13 @@ function setupArena(node) {
   cancelDynamicEvent("troca de nó", true);
   var ch = CHAPTERS[node.chapter - 1];
   buildWorld(ch.biome);
+  setSceneForNode(node);
+  /* Fase 4: rastreio de secretas recomeça a cada nó */
+  missionManager();
+  G.secretTrack = newSecretTrack();
+  G.secretTrack.destructibles = obstacles.filter(function (o) {
+    return BULL_SPLIT.destructible.indexOf(o.type) >= 0;
+  }).length;
   groundCache = null;
   clearEnemies();
   G.queue = []; G.projectiles = []; G.shots = []; G.firePatches = [];
@@ -7720,7 +8701,7 @@ function startMissionNode(node) {
     p.x = 300; p.y = 600;
   }
   clampCam(true);
-  var sub = missionObjectiveText() +
+  var sub = sceneTime().name + " · " + missionObjectiveText() +
     (node.optional ? " · Opcional: " + OPTIONAL_DEFS[node.optional].text : "");
   showBanner(nodeTitle(node).toUpperCase(), sub);
   if (G.npc.active && !G.npc.talked) {
@@ -8003,10 +8984,21 @@ function completeMissionNode() {
     if (SAVE.stats.nodes >= 50) unlockAchievement("nos50");
     persistSave();
   }
+  /* Fase 4: segredo pé no chão + relíquia pendente de missão secundária */
+  missionManager();
+  if (G.secretTrack.dodges === 0) revealSecret("pe_no_chao");
+  var relicChoices = (m.def.relic ? 1 : 0) + (extraRelic ? 1 : 0);
+  if (G.pendingMissionRelic) {
+    G.pendingMissionRelic = false;
+    relicChoices++;
+    optLine = (optLine ? optLine + " " : "") +
+      "Relíquia da missão secundária liberada para escolher.";
+  }
   var text = nodeTitle(node) + " vencido. +" + gained + " moedas, +" + heal +
     " de vida no respiro e +" + dustGain + " de Poeira de Estrada.";
   showNodeResult(node, text, optLine, function () {
-    if (m.def.relic || extraRelic) {
+    if (relicChoices > 0) {
+      G.relicQueue = relicChoices - 1;
       G.afterRelic = "map";
       openRelics();
     } else advanceAfterNode();
@@ -8024,8 +9016,11 @@ function showNodeResult(node, text, optLine, onContinue) {
     : "RUN";
   $("resultTitle").textContent = node ? nodeTitle(node).toUpperCase() : "SEGUIU VIAGEM";
   $("resultText").textContent = text;
+  var missionLines = typeof missionSummaryHTML === "function"
+    ? missionSummaryHTML(node ? node.id : null) : "";
   $("resultLines").innerHTML =
     (optLine ? "<b>Opcional:</b> " + optLine + "<br>" : "") +
+    (missionLines ? missionLines + "<br>" : "") +
     "<b>Vida:</b> " + Math.ceil(G.player.hp) + "/" + G.player.maxHp +
     " · <b>Moedas:</b> " + G.coins +
     " · <b>Nós vencidos:</b> " + G.run.completed.length +
@@ -9084,7 +10079,22 @@ var ACHIEVEMENTS = [
   { id: "manada_contida", icon: "♟", name: "Manada contida", desc: "Vencer o evento do touro que se multiplica, derrubando todas as divisões." },
   { id: "tita_derrotado", icon: "☠", name: "Vírus desligado", desc: "Derrotar o Titã Infectado no apocalipse dos zumbis robóticos." },
   { id: "alfa_derrotado", icon: "♟", name: "Rei do cercado", desc: "Derrotar o Touro Alfa." },
-  { id: "imperador_derrotado", icon: "♛", name: "Império em retirada", desc: "Derrotar o Imperador Galáctico na invasão alienígena." }
+  { id: "imperador_derrotado", icon: "♛", name: "Império em retirada", desc: "Derrotar o Imperador Galáctico na invasão alienígena." },
+  /* Expansão Fase 4 — missões secundárias e secretas */
+  { id: "secundaria1", icon: "◆", name: "Missão cumprida", desc: "Cumprir a primeira missão secundária de evento." },
+  { id: "missoes10", icon: "◆", name: "Resolve qualquer parada", desc: "Cumprir 10 missões secundárias no total." },
+  { id: "segredo_vento", icon: "★", name: "O vento trabalha por você", secret: true,
+    hint: "O vento da fronteira gosta de quem atrai a horda para dentro dele…",
+    desc: "Segredo: deixar o redemoinho/tornado derrubar 4 inimigos num mesmo nó." },
+  { id: "segredo_sem_esquiva", icon: "★", name: "Pé no chão", secret: true,
+    hint: "Tem gente que atravessa a praça sem rolar uma vez sequer…",
+    desc: "Segredo: vencer um nó inteiro sem usar a esquiva nenhuma vez." },
+  { id: "segredo_cercado", icon: "★", name: "Cercado quebrado", secret: true,
+    hint: "Caixa e barril no caminho de um touro bravo não duram muito…",
+    desc: "Segredo: fazer o touro mutante quebrar 4 caixas e barris num mesmo nó." },
+  { id: "segredo_portal", icon: "★", name: "Paciência dimensional", secret: true,
+    hint: "Nem todo portal precisa ser fechado na porrada…",
+    desc: "Segredo: sobreviver ao portal e deixar ele fechar sozinho, sem destruir o núcleo." }
 ];
 var ACH_BY_ID = {};
 ACHIEVEMENTS.forEach(function (a) { ACH_BY_ID[a.id] = a; });
@@ -9106,7 +10116,9 @@ function defaultSave() {
     achievements: {},
     stats: { runs: 0, wins: 0, losses: 0, kills: 0, elites: 0, tornadoKills: 0,
              nodes: 0, optionals: 0, bosses: 0, playTime: 0, dailyRuns: 0,
-             dailyWins: 0, bestScore: 0 },
+             dailyWins: 0, bestScore: 0,
+             /* Fase 4 (migração aditiva no save v1: save antigo entra com 0) */
+             sideDone: 0, sideFailed: 0, sideExpired: 0, secrets: 0 },
     dailyBest: {}, history: [], run: null
   };
 }
@@ -9173,6 +10185,23 @@ function sanitizeRunSnapshot(r) {
     }
   }
   if (!Array.isArray(r.available) || !Array.isArray(r.completed)) return null;
+  /* Fase 4: registro de missões da run (snapshot antigo sem o campo = vazio) */
+  r.missionLog = (Array.isArray(r.missionLog) ? r.missionLog : [])
+    .filter(function (e) {
+      return isObj(e) && (SIDE_MISSION_BY_ID[e.id] || SECRET_MISSION_BY_ID[e.id]) &&
+        ["cumprida", "falhada", "expirada"].indexOf(e.result) >= 0;
+    }).slice(-60).map(function (e) {
+      return { id: e.id, name: String(e.name || e.id),
+        kind: e.kind === "secreta" ? "secreta" : "secundaria",
+        result: e.result, reason: String(e.reason || ""),
+        rewardText: String(e.rewardText || ""),
+        eventId: e.eventId || null, nodeKey: String(e.nodeKey || ""),
+        nodeLabel: String(e.nodeLabel || ""),
+        progress: +e.progress || 0, target: +e.target || 0 };
+    });
+  r.pendingMissionRelic = !!r.pendingMissionRelic;
+  r.secretsDoneRun = (Array.isArray(r.secretsDoneRun) ? r.secretsDoneRun : [])
+    .filter(function (id) { return !!SECRET_MISSION_BY_ID[id]; });
   var b = r.build;
   b.relics = (Array.isArray(b.relics) ? b.relics : []).filter(function (id) { return !!RELIC_BY_ID[id]; });
   b.fusions = (Array.isArray(b.fusions) ? b.fusions : []).filter(function (id) { return !!FUSION_BY_ID[id]; });
@@ -9422,6 +10451,9 @@ function persistRunSnapshot() {
     tornadoKills: G.tornadoKills, time: G.time,
     damageTakenTotal: G.damageTakenTotal, dustRun: G.dustRun || 0,
     reportNodes: G.reportNodes.slice(), finishedWin: finishedWin,
+    missionLog: missionManager().log.slice(),
+    pendingMissionRelic: !!G.pendingMissionRelic,
+    secretsDoneRun: G.secretsDoneRun.slice(),
     startRelicPending: !!G.startRelicPending
   };
   persistSave();
@@ -9492,8 +10524,13 @@ function continueSavedRun() {
   G.damageTakenTotal = r.damageTakenTotal || 0;
   G.dustRun = r.dustRun || 0;
   G.reportNodes = (r.reportNodes || []).slice();
+  missionManager().log = (r.missionLog || []).slice();
+  G.pendingMissionRelic = !!r.pendingMissionRelic;
+  G.secretsDoneRun = (r.secretsDoneRun || []).slice();
   G.npc.talked = r.completed.length > 0;
   buildWorld(CHAPTERS[r.chapterIndex].biome); groundCache = null;
+  setScene(r.chapterIndex === 1 ? "mata_rio" : "praca_estrada",
+    "entardecer", 0);
   recomputeBuild();
   G.player.hp = Math.max(1, Math.min(G.player.maxHp, r.hp));
   hideMetaScreens();
@@ -9557,7 +10594,13 @@ function recordRunEnd(won, score) {
     relics: G.build.relics.length, fusions: G.build.fusions.length,
     nodes: G.run.completed.length, chapter: G.chapter,
     result: won ? "vitória" : "derrota", score: score,
-    time: Math.round(G.time), kills: G.kills, dust: G.dustRun || 0
+    time: Math.round(G.time), kills: G.kills, dust: G.dustRun || 0,
+    sideDone: missionManager().log.filter(function (e) {
+      return e.kind === "secundaria" && e.result === "cumprida"; }).length,
+    sideFailed: missionManager().log.filter(function (e) {
+      return e.kind === "secundaria" && e.result === "falhada"; }).length,
+    secrets: missionManager().log.filter(function (e) {
+      return e.kind === "secreta" && e.result === "cumprida"; }).length
   });
   SAVE.history = SAVE.history.slice(0, 10);
   SAVE.run = null;
@@ -9621,7 +10664,8 @@ function renderMeta() {
     " · objetivo opcional +" + META_EARN.optional +
     " · vencer a run +" + META_EARN.win +
     " · terminar o Desafio do Dia +" + META_EARN.dailyFinish +
-    " (+" + META_EARN.dailyWinExtra + " se vencer). Uma run vencida rende cerca de 60–80; " +
+    " (+" + META_EARN.dailyWinExtra + " se vencer)" +
+    " · missões secundárias ◆ e secretas ★ pagam conforme a pílula do canto. Uma run vencida rende cerca de 60–80; " +
     "o primeiro desbloqueio cai em 1–2 runs.";
   var grid = $("unlockGrid");
   grid.innerHTML = "";
@@ -9667,7 +10711,8 @@ function renderAchievements() {
   var cells = [
     [st.runs, "Runs"], [st.wins, "Vitórias"], [st.kills, "Abates no total"],
     [st.nodes, "Nós vencidos"], [st.elites, "Elites"], [st.tornadoKills, "Abates no vento"],
-    [st.optionals, "Opcionais"], [fmtTime(st.playTime), "Tempo de jogo"],
+    [st.optionals, "Opcionais"], [st.sideDone || 0, "Secundárias ◆"],
+    [st.secrets || 0, "Segredos ★"], [fmtTime(st.playTime), "Tempo de jogo"],
     [st.bestScore, "Melhor pontuação"]
   ];
   $("achStats").innerHTML = cells.map(function (c) {
@@ -9675,8 +10720,11 @@ function renderAchievements() {
   }).join("");
   $("achList").innerHTML = ACHIEVEMENTS.map(function (a) {
     var when = SAVE.achievements[a.id];
+    var hiddenSecret = a.secret && !when;
     return "<div class='ach-item" + (when ? "" : " locked") + "'><span class='ico'>" +
-      (when ? a.icon : "🔒") + "</span><div><h3>" + a.name + "</h3><p>" + a.desc + "</p>" +
+      (when ? a.icon : hiddenSecret ? "★" : "🔒") + "</span><div><h3>" +
+      (hiddenSecret ? "??? · segredo da fronteira" : a.name) + "</h3><p>" +
+      (hiddenSecret ? a.hint : a.desc) + "</p>" +
       (when ? "<span class='when'>✓ " + when.slice(0, 10).split("-").reverse().join("/") + "</span>" : "") +
       "</div></div>";
   }).join("");
@@ -9687,7 +10735,12 @@ function renderAchievements() {
       " + " + (ABILITIES[h.ability] ? ABILITIES[h.ability].name : h.ability) +
       "<br>" + h.nodes + " nós · cap. " + h.chapter + " · " + h.relics + " relíquias" +
       (h.fusions ? " · " + h.fusions + " fusões" : "") +
-      " · " + h.kills + " abates · " + fmtTime(h.time || 0) +
+      " · " + h.kills + " abates" +
+      (h.sideDone || h.sideFailed
+        ? " · ◆ " + (h.sideDone || 0) + "/" +
+          ((h.sideDone || 0) + (h.sideFailed || 0)) + " secundárias" : "") +
+      (h.secrets ? " · ★ " + h.secrets + " segredo(s)" : "") +
+      " · " + fmtTime(h.time || 0) +
       " · <b>" + h.score + " pontos</b> · +" + (h.dust || 0) + " de poeira" +
       "<br><span style='opacity:.75'>" + String(h.date || "").slice(0, 10).split("-").reverse().join("/") + "</span></div>";
   }).join("") : "<div class='hist-item'>Nenhuma run terminada ainda neste aparelho. A primeira entra aqui.</div>";
@@ -9896,11 +10949,493 @@ function label(x, y, text) {
   ctx.fillStyle = "#ffe9c4"; ctx.fillText(text, x, y + 3);
 }
 
+
+/* ===== Cenários em camadas + iluminação dinâmica por partículas =====
+   Adaptação DECLARADA ao Canvas 2D top-down (não é 3D nem shader):
+   diorama em camadas — fundo distante com parallax leve (serra/mata/
+   cidadezinha em silhueta), chão pixel detalhado em cache, props com
+   altura e sombra projetada ordenados por profundidade, primeiro plano
+   ocasional nas bordas — e luz dinâmica por partículas: fontes reais do
+   cenário (fogueira, lamparinas, portal, fogo, raios) projetam brilho
+   radial aditivo no chão e tingem quem está perto; partículas luminosas
+   vagam (poeira dourada de dia, brasas no entardecer, vaga-lumes à
+   noite) com teto por qualidade. Dia/entardecer/noite sorteados pela
+   semente do nó (Desafio do Dia determinístico); noite legível — a
+   telegrafia forma+cor continua clara, o véu nunca esconde inimigo. */
+var TIME_OF_DAY = {
+  dia: { id: "dia", name: "Dia", sky: ["#8fd0e8", "#cfe8d8"],
+    groundTint: null, screenTint: "rgba(255,220,160,.04)",
+    lightStrength: 0.35, fogAlpha: 0.03, particle: "poeira",
+    particleColor: "255,220,150" },
+  entardecer: { id: "entardecer", name: "Entardecer", sky: ["#7a4a7a", "#e88a4d"],
+    groundTint: "rgba(214,110,47,.14)", screenTint: "rgba(214,110,47,.10)",
+    lightStrength: 0.75, fogAlpha: 0.06, particle: "brasas",
+    particleColor: "255,170,90" },
+  noite: { id: "noite", name: "Noite", sky: ["#101736", "#24304f"],
+    groundTint: "rgba(16,24,58,.30)", screenTint: "rgba(14,20,48,.14)",
+    lightStrength: 1, fogAlpha: 0.09, particle: "vagalumes",
+    particleColor: "190,255,150" }
+};
+var SCENERY_PRESETS = {
+  praca_estrada: { id: "praca_estrada", name: "Praça e Estrada de Terra",
+    chapter: 1, playable: true, backdrop: "serra_cidade",
+    props: "feira_postes", fog: false,
+    lights: ["fogueira", "lamparinas_feira", "postes"] },
+  mata_rio: { id: "mata_rio", name: "Mata e Rio",
+    chapter: 2, playable: true, backdrop: "mata_serra",
+    props: "arvores_camadas", fog: true,
+    lights: ["lamparinas_ponte", "vagalumes", "cogumelos"] },
+  /* Mapas da Fase 5: SÓ dados/preset preparados — não são jogáveis ainda */
+  base_abandonada: { id: "base_abandonada", name: "Base Abandonada",
+    chapter: 3, playable: false, backdrop: "instalacoes", props: "militar",
+    fog: false, lights: ["refletores", "portal"] },
+  deserto_alienigena: { id: "deserto_alienigena", name: "Deserto Alienígena",
+    chapter: 4, playable: false, backdrop: "dunas_nave", props: "crateras",
+    fog: false, lights: ["nave", "cristais"] },
+  cidade_infectada: { id: "cidade_infectada", name: "Cidade Infectada",
+    chapter: 5, playable: false, backdrop: "predios", props: "ruas",
+    fog: true, lights: ["postes_quebrados", "olhos_vermelhos"] },
+  floresta_mutante: { id: "floresta_mutante", name: "Floresta Mutante",
+    chapter: 6, playable: false, backdrop: "mata_gigante", props: "vegetacao_hostil",
+    fog: true, lights: ["esporos", "toxico"] },
+  complexo_subterraneo: { id: "complexo_subterraneo", name: "Complexo Subterrâneo",
+    chapter: 7, playable: false, backdrop: "tuneis", props: "minas",
+    fog: true, lights: ["portais_instaveis", "lamparinas_mina"] },
+  planeta_dimensional: { id: "planeta_dimensional", name: "Planeta Dimensional",
+    chapter: 8, playable: false, backdrop: "terreno_alienigena", props: "cristais",
+    fog: false, lights: ["fendas", "cristais"] },
+  fortaleza_final: { id: "fortaleza_final", name: "Fortaleza Final",
+    chapter: 9, playable: false, backdrop: "fortaleza", props: "exercito_alienigena",
+    fog: true, lights: ["feixes", "nave_mae"] }
+};
+function sceneState() {
+  if (!G.scene) G.scene = { presetId: "praca_estrada",
+    timeOfDay: "entardecer", seed: 0 };
+  return G.scene;
+}
+function scenePreset() {
+  return SCENERY_PRESETS[sceneState().presetId] || SCENERY_PRESETS.praca_estrada;
+}
+function sceneTime() {
+  return TIME_OF_DAY[sceneState().timeOfDay] || TIME_OF_DAY.dia;
+}
+function setScene(presetId, timeOfDay, seed) {
+  G.scene = { presetId: SCENERY_PRESETS[presetId] ? presetId : "praca_estrada",
+    timeOfDay: TIME_OF_DAY[timeOfDay] ? timeOfDay : "dia",
+    seed: seed || 0 };
+  if (typeof groundCache !== "undefined") groundCache = null;
+  sceneParticles.length = 0;
+  return G.scene;
+}
+function timeOfDayForNode(node) {
+  var rng = rngFromSeed(((node.seed || 0) ^ (node.chapter * 7919) ^
+    0x7e57a) >>> 0);
+  var roll = rng();
+  return roll < 0.45 ? "dia" : roll < 0.75 ? "entardecer" : "noite";
+}
+function setSceneForNode(node) {
+  return setScene(node.chapter === 2 ? "mata_rio" : "praca_estrada",
+    timeOfDayForNode(node), node.seed || 0);
+}
+/* ---- props decorativos com altura (sem colisão nova, declarados) ---- */
+function sceneProps() {
+  var preset = scenePreset().id;
+  if (preset === "mata_rio") {
+    return [
+      { kind: "arvore_fundo", x: 110, y: 90, s: 1.5 },
+      { kind: "arvore_fundo", x: 1490, y: 110, s: 1.6 },
+      { kind: "arvore_fundo", x: 130, y: 1090, s: 1.45 },
+      { kind: "arvore_fundo", x: 1470, y: 1070, s: 1.55 },
+      { kind: "arbusto", x: 300, y: 180 }, { kind: "arbusto", x: 1240, y: 240 },
+      { kind: "arbusto", x: 260, y: 980 }, { kind: "arbusto", x: 1320, y: 920 },
+      { kind: "cogumelos", x: 470, y: 330 }, { kind: "cogumelos", x: 1130, y: 860 },
+      { kind: "cogumelos", x: 360, y: 760 }, { kind: "pedras", x: 980, y: 300 },
+      { kind: "pedras", x: 560, y: 1010 }
+    ];
+  }
+  return [
+    { kind: "poste", x: 600, y: 430 }, { kind: "poste", x: 1000, y: 430 },
+    { kind: "poste", x: 600, y: 786 }, { kind: "poste", x: 1000, y: 786 },
+    { kind: "poste", x: 700, y: 170 }, { kind: "poste", x: 900, y: 1030 },
+    { kind: "cerca", x: 250, y: 470, w: 150 }, { kind: "cerca", x: 1200, y: 730, w: 150 },
+    { kind: "arbusto", x: 420, y: 300 }, { kind: "arbusto", x: 1180, y: 880 },
+    { kind: "pedras", x: 330, y: 840 }, { kind: "pedras", x: 1270, y: 360 }
+  ];
+}
+function drawSceneProp(p) {
+  var x = p.x, y = p.y;
+  if (p.kind === "poste") {
+    shadow(x + 14, y + 4, 26);
+    R(x - 4, y - 92, 8, 96, "#5b3a22"); R(x - 4, y - 92, 3, 96, "#6b4426");
+    R(x - 4, y - 92, 30, 7, "#5b3a22");
+    R(x + 16, y - 86, 4, 12, "#3a2415");
+    R(x + 9, y - 76, 18, 20, "#3a2415");
+    R(x + 13, y - 72, 10, 12, "#ffd166");
+    R(x + 15, y - 70, 6, 8, "#fff3dd");
+  } else if (p.kind === "cerca") {
+    shadow(x + p.w / 2, y + 6, p.w * 0.5);
+    R(x, y - 26, p.w, 6, "#7a4f2c"); R(x, y - 12, p.w, 6, "#6b4426");
+    for (var fx = x; fx <= x + p.w; fx += 30) R(fx - 4, y - 34, 8, 38, "#5b3a22");
+  } else if (p.kind === "arvore_fundo") {
+    var s = p.s || 1.4;
+    shadow(x, y + 8, 58 * s);
+    R(x - 9 * s, y - 62 * s, 18 * s, 66 * s, "#3d2a18");
+    var blobs = [[-64, -150, 88, 62], [-20, -176, 96, 74], [30, -142, 74, 58],
+      [-42, -118, 104, 54]];
+    blobs.forEach(function (b) {
+      R(x + b[0] * s - 3, y + b[1] * s - 3, b[2] * s + 6, b[3] * s + 6, "#16301e");
+    });
+    blobs.forEach(function (b, bi) {
+      R(x + b[0] * s, y + b[1] * s, b[2] * s, b[3] * s,
+        bi % 2 ? "#245434" : "#2e6b40");
+      R(x + (b[0] + 8) * s, y + (b[1] + 6) * s, (b[2] - 24) * s, 13 * s, "#3d8a52");
+    });
+  } else if (p.kind === "arbusto") {
+    shadow(x, y + 4, 34);
+    R(x - 34, y - 26, 68, 30, "#2e5a34"); R(x - 24, y - 38, 48, 24, "#3a6e40");
+    R(x - 14, y - 34, 22, 10, "#4c8a52");
+    R(x - 20, y - 20, 6, 6, "#d96b8a"); R(x + 12, y - 28, 6, 6, "#ffd166");
+  } else if (p.kind === "cogumelos") {
+    shadow(x, y + 3, 26);
+    [[-18, 0, 1], [0, -6, 1.3], [18, 2, 0.8]].forEach(function (m) {
+      R(x + m[0] - 3, y + m[1] - 12 * m[2], 6, 13 * m[2], "#e8dcc0");
+      ctx.fillStyle = "#57c7b8";
+      ctx.beginPath();
+      ctx.ellipse(x + m[0], y + m[1] - 13 * m[2], 11 * m[2], 7 * m[2],
+        0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      R(x + m[0] - 2, y + m[1] - 17 * m[2], 4, 4, "#b8ffe0");
+    });
+  } else if (p.kind === "pedras") {
+    shadow(x, y + 4, 36);
+    R(x - 30, y - 16, 42, 20, "#7d7468"); R(x + 4, y - 26, 34, 30, "#8d8478");
+    R(x + 10, y - 22, 16, 8, "#a39a8c"); R(x - 22, y - 12, 14, 6, "#655c50");
+  }
+}
+/* ---- fundo distante com parallax leve (silhuetas pixel) ---- */
+function drawBackdrop() {
+  var time = sceneTime(), preset = scenePreset();
+  var sky = ctx.createLinearGradient(0, 0, 0, view.h);
+  sky.addColorStop(0, time.sky[0]); sky.addColorStop(1, time.sky[1]);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, view.w, view.h);
+  var night = time.id === "noite", dusk = time.id === "entardecer";
+  if (night) { /* estrelas + lua */
+    ctx.fillStyle = "rgba(255,243,221,.85)";
+    for (var si = 0; si < 70; si++) {
+      var sx = seeded(si * 3 + 1) * view.w, sy = seeded(si * 7 + 2) * view.h * 0.55;
+      if (seeded(si * 11) > 0.4) ctx.fillRect(sx, sy, 2, 2);
+    }
+    ctx.fillStyle = "#f0e2c8";
+    ctx.beginPath(); ctx.arc(view.w - 90, 74, 24, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = time.sky[0];
+    ctx.beginPath(); ctx.arc(view.w - 102, 66, 20, 0, Math.PI * 2); ctx.fill();
+  } else { /* sol baixo no entardecer, alto de dia */
+    var sunY = dusk ? view.h * 0.34 : 84;
+    ctx.fillStyle = dusk ? "rgba(255,150,80,.9)" : "rgba(255,225,150,.95)";
+    ctx.beginPath(); ctx.arc(view.w - 110, sunY, dusk ? 34 : 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  /* duas camadas de silhueta, parallax 0.05 / 0.11 sobre a câmera */
+  var layers = [
+    { par: 0.05, base: 0.52, color: night ? "#1a2440" : dusk ? "#6b4460" : "#7a9a8a",
+      amp: 90, step: 150 },
+    { par: 0.11, base: 0.62, color: night ? "#121c30" : dusk ? "#4a3049" : "#4a6e52",
+      amp: 64, step: 110 }
+  ];
+  layers.forEach(function (layer, li) {
+    var off = -(RC.x * layer.par) % layer.step;
+    var baseY = view.h * layer.base - RC.y * layer.par * 0.35;
+    ctx.fillStyle = layer.color;
+    for (var x = off - layer.step; x < view.w + layer.step; x += layer.step) {
+      var idx = Math.floor((x - off) / layer.step) + li * 40;
+      var h = layer.amp * (0.55 + seeded(idx * 3 + li) * 0.7);
+      if (preset.backdrop === "mata_serra" && li === 1) {
+        /* copas da mata distante: blocos pixel empilhados */
+        ctx.fillRect(x, baseY - h * 0.55, layer.step * 0.92, h * 0.55 + view.h);
+        ctx.fillRect(x + 12, baseY - h * 0.8, layer.step * 0.6, h * 0.3);
+        ctx.fillRect(x + 30, baseY - h, layer.step * 0.34, h * 0.28);
+      } else {
+        /* serra em degraus pixel */
+        var steps = 5;
+        for (var st = 0; st < steps; st++) {
+          var w = layer.step * (1 - st / (steps + 1));
+          ctx.fillRect(x + (layer.step - w) / 2, baseY - h * (st + 1) / steps,
+            w, h / steps + view.h);
+        }
+      }
+    }
+    ctx.fillRect(0, baseY, view.w, view.h - baseY);
+  });
+  if (preset.backdrop === "serra_cidade") {
+    /* cidadezinha distante: casinhas com janela acesa à noite */
+    var off2 = -(RC.x * 0.16) % 190;
+    var baseY2 = view.h * 0.66 - RC.y * 0.05;
+    for (var hx = off2 - 190; hx < view.w + 190; hx += 190) {
+      var hi = Math.floor((hx - off2) / 190);
+      var hw = 64 + seeded(hi * 5) * 40, hh = 44 + seeded(hi * 7) * 30;
+      ctx.fillStyle = night ? "#0e1626" : dusk ? "#3a2740" : "#3d5a44";
+      ctx.fillRect(hx, baseY2 - hh, hw, hh + view.h * 0.4);
+      ctx.beginPath();
+      ctx.moveTo(hx - 6, baseY2 - hh); ctx.lineTo(hx + hw / 2, baseY2 - hh - 24);
+      ctx.lineTo(hx + hw + 6, baseY2 - hh); ctx.closePath(); ctx.fill();
+      if (night || dusk) {
+        ctx.fillStyle = "#ffd166";
+        if (seeded(hi * 13) > 0.3) ctx.fillRect(hx + 12, baseY2 - hh + 16, 8, 10);
+        if (seeded(hi * 17) > 0.45) ctx.fillRect(hx + hw - 24, baseY2 - hh + 24, 8, 10);
+      }
+    }
+  }
+}
+/* ---- luz dinâmica: sprite radial pré-renderizado por cor ---- */
+var lightSpriteCache = {};
+function lightSprite(rgb) {
+  if (lightSpriteCache[rgb]) return lightSpriteCache[rgb];
+  var c = document.createElement("canvas");
+  c.width = 128; c.height = 128;
+  var g = c.getContext("2d");
+  var grad = g.createRadialGradient(64, 64, 2, 64, 64, 64);
+  grad.addColorStop(0, "rgba(" + rgb + ",.85)");
+  grad.addColorStop(0.35, "rgba(" + rgb + ",.38)");
+  grad.addColorStop(1, "rgba(" + rgb + ",0)");
+  g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+  lightSpriteCache[rgb] = c;
+  return c;
+}
+function sceneLightSources() {
+  var list = [];
+  var preset = scenePreset().id;
+  var time = sceneTime();
+  function add(x, y, r, rgb, strength, flickerSeed) {
+    list.push({ x: x, y: y, r: r, rgb: rgb, strength: strength,
+      flicker: flickerSeed || 0 });
+  }
+  if (preset === "mata_rio") {
+    add(716, 494, 150, "255,190,90", 0.8, 1); add(884, 494, 150, "255,190,90", 0.8, 2);
+    add(716, 708, 150, "255,190,90", 0.8, 3); add(884, 708, 150, "255,190,90", 0.8, 4);
+    add(470, 320, 90, "87,230,200", 0.5, 5); add(1130, 850, 90, "87,230,200", 0.5, 6);
+    add(360, 750, 80, "87,230,200", 0.45, 7);
+  } else {
+    add(800, 452, 210, "255,150,60", 1, 11); /* fogueira perto do poço */
+    sceneProps().forEach(function (p, i) {
+      if (p.kind === "poste") add(p.x + 18, p.y - 66, 150, "255,190,90", 0.75, 20 + i);
+    });
+    obstacles.forEach(function (o, i) {
+      if (o.type === "stall") add(o.x + o.w - 10, o.y - 23, 110, "255,190,90", 0.6, 40 + i);
+    });
+  }
+  /* jogador sempre legível à noite: lamparina própria discreta */
+  if (time.id !== "dia" && !G.player.dead)
+    add(G.player.x, G.player.y - 18, 150, "255,205,130", 0.55, 99);
+  /* fontes dinâmicas de evento/chefe/fogo */
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (ev && ev.phase !== "prep") {
+    if (ev.id === "portal_dimensional")
+      add(ev.x, ev.y - 60, 280, "160,110,255", 1, 51);
+    else if (ev.id === "invasao_alienigena") {
+      add(ev.x, ev.y - 40, 240, "110,255,200", 0.7, 52);
+      (ev.capsules || []).forEach(function (cap, ci) {
+        add(cap.x, cap.y - 30, 170, "140,255,215", 0.9, 60 + ci);
+      });
+    } else if (ev.id === "tesouro_guardado")
+      add(ev.x, ev.y - 16, 180, "255,209,102", 0.85, 53);
+    else if (ev.id === "area_contaminada")
+      add(ev.x, ev.y, 200, "140,230,90", 0.55, 54);
+    else if (ev.id === "zumbis_roboticos")
+      add(ev.x, ev.y - 30, 210, "255,80,60", 0.5, 55);
+    (ev.zones || []).forEach(function (z, zi) {
+      add(z.x, z.y, z.r * 1.7,
+        ev.id === "tempestade_eletrica" ? "140,210,255" : "255,160,70",
+        0.9, 70 + zi);
+    });
+  }
+  if (G.boss && !G.boss.dead && G.boss.bossKind === "boitata")
+    add(G.boss.x, G.boss.y - 26, 260, "255,140,50", 1, 81);
+  G.enemies.forEach(function (e) {
+    if (e.dead) return;
+    if (e.type === "mut_bull" && e.variant === "fogo")
+      add(e.x, e.y - 16, 150, "255,150,60", 0.8, 82);
+    else if (e.type === "boss_tita" || e.type === "boss_imperador")
+      add(e.x, e.y - 30, 220, e.type === "boss_tita" ? "255,80,60" : "255,209,102",
+        0.8, 83);
+  });
+  var fireShown = 0;
+  for (var fi = 0; fi < G.firePatches.length && fireShown < 6; fi += 3) {
+    var fp = G.firePatches[fi];
+    add(fp.x, fp.y - 8, 110, "255,150,60", 0.7, 90 + fi);
+    fireShown++;
+  }
+  var cx = RC.x + view.w / 2, cy = RC.y + view.h / 2;
+  return list.filter(function (l) {
+    return l.x > RC.x - l.r && l.x < RC.x + view.w + l.r &&
+      l.y > RC.y - l.r && l.y < RC.y + view.h + l.r;
+  }).sort(function (a, b) {
+    return Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy);
+  }).slice(0, 24);
+}
+function drawLightPools(sources) {
+  /* brilho projetado no chão (achatado, pseudo-3D) */
+  var strength = sceneTime().lightStrength;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  sources.forEach(function (l) {
+    var flick = SETTINGS.reducedFx ? 1
+      : 0.92 + Math.sin(G.time * 9 + l.flicker * 7.3) * 0.08;
+    ctx.globalAlpha = Math.min(0.5, 0.34 * strength * l.strength * flick);
+    ctx.drawImage(lightSprite(l.rgb), l.x - l.r, l.y - l.r * 0.42,
+      l.r * 2, l.r * 0.84);
+  });
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function drawLightHalos(sources) {
+  /* halo aditivo sobre entidades: tinge quem está perto da fonte */
+  var strength = sceneTime().lightStrength;
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  sources.forEach(function (l) {
+    var flick = SETTINGS.reducedFx ? 1
+      : 0.92 + Math.sin(G.time * 11 + l.flicker * 5.1) * 0.08;
+    ctx.globalAlpha = Math.min(0.55, 0.4 * strength * l.strength * flick);
+    var sx = l.x - RC.x, sy = l.y - RC.y;
+    ctx.drawImage(lightSprite(l.rgb), sx - l.r, sy - l.r, l.r * 2, l.r * 2);
+  });
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+/* ---- partículas luminosas ambiente (teto por qualidade) ---- */
+var sceneParticles = [];
+function sceneParticleCap() {
+  var base = QUALITY.tier >= 2 ? 18 : QUALITY.tier === 1 ? 40 : 70;
+  if (SETTINGS.reducedFx) base = Math.min(base, 12);
+  if (sceneTime().id === "noite" && scenePreset().id === "mata_rio")
+    base = Math.round(base * 1.3);
+  return base;
+}
+function updateSceneParticles(dt) {
+  if (!G || dt <= 0) return;
+  var cap = sceneParticleCap();
+  var time = sceneTime();
+  while (sceneParticles.length < cap) {
+    sceneParticles.push({
+      x: cam.x + Math.random() * view.w, y: cam.y + Math.random() * view.h,
+      vx: 0, vy: 0, phase: Math.random() * Math.PI * 2,
+      seed: Math.random() * 100, size: 2 + Math.random() * 2.5
+    });
+  }
+  if (sceneParticles.length > cap) sceneParticles.length = cap;
+  sceneParticles.forEach(function (pt) {
+    var t = G.time + pt.seed;
+    if (time.particle === "vagalumes") {
+      pt.vx = Math.sin(t * 0.7 + pt.phase) * 16;
+      pt.vy = Math.cos(t * 0.9 + pt.phase * 1.7) * 12 - 3;
+    } else if (time.particle === "brasas") {
+      pt.vx = 14 + Math.sin(t * 1.3 + pt.phase) * 10;
+      pt.vy = -16 - Math.sin(t * 2 + pt.phase) * 6;
+    } else { /* poeira dourada */
+      pt.vx = 22 + Math.sin(t * 0.8 + pt.phase) * 8;
+      pt.vy = Math.sin(t * 1.1 + pt.phase * 2) * 7;
+    }
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt;
+    /* recicla dentro da vista (margem) */
+    if (pt.x < cam.x - 60) pt.x = cam.x + view.w + 40;
+    if (pt.x > cam.x + view.w + 60) pt.x = cam.x - 40;
+    if (pt.y < cam.y - 60) pt.y = cam.y + view.h + 40;
+    if (pt.y > cam.y + view.h + 60) pt.y = cam.y - 40;
+  });
+}
+function drawSceneParticles(sources) {
+  var time = sceneTime();
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  sceneParticles.forEach(function (pt) {
+    var sx = pt.x - RC.x, sy = pt.y - RC.y;
+    if (sx < -30 || sx > view.w + 30 || sy < -30 || sy > view.h + 30) return;
+    var alpha;
+    if (time.particle === "vagalumes") {
+      var blink = Math.max(0, Math.sin(G.time * 1.8 + pt.phase * 3));
+      alpha = blink * blink * blink * 0.95;
+    } else if (time.particle === "brasas") {
+      alpha = 0.35 + Math.max(0, Math.sin(G.time * 3 + pt.phase * 4)) * 0.45;
+    } else {
+      alpha = 0.22 + Math.max(0, Math.sin(G.time * 1.4 + pt.phase * 2)) * 0.25;
+    }
+    /* perto de fonte de luz, a partícula acende mais (iluminação real) */
+    for (var i = 0; i < sources.length; i++) {
+      var l = sources[i];
+      var d = Math.hypot(pt.x - l.x, pt.y - l.y);
+      if (d < l.r) alpha = Math.min(1, alpha + (1 - d / l.r) * 0.55);
+    }
+    if (alpha <= 0.02) return;
+    ctx.globalAlpha = alpha * 0.55;
+    var glowR = pt.size * 5;
+    ctx.drawImage(lightSprite(time.particleColor), sx - glowR, sy - glowR,
+      glowR * 2, glowR * 2);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(" + time.particleColor + ",1)";
+    ctx.fillRect(Math.round(sx - pt.size / 2), Math.round(sy - pt.size / 2),
+      Math.round(pt.size), Math.round(pt.size));
+  });
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+/* névoa leve sobre o rio (cap.2) + faixas de névoa na tela */
+function drawRiverMist() {
+  if (!scenePreset().fog || QUALITY.tier >= 2) return;
+  var alpha = sceneTime().fogAlpha;
+  ctx.save();
+  ctx.fillStyle = "rgba(220,240,235," + alpha + ")";
+  for (var i = 0; i < 7; i++) {
+    var my = ((i * 190 + G.time * 9) % (WORLD.h + 160)) - 80;
+    var mx = 800 + Math.sin(G.time * 0.24 + i * 1.7) * 36;
+    ctx.beginPath();
+    ctx.ellipse(mx, my, 150, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+function drawForegroundFrame() {
+  if (QUALITY.tier >= 2) return;
+  var preset = scenePreset().id;
+  ctx.save();
+  if (preset === "mata_rio") {
+    /* galhos desfocados nos cantos superiores (primeiro plano) */
+    ctx.globalAlpha = SETTINGS.reducedFx ? 0.1 : 0.17;
+    ctx.fillStyle = "#10241a";
+    [[0, 0, 1], [view.w, 0, -1]].forEach(function (corner) {
+      var cx = corner[0], dir = corner[2];
+      for (var i = 0; i < 6; i++) {
+        var bx = cx + dir * (i * 34), by = i * 13;
+        ctx.beginPath();
+        ctx.ellipse(bx, by, 74 - i * 7, 30 - i * 2.4, dir * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  } else {
+    /* cerca desfocada na borda inferior (diorama), sem tampar botões */
+    ctx.globalAlpha = SETTINGS.reducedFx ? 0.07 : 0.12;
+    ctx.fillStyle = "#2a1a0e";
+    var baseY = view.h - 6;
+    ctx.fillRect(0, baseY - 34, view.w, 7);
+    ctx.fillRect(0, baseY - 16, view.w, 7);
+    for (var fx = 18; fx < view.w; fx += 92) ctx.fillRect(fx, baseY - 46, 11, 48);
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+function sceneSnapshot() {
+  var s = sceneState();
+  return { presetId: s.presetId, presetName: scenePreset().name,
+    playable: scenePreset().playable, timeOfDay: s.timeOfDay,
+    timeName: sceneTime().name, seed: s.seed,
+    particles: sceneParticles.length, particleCap: sceneParticleCap(),
+    lightSources: sceneLightSources().length };
+}
+
 /* Chão estático em cache (Fase 0): a praça inteira é pintada uma única vez
    num canvas fora da tela; por quadro só recortamos a parte visível.
    Antes eram centenas de fillRect de ladrilho/decoração/cerca por quadro —
    o maior custo fixo do desenho e o primeiro gargalo para hordas futuras. */
-var groundCache = null, groundCacheBiome = 0;
+var groundCache = null, groundCacheKey = "";
 function buildGroundCache() {
   var c = document.createElement("canvas");
   c.width = WORLD.w; c.height = WORLD.h;
@@ -9912,9 +11447,12 @@ function buildGroundCache() {
   groundCache = c;
 }
 function drawGroundCached() {
-  if (!groundCache || groundCacheBiome !== currentBiome) { buildGroundCache(); groundCacheBiome = currentBiome; }
-  // mato fora da praça (só aparece nas bordas / tela inicial)
-  R(RC.x - 4, RC.y - 4, view.w + 8, view.h + 8, "#2f3d26");
+  var cacheKey = currentBiome + "|" + sceneState().presetId + "|" +
+    sceneState().timeOfDay;
+  if (!groundCache || groundCacheKey !== cacheKey) {
+    buildGroundCache(); groundCacheKey = cacheKey;
+  }
+  /* fora do mundo quem aparece é o fundo distante (serra/mata/cidade) */
   var gx0 = Math.floor(RC.x / 72) * 72, gy0 = Math.floor(RC.y / 72) * 72;
   for (var x = gx0; x < RC.x + view.w + 72; x += 72) for (var y = gy0; y < RC.y + view.h + 72; y += 72) {
     var h = seeded(x * 0.13 + y * 0.71);
@@ -9929,7 +11467,6 @@ function drawGroundCached() {
 }
 
 function drawGround() {
-  R(RC.x - 4, RC.y - 4, view.w + 8, view.h + 8, "#2f3d26");
   // mato fora da praça
   var gx0 = Math.floor(RC.x / 72) * 72, gy0 = Math.floor(RC.y / 72) * 72;
   for (var x = gx0; x < RC.x + view.w + 72; x += 72) for (var y = gy0; y < RC.y + view.h + 72; y += 72) {
@@ -10039,6 +11576,23 @@ function drawGround() {
   for (var fy = 30; fy <= WORLD.h - 30; fy += 64) {
     if (Math.abs(fy - 600) > 70) { R(16, fy - 5, 30, 10, "#6b4426"); R(WORLD.w - 46, fy - 5, 30, 10, "#6b4426"); }
   }
+  /* detalhe pixel do chão (em cache): grão, pedrinhas, folhas/rachaduras */
+  for (var gi2 = 0; gi2 < 900; gi2++) {
+    var gx2 = 40 + seeded(gi2 * 3.7 + (cap2 ? 500 : 0)) * (WORLD.w - 80);
+    var gy2 = 40 + seeded(gi2 * 5.3 + 9 + (cap2 ? 500 : 0)) * (WORLD.h - 80);
+    var pick = seeded(gi2 * 7.9);
+    if (cap2) {
+      R(gx2, gy2, 5, 3, pick > 0.6 ? "rgba(87,199,184,.28)" :
+        pick > 0.3 ? "rgba(24,46,26,.5)" : "rgba(140,190,90,.35)");
+    } else {
+      R(gx2, gy2, 5, 3, pick > 0.65 ? "rgba(232,196,145,.6)" :
+        pick > 0.35 ? "rgba(122,79,38,.45)" : "rgba(160,74,44,.4)");
+      if (pick > 0.92) R(gx2, gy2 + 4, 16, 2, "rgba(90,58,34,.5)");
+    }
+  }
+  /* paleta do horário assada no cache do chão */
+  var tint = sceneTime().groundTint;
+  if (tint) { ctx.fillStyle = tint; ctx.fillRect(0, 0, WORLD.w, WORLD.h); }
 }
 
 function drawObstacle(o) {
@@ -11177,6 +12731,17 @@ function drawPickups() {
       ctx.beginPath(); ctx.ellipse(pk.x, pk.y - 6 + bobY, 3 + sq * 5, 8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#ffd166";
       ctx.beginPath(); ctx.ellipse(pk.x - 2, pk.y - 9 + bobY, 2 + sq * 2, 4, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (pk.kind === "tech") { /* carga tecnológica: losango + raio */
+      ctx.strokeStyle = "rgba(125,216,255,.95)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(pk.x, pk.y + 8, 26 + Math.sin(pk.t * 5) * 3, 11, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#123a4d";
+      ctx.beginPath();
+      ctx.moveTo(pk.x, pk.y - 24 + bobY); ctx.lineTo(pk.x + 16, pk.y - 6 + bobY);
+      ctx.lineTo(pk.x, pk.y + 12 + bobY); ctx.lineTo(pk.x - 16, pk.y - 6 + bobY);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#7dd8ff"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = "#ffe9c4"; ctx.font = "800 16px Sora, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("⚡", pk.x, pk.y + 1 + bobY);
     } else if (pk.kind === "item") { /* carga da missão coletar */
       ctx.strokeStyle = "rgba(87,199,184,.9)"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(pk.x, pk.y + 8, 27 + Math.sin(pk.t * 5) * 3, 12, 0, 0, Math.PI * 2); ctx.stroke();
@@ -11918,9 +13483,13 @@ function draw() {
   }
   var shx = shake ? (Math.random() - 0.5) * shake : 0;
   var shy = shake ? (Math.random() - 0.5) * shake : 0;
+  drawBackdrop();
+  var lightSources = sceneLightSources();
   ctx.save();
   ctx.translate(-Math.round(RC.x) + shx, -Math.round(RC.y) + shy);
   drawGroundCached();
+  drawLightPools(lightSources);
+  drawRiverMist();
   drawFirePatches();
   drawMissionGround();
   drawDynamicEventGround();
@@ -11938,6 +13507,11 @@ function draw() {
     if (o.x + o.w < RC.x - 90 || o.x > RC.x + view.w + 90 || o.y + o.h < RC.y - 150 || o.y > RC.y + view.h + 90) return;
     pushDrawItem(o.y + o.h, "obstacle", o);
   });
+  sceneProps().forEach(function (p) {
+    if (p.x < RC.x - 160 || p.x > RC.x + view.w + 160 ||
+        p.y < RC.y - 220 || p.y > RC.y + view.h + 120) return;
+    pushDrawItem(p.y, "prop", p);
+  });
   if (G.npc.active) pushDrawItem(G.npc.y + 16, "npc", G.npc);
   if (G.defense && G.mission && G.mission.kind !== "escort") pushDrawItem(G.defense.y + G.defense.r, "defense", G.defense);
   if (G.escort) pushDrawItem(G.escort.y + 22, "escort", G.escort);
@@ -11951,6 +13525,7 @@ function draw() {
     var it = drawItems[di2];
     if (it.kind === "fx") drawFxInst(it.ref, "front");
     else if (it.kind === "obstacle") drawObstacle(it.ref);
+    else if (it.kind === "prop") drawSceneProp(it.ref);
     else if (it.kind === "npc") drawNPC(it.ref);
     else if (it.kind === "defense") drawDefense(it.ref);
     else if (it.kind === "escort") drawEscort(it.ref);
@@ -11984,6 +13559,14 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.restore();
 
+  /* atmosfera do horário: véu de cor + halos de luz + partículas
+     luminosas + primeiro plano nas bordas (indicadores vêm depois) */
+  ctx.fillStyle = sceneTime().screenTint;
+  ctx.fillRect(0, 0, view.w, view.h);
+  drawLightHalos(lightSources);
+  drawSceneParticles(lightSources);
+  drawForegroundFrame();
+
   /* céu escurece no aviso do tornado e no apagão — sem esconder o jogo */
   var dark = 0;
   if (G.tornado) dark = Math.max(dark, G.tornado.phase === "warn"
@@ -12011,7 +13594,7 @@ function draw() {
   ctx.fillStyle = vignetteCache.grad; ctx.fillRect(0, 0, view.w, view.h);
   /* Fase 6: banho de cor por capítulo — entardecer quente na praça,
      verde-azulado fresco na mata. Véu leve, nunca sobre a telegrafia. */
-  ctx.fillStyle = currentBiome === 2 ? "rgba(29,90,107,.10)" : "rgba(214,90,47,.08)";
+  ctx.fillStyle = currentBiome === 2 ? "rgba(29,90,107,.05)" : "rgba(214,90,47,.04)";
   ctx.fillRect(0, 0, view.w, view.h);
   if (!G.player.dead && G.player.hp <= G.player.maxHp * 0.28 &&
       (G.state === "playing" || G.state === "dialogue")) {
@@ -12358,6 +13941,56 @@ function debugEndDynamicEvent() {
   updateDebugPanel();
   return result;
 }
+/* Fase 4 — debug de missões: força secundária (com o evento dela),
+   cumpre/falha a ativa e revela segredo, para teste no aparelho. */
+var debugMissionIdx = -1;
+function debugCycleTimeOfDay() {
+  var order = ["dia", "entardecer", "noite"];
+  var cur = sceneState();
+  var next = order[(order.indexOf(cur.timeOfDay) + 1) % 3];
+  setScene(cur.presetId, next, cur.seed);
+  toast("Cenário: " + sceneTime().name + " · " + scenePreset().name);
+  return next;
+}
+function debugForceSideMission(id) {
+  debugEnsurePlaying();
+  G.npc.talked = true;
+  var def = id ? SIDE_MISSION_BY_ID[id] : null;
+  if (!def) {
+    debugMissionIdx = (debugMissionIdx + 1) % SIDE_MISSIONS.length;
+    def = SIDE_MISSIONS[debugMissionIdx];
+  } else debugMissionIdx = SIDE_MISSIONS.indexOf(def);
+  if (def.requiresDefense && !G.defense) debugGotoNode("defend");
+  var ev = G.eventDirector ? G.eventDirector.active : null;
+  if (ev && sideMissionEligible(def, ev)) {
+    expireSideMission("debug trocou a missão");
+    startSideMissionForEvent(ev, { missionId: def.id });
+    if (ev.phase === "active") spawnTechCharges(ev);
+  } else {
+    debugForceDynamicEvent(def.events[0], { missionId: def.id });
+  }
+  updateDebugPanel();
+  return missionSnapshot();
+}
+function debugCompleteSideMission() {
+  var entry = completeSideMission("debug cumpriu a missão");
+  updateDebugPanel();
+  return entry;
+}
+function debugFailSideMission() {
+  var entry = failSideMission("debug falhou a missão");
+  updateDebugPanel();
+  return entry;
+}
+function debugRevealSecret(id) {
+  debugEnsurePlaying();
+  var next = id || SECRET_MISSIONS.filter(function (d) {
+    return G.secretsDoneRun.indexOf(d.id) < 0;
+  })[0];
+  var entry = next ? revealSecret(next.id || next) : null;
+  updateDebugPanel();
+  return entry;
+}
 function debugStartRun(mode, seed) {
   pendingMode = mode === "daily" ? "daily" : "normal";
   if (pendingMode === "daily") {
@@ -12424,7 +14057,13 @@ function updateDebugPanel() {
       : G.eventDirector.plan ? "planejado " + G.eventDirector.plan.id + " em " +
         Math.max(0, G.eventDirector.plan.triggerAt - G.eventDirector.plan.elapsed).toFixed(1) + "s"
       : "—") +
-    " · diretor " + G.eventDirector.lastDecision;
+    " · diretor " + G.eventDirector.lastDecision +
+    " · missão ◆ " + (missionManager().active
+      ? missionManager().active.defId + " " +
+        sideMissionProgress(missionManager().active,
+          G.eventDirector.active).text
+      : "—") +
+    " · log " + missionManager().log.length;
 }
 debugPanel.addEventListener("click", function (ev) {
   var btn = ev.target.closest ? ev.target.closest("[data-dbg]") : null;
@@ -12450,6 +14089,11 @@ debugPanel.addEventListener("click", function (ev) {
   else if (a === "bossAlfa") debugForceDynamicEvent("touro_multiplicador", { alfa: true });
   else if (a === "bossEmperor") debugForceDynamicEvent("invasao_alienigena", { emperor: true });
   else if (a === "eventEnd") debugEndDynamicEvent();
+  else if (a === "missionNext") debugForceSideMission();
+  else if (a === "timeOfDay") debugCycleTimeOfDay();
+  else if (a === "missionWin") debugCompleteSideMission();
+  else if (a === "missionFail") debugFailSideMission();
+  else if (a === "missionSecret") debugRevealSecret();
   else if (a === "relic") debugGiveRelic();
   else if (a === "merchant") { debugEnsurePlaying(); G.npc.talked = true; openMerchant(G.wave >= 5 ? 6 : 4); }
   else if (a === "choice") { debugEnsurePlaying(); G.npc.talked = true; if (!G.wave) G.wave = 2; openRelics(); }
@@ -12576,6 +14220,7 @@ window.__game = {
                              x: G.tornado.x, y: G.tornado.y, t: G.tornado.t } : null,
       blackoutT: G.blackoutT,
       dynamicEvent: dynamicEventSnapshot(),
+      missions: missionSnapshot(), scene: sceneSnapshot(),
       pickups: G.pickups.map(function (pk) { return { kind: pk.kind, x: pk.x, y: pk.y, value: pk.value }; }),
       projectiles: G.projectiles.length, firePatches: G.firePatches.length,
       explosions: G.explosions.length,
@@ -12650,6 +14295,22 @@ window.__game = {
   endDynamicEvent: debugEndDynamicEvent,
   dynamicEventsData: DYNAMIC_EVENTS,
   eventRaritiesData: EVENT_RARITIES,
+  /* Fase 4 — MissionManager */
+  sideMissionsData: SIDE_MISSIONS, secretMissionsData: SECRET_MISSIONS,
+  missionRulesData: MISSION_RULES, missionsCatalog: missionCatalog,
+  get missions() { return missionSnapshot(); },
+  forceSideMission: debugForceSideMission,
+  completeSideMission: debugCompleteSideMission,
+  failSideMission: debugFailSideMission,
+  revealSecret: debugRevealSecret,
+  /* Cenários + iluminação dinâmica */
+  sceneryPresetsData: SCENERY_PRESETS, timeOfDayData: TIME_OF_DAY,
+  get scene() { return sceneSnapshot(); },
+  setTimeOfDay: function (t) {
+    var cur = sceneState(); setScene(cur.presetId, t, cur.seed);
+    return sceneSnapshot();
+  },
+  cycleTimeOfDay: debugCycleTimeOfDay,
   get dynamicEvent() { return dynamicEventSnapshot(); },
   spawn: function (type, opts) { debugEnsurePlaying(); G.npc.talked = true; return spawnEnemy(type, opts || {}).uid; },
   get coins() { return G.coins; },
