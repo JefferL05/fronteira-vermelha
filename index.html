@@ -909,6 +909,48 @@
   #eventAlert, #missionPill { transform-origin: right center; }
   @media (prefers-reduced-motion:reduce) { .ui-pop { animation:none; } }
   body.reduced-fx .ui-pop { animation:none; }
+  /* ===== Campanha dos 15 mapas ===== */
+  #campaignBtn { background:#5a2a6b; box-shadow:0 6px 0 #38194a, 0 10px 18px rgba(0,0,0,.45); }
+  .campaign-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr));
+    gap:12px; margin:14px 0; text-align:left; }
+  .camp-card { border:3px solid #0d0704; background:rgba(24,13,7,.72); color:#fff3dd;
+    padding:12px; cursor:pointer; font-family:inherit; text-align:left; width:100%; }
+  .camp-card:hover:not(:disabled) { filter:brightness(1.18); }
+  .camp-card:disabled { opacity:.48; cursor:not-allowed; }
+  .camp-card .camp-num { font-family:"Press Start 2P",monospace; font-size:10px; color:#ffd166; }
+  .camp-card h3 { margin:6px 0 4px; font-size:16px; line-height:1.25; }
+  .camp-card p { margin:3px 0; font-size:12.5px; line-height:1.45; color:#f0e2c8; }
+  .camp-card .camp-boss { color:#ffb37a; font-weight:700; }
+  .camp-card .camp-state { font-weight:800; font-size:12px; margin-top:7px; }
+  .camp-card.done { border-color:#57c7b8; }
+  .camp-card.next { border-color:#ffd166; box-shadow:0 0 0 2px rgba(255,209,102,.45); }
+  .camp-swatch { height:10px; margin-bottom:9px; border:2px solid rgba(13,7,4,.8); }
+  /* tamanho dos controles de toque (configuração) */
+  body.touch-grande #btnAttack { width:104px; height:104px; }
+  body.touch-grande #btnDodge { width:86px; height:86px; }
+  body.touch-grande #btnAbility { width:80px; height:80px; }
+  body.touch-pequeno #btnAttack { width:72px; height:72px; }
+  body.touch-pequeno #btnDodge { width:60px; height:60px; }
+  body.touch-pequeno #btnAbility { width:56px; height:56px; }
+  /* ===== HUD desktop própria (Fase 3 visual): PC não é mobile ampliado ===== */
+  #desktopKeys { display:none; }
+  @media (min-width: 900px) and (pointer: fine) {
+    #hud { padding:18px 22px; }
+    .hud-left { min-width:300px; }
+    #hpBar { height:22px; }
+    #objective { font-size:14px; padding:7px 16px; }
+    #wavePill { font-size:12px; padding:7px 16px; }
+    #bossWrap { min-width:min(560px,52vw); }
+    #bossWrap .bar { height:18px; }
+    #bossName { font-size:13px; }
+    #coinRow, #abilityRow, .dodge-label { font-size:13.5px; }
+    #desktopKeys { display:block; position:absolute; left:22px; bottom:16px;
+      z-index:5; font-size:12px; color:#f0e2c8; background:rgba(24,13,7,.55);
+      border:2px solid rgba(13,7,4,.7); padding:7px 12px; pointer-events:none; }
+    #desktopKeys kbd { background:#241a10; border:1px solid #7a4f2c;
+      padding:1px 6px; border-radius:3px; font-family:inherit; font-weight:700; }
+    .campaign-grid { grid-template-columns:repeat(auto-fill,minmax(255px,1fr)); }
+  }
 </style>
 </head>
 <body>
@@ -963,6 +1005,7 @@
   </div>
   </div>
   <div id="banner" aria-live="polite"></div>
+  <div id="desktopKeys" aria-hidden="true"><kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala · <kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> som</div>
 
   <div id="touchControls">
     <div id="joyZone" aria-label="Joystick de movimento"><div id="joyBase"><div id="joyKnob"></div></div></div>
@@ -994,7 +1037,7 @@
         <rect x="78" y="64" width="6" height="18" fill="#5b3a22"/><rect x="6" y="68" width="84" height="4" fill="#7a4f2c"/>
       </svg>
         <div>
-          <p class="kicker" style="margin:0">ROGUELIKE DE AÇÃO · 2 CAPÍTULOS + DESAFIO DO DIA</p>
+          <p class="kicker" style="margin:0">ROGUELIKE DE AÇÃO · PRÓLOGO + CAMPANHA DE 15 MAPAS + DESAFIO DO DIA</p>
           <p class="logo-word">PONTA PORÃ ↔ PEDRO JUAN<br>POEIRA · VENTO · HORDAS</p>
         </div>
       </div>
@@ -1002,7 +1045,8 @@
       <p class="tagline">Poeira vermelha, vento bravo e a estrada aberta — <em>se você aguentar a horda.</em></p>
       <p class="sub">Escolha personagem, arma e habilidade, trace a rota no mapa e atravesse a Praça e Estrada de Terra e depois a Mata e Rio. Defenda, cace, colete, escolte e fuja do vento — no caminho esperam o Touro Bravo, o Carcará-Rei e a Boitatá.</p>
       <button class="big-btn hidden" id="continueBtn" type="button">▶ CONTINUAR A RUN</button>
-      <button class="big-btn" id="playBtn" type="button">▶ JOGAR A RUN</button>
+      <button class="big-btn" id="playBtn" type="button">▶ JOGAR A RUN · PRÓLOGO</button>
+      <button class="big-btn" id="campaignBtn" type="button">🗺 CAMPANHA · 15 MAPAS</button>
       <button class="daily-btn" id="dailyBtn" type="button">☀ DESAFIO DO DIA</button>
       <div id="dailyInfo"></div>
       <div id="startMetaLine"></div>
@@ -1019,6 +1063,17 @@
       </div>
       <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
       <p class="credit">Arte e música originais, geradas por código · Efeitos: pixelfx (patch-gg) · MIT</p>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="campaignScreen" style="z-index:47">
+    <div class="panel" style="max-width:980px">
+      <div class="back-row"><button class="back-btn" id="campaignBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR AO MENU</button></div>
+      <p class="kicker">CAMPANHA · DEPOIS DA FRONTEIRA</p>
+      <h2>OS 15 MAPAS</h2>
+      <p class="sub" id="campaignIntro">Cada mapa tem bioma, mecânica ambiental, 3 inimigos exclusivos e um chefe que destrói a arena. Vença o chefe para desbloquear o próximo — mapas liberados podem ser revisitados. O prólogo (Praça e Mata/Rio) continua no botão JOGAR A RUN.</p>
+      <div class="campaign-grid" id="campaignGrid"></div>
+      <div class="scroll-hint" aria-hidden="true">role para ver todos os mapas ↓</div>
     </div>
   </section>
 
@@ -1100,7 +1155,7 @@
         <span><b>⚔</b> combate</span><span><b>🛡</b> defender</span><span><b>◎</b> caçar elite</span>
         <span><b>▣</b> coletar</span><span><b>🐂</b> escoltar</span><span><b>🌪</b> fugir do vento</span>
         <span><b>★</b> elite</span><span><b>◉</b> comerciante</span><span><b>☾</b> descanso</span>
-        <span><b>?</b> evento</span><span><b>♛</b> chefe</span>
+        <span><b>?</b> evento</span><span><b>✸</b> destruir</span><span><b>♛</b> chefe</span>
       </div>
       <div id="mapHint">Toque num nó vermelho ou use ← → e Enter. Nó verde já foi vencido.</div>
     </div>
@@ -1244,6 +1299,15 @@
           <option value="baixa">Baixa</option>
         </select></div>
       <p class="audio-note">Automática ajusta partículas, sombras e resolução sozinha se o aparelho engasgar — sem mudar a jogabilidade. Se travar no seu celular, experimente Média ou Baixa.</p>
+      <div class="set-row"><span class="lab">Tamanho dos botões de toque</span>
+        <select id="setTouchSizeSel" aria-label="Tamanho dos botões de toque">
+          <option value="pequeno">Pequeno</option>
+          <option value="normal">Normal</option>
+          <option value="grande">Grande</option>
+        </select></div>
+      <div class="vol-row"><label class="lab" for="joySens">Sensibilidade do joystick</label>
+        <input type="range" id="joySens" min="60" max="160" step="10" value="100" aria-label="Sensibilidade do joystick">
+        <output id="joySensOut" for="joySens">100%</output></div>
       <div class="set-row"><span class="lab">Personagem preferido</span>
         <select id="setCharSel" aria-label="Personagem preferido"></select></div>
       <div class="set-row"><span class="lab">Arma preferida</span>
@@ -3009,10 +3073,175 @@ function seeded(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x 
 var obstacles = [];
 var currentBiome = 1;
 var obstacleGrid = {}, obstacleStamp = 0;
-function addOb(type, x, y, w, h) { obstacles.push({ type: type, x: x, y: y, w: w, h: h }); }
-function buildWorld(biome) {
+/* ===== Destruição de cenário (plano 15 mapas, etapa 2) =====
+   Todo obstáculo sólido tem vida estrutural e 4 estados derivados dela:
+   0 intacto · 1 danificado (<=66%) · 2 muito danificado (<=33%, aviso de
+   colapso) · 3 destruído (sem colisão: cobertura some e a rota abre).
+   Consequências táticas reais por tipo: barril/depósito/cristal explodem
+   (dano nos dois lados + cadeia), estrutura/pilar viram destroço que
+   machuca quem pisa (hazard), caixa pode render moeda. Jogador (arco e
+   estilingue), inimigos pesados/investidores e chefes danificam. O nó
+   recomeça com o cenário restaurado (buildWorld a cada setupArena). */
+var DESTRUCTIBLE_DEFS = {
+  crate:  { hp: 34,  label: "caixa",     coinChance: 0.45 },
+  barrel: { hp: 26,  label: "barril",    explosive: 92,  explDmg: 20, explEnemyDmg: 40 },
+  depot:  { hp: 90,  label: "depósito",  explosive: 150, explDmg: 26, explEnemyDmg: 70 },
+  crystal:{ hp: 55,  label: "cristal",   explosive: 110, explDmg: 18, explEnemyDmg: 55 },
+  struct: { hp: 150, label: "estrutura", rubble: true },
+  pillar: { hp: 190, label: "pilar",     rubble: true },
+  machine:{ hp: 170, label: "máquina",   rubble: true },
+  root:   { hp: 110, label: "raiz",      rubble: false },
+  iceblock:{ hp: 120, label: "bloco de gelo", rubble: false },
+  wall:   { hp: 170, label: "muro",      rubble: true },
+  stall:  { hp: 140, label: "barraca",   rubble: true },
+  tree:   { hp: 120, label: "árvore",    rubble: false },
+  log:    { hp: 95,  label: "tronco",    rubble: false },
+  rock:   { hp: 210, label: "pedra",     rubble: true },
+  cactus: { hp: 45,  label: "cacto",     rubble: false },
+  well:   { hp: 260, label: "poço",      rubble: true }
+};
+function destructState(o) {
+  if (!o.maxHp) return 0;
+  if (o.hp <= 0) return 3;
+  var f = o.hp / o.maxHp;
+  return f <= 0.33 ? 2 : f <= 0.66 ? 1 : 0;
+}
+function addOb(type, x, y, w, h, extra) {
+  var o = { type: type, x: x, y: y, w: w, h: h };
+  var def = DESTRUCTIBLE_DEFS[type];
+  if (def) { o.maxHp = o.hp = def.hp; o.destructible = true; }
+  if (extra) for (var k in extra) o[k] = extra[k];
+  if (o.hpMult && o.maxHp) o.maxHp = o.hp = Math.round(o.maxHp * o.hpMult);
+  obstacles.push(o);
+  return o;
+}
+function obstacleAt(x, y, r) {
+  for (var i = 0; i < obstacles.length; i++) {
+    var o = obstacles[i];
+    if (o.dead || o.type === "water") continue;
+    var nx = Math.max(o.x, Math.min(x, o.x + o.w));
+    var ny = Math.max(o.y, Math.min(y, o.y + o.h));
+    if (Math.hypot(x - nx, y - ny) < (r || 4)) return o;
+  }
+  return null;
+}
+var DEBRIS_CAP = 42;
+function damageObstacle(o, dmg, source) {
+  if (!o || o.dead || !o.destructible || dmg <= 0) return false;
+  var before = destructState(o);
+  o.hp -= dmg;
+  o.flash = 0.16;
+  var cx = o.x + o.w / 2, cy = o.y + o.h / 2;
+  if (o.hp > 0) {
+    var after = destructState(o);
+    if (typeof burst === "function")
+      burst(cx, cy, after > before ? 12 : 5,
+        [o.c2 || "#c9a06b", o.c1 || "#8a5f34", "#e2c491"], 110, 0.45, 4);
+    if (after === 2 && before < 2 && typeof floater === "function") {
+      floater(cx, o.y - 18, "⚠ " + (DESTRUCTIBLE_DEFS[o.type].label) +
+        " vai cair!", "#ffb37a", 14);
+      if (typeof AudioSys !== "undefined") AudioSys.tone(220, 0.16, "sawtooth", 0.05, 140);
+    }
+    return false;
+  }
+  /* destruído: colisão some na hora (collides ignora o.dead) */
+  o.hp = 0; o.dead = true;
+  var def = DESTRUCTIBLE_DEFS[o.type];
+  if (G) {
+    G.debris = G.debris || [];
+    G.debris.push({ x: o.x, y: o.y, w: o.w, h: o.h, type: o.type,
+      c1: o.c1, c2: o.c2, seed: Math.random() * 9 });
+    while (G.debris.length > DEBRIS_CAP) G.debris.shift();
+    if (def.rubble) addHazard(cx, cy + o.h * 0.2, Math.max(o.w, o.h) * 0.52,
+      "rubble", 9999, 4);
+  }
+  if (typeof burst === "function")
+    burst(cx, cy, 26, [o.c2 || "#c9a06b", o.c1 || "#8a5f34", "#e2c491", "#5b3a22"],
+      180, 0.7, 5);
+  if (typeof addShake === "function") addShake(def.explosive ? 7 : 3.5);
+  if (typeof AudioSys !== "undefined") AudioSys.slam();
+  if (typeof floater === "function")
+    floater(cx, o.y - 16, "✸ " + def.label + " destruído — caminho aberto",
+      "#ffd166", 13);
+  if (def.coinChance && Math.random() < def.coinChance &&
+      typeof addPickup === "function")
+    addPickup("coin", cx, cy, 1);
+  if (o.missionTarget && G && G.mission) {
+    G.mission.structuresLeft = Math.max(0, (G.mission.structuresLeft || 1) - 1);
+    if (typeof floater === "function")
+      floater(cx, o.y - 40, "Estrutura derrubada! Restam " +
+        G.mission.structuresLeft, "#7dd8ff", 16);
+    if (typeof AudioSys !== "undefined") AudioSys.objective();
+  }
+  if (def.explosive) explodeObstacle(o, def);
+  if (typeof updateHUD === "function") updateHUD();
+  return true;
+}
+function explodeObstacle(o, def) {
+  var cx = o.x + o.w / 2, cy = o.y + o.h / 2, r = def.explosive;
+  if (typeof AudioSys !== "undefined") AudioSys.explosion();
+  if (typeof burst === "function")
+    burst(cx, cy, 40, ["#ff8a3d", "#e06a1e", "#ffd166", "#5b3a22"], 250, 0.8, 6);
+  if (G) addHazard(cx, cy, r * 0.55, "fire", 3.2, 6);
+  var p = G && G.player;
+  if (p && !p.dead && Math.hypot(p.x - cx, p.y - cy) < r + p.r * 0.4 &&
+      typeof damagePlayer === "function")
+    damagePlayer(def.explDmg, Math.atan2(p.y - cy, p.x - cx), null);
+  if (G && typeof damageEnemy === "function")
+    G.enemies.slice().forEach(function (e) {
+      if (!e.dead && Math.hypot(e.x - cx, e.y - cy) < r + e.r * 0.4)
+        damageEnemy(e, e.type === "boss" ? Math.round(def.explEnemyDmg * 0.6)
+          : def.explEnemyDmg, Math.atan2(e.y - cy, e.x - cx), 0, "explosion");
+    });
+  /* cadeia: explosão danifica o cenário vizinho (depósitos em sequência) */
+  obstacles.slice().forEach(function (o2) {
+    if (o2 === o || o2.dead || !o2.destructible) return;
+    var d = Math.hypot(o2.x + o2.w / 2 - cx, o2.y + o2.h / 2 - cy);
+    if (d < r + Math.max(o2.w, o2.h) * 0.4)
+      damageObstacle(o2, Math.round(70 * (1 - d / (r * 1.4))), "explosion");
+  });
+}
+/* inimigo pesado/investidor/chefe atropelando: dano estrutural em área */
+function smashObstacles(e, power, radiusAdd) {
+  var smashed = 0;
+  obstacles.slice().forEach(function (o) {
+    if (o.dead || !o.destructible) return;
+    var nx = Math.max(o.x, Math.min(e.x, o.x + o.w));
+    var ny = Math.max(o.y, Math.min(e.y, o.y + o.h));
+    if (Math.hypot(e.x - nx, e.y - ny) < e.r + (radiusAdd || 12)) {
+      if (damageObstacle(o, power, e)) smashed++;
+    }
+  });
+  return smashed;
+}
+function damageObstaclesInRadius(x, y, r, dmg, source) {
+  var n = 0;
+  obstacles.slice().forEach(function (o) {
+    if (o.dead || !o.destructible) return;
+    var d = Math.hypot(o.x + o.w / 2 - x, o.y + o.h / 2 - y);
+    if (d < r + Math.max(o.w, o.h) * 0.35)
+      if (damageObstacle(o, dmg, source)) n++;
+  });
+  return n;
+}
+/* zonas de perigo persistentes do nó (lava, ácido, gás, destroço, gelo...) */
+function addHazard(x, y, r, kind, life, dps) {
+  if (!G) return null;
+  G.hazards = G.hazards || [];
+  var hz = { x: x, y: y, r: r, kind: kind, life: life, maxLife: life,
+    dps: dps || 6, seed: Math.random() * 9, tickT: 0 };
+  G.hazards.push(hz);
+  while (G.hazards.length > 26) G.hazards.shift();
+  return hz;
+}
+function buildWorld(biome, node) {
   currentBiome = biome || 1;
   obstacles = [];
+  if (currentBiome >= 11 && typeof buildCampaignWorld === "function") {
+    buildCampaignWorld(currentBiome - 10, node);
+    buildObstacleGrid();
+    return;
+  }
   if (currentBiome === 2) {
     /* Mata e Rio: rio vertical com ponte central; troncos, pedras e árvores */
     addOb("water", 728, 44, 144, 476); addOb("water", 728, 680, 144, 476);
@@ -3091,6 +3320,7 @@ function collides(x, y, r, ignoreWater) {
     if (!list) continue;
     for (var i = 0; i < list.length; i++) {
       var o = list[i];
+      if (o.dead) continue; /* destruído: sem colisão, rota aberta */
       if (ignoreWater && o.type === "water") continue;
       if (o._stamp === stamp) continue;
       o._stamp = stamp;
@@ -3125,6 +3355,7 @@ function lineBlockedExceptDestructible(x1, y1, x2, y2, r) {
         y < WORLD.margin + r || y > WORLD.h - WORLD.margin - r) return true;
     for (var j = 0; j < obstacles.length; j++) {
       var o = obstacles[j];
+      if (o.dead) continue;
       if (o.type === "crate" || o.type === "barrel") continue;
       var nx = Math.max(o.x, Math.min(x, o.x + o.w));
       var ny = Math.max(o.y, Math.min(y, o.y + o.h));
@@ -3139,6 +3370,7 @@ function collidesExceptDestructible(x, y, r) {
       y < WORLD.margin + r || y > WORLD.h - WORLD.margin - r) return true;
   for (var i = 0; i < obstacles.length; i++) {
     var o = obstacles[i];
+    if (o.dead) continue;
     if (o.type === "crate" || o.type === "barrel") continue;
     var nx = Math.max(o.x, Math.min(x, o.x + o.w));
     var ny = Math.max(o.y, Math.min(y, o.y + o.h));
@@ -3622,6 +3854,7 @@ function resetGame() {
     dlgIdx: 0, relicsTaken: [], boss: null, bannerToken: 0, hitStop: 0,
     coins: 0, tornadoKills: 0, eliteKills: 0,
     pickups: [], projectiles: [], firePatches: [], explosions: [],
+    hazards: [], debris: [], env: null, campaignMap: 0,
     tornado: null, intermission: null, blackoutT: 0, specialIdx: 0,
     waveEventFired: {}, tornadoFired: false, bossTornadoFired: false,
     build: { character: "peao", weapon: "facao", ability: "grito", relics: [], fusions: [], evos: [],
@@ -4117,8 +4350,12 @@ function joyMove(ev) {
   if (len > max) { dx = dx / len * max; dy = dy / len * max; len = max; }
   ui.joyKnob.style.transform = "translate(" + dx + "px," + dy + "px)";
   var dead = 10;
+  var sens = (typeof SAVE !== "undefined" && SAVE && SAVE.settings.joySens) || 1;
   if (len < dead) { joy.dx = 0; joy.dy = 0; }
-  else { joy.dx = dx / max; joy.dy = dy / max; }
+  else {
+    joy.dx = Math.max(-1, Math.min(1, dx / max * sens));
+    joy.dy = Math.max(-1, Math.min(1, dy / max * sens));
+  }
 }
 function bindHold(btn, onDown, onUp) {
   btn.addEventListener("pointerdown", function (ev) {
@@ -4150,9 +4387,11 @@ function setControls(on) { ui.controls.classList.toggle("on", !!on); }
 
 var pendingBuild = { character: "peao", weapon: "facao", ability: "grito" };
 var pendingMode = "normal";
-function openBuildScreen(mode) {
+var pendingCampaignMap = 0;
+function openBuildScreen(mode, campaignMapIdx) {
   AudioSys.init();
-  pendingMode = mode === "daily" ? "daily" : "normal";
+  pendingMode = mode === "daily" ? "daily" : mode === "campaign" ? "campaign" : "normal";
+  pendingCampaignMap = pendingMode === "campaign" ? (campaignMapIdx || 1) : 0;
   if (pendingMode === "daily") {
     var dinfo = dailyInfo();
     /* desafio igual para todo mundo: Peão, arma/habilidade do dia, sem meta */
@@ -4165,7 +4404,13 @@ function openBuildScreen(mode) {
   resetGame();
   buildWorld(1); groundCache = null;
   G.state = "build";
-  $("buildModeNote").textContent = pendingMode === "daily"
+  $("buildModeNote").textContent = pendingMode === "campaign"
+    ? "Campanha, mapa " + pendingCampaignMap + " de 15: " +
+      campaignMap(pendingCampaignMap).name + ". Inimigos exclusivos: " +
+      campaignMap(pendingCampaignMap).enemies.map(function (e) { return e[0]; }).join(", ") +
+      ". Chefe: " + campaignMap(pendingCampaignMap).boss + ". " +
+      campaignMap(pendingCampaignMap).mechDesc
+    : pendingMode === "daily"
     ? "Desafio de " + dailyInfo().label + ": Peão, arma, habilidade, rota e modificadores são os mesmos para todo mundo hoje (bônus de poeira não valem aqui). " +
       dailyInfo().modifiers.map(function(m){return m.name + " — " + m.desc;}).join(" · ")
     : "Run normal: rota sorteada no mapa, 2 capítulos. Personagem, arma e habilidade à sua escolha — o personagem sugere arma e habilidade, sem travar.";
@@ -4173,6 +4418,7 @@ function openBuildScreen(mode) {
   ui.end.classList.add("hidden");
   ui.pause.classList.add("hidden");
   ui.hud.classList.add("hidden");
+  $("campaignScreen").classList.add("hidden");
   setControls(false);
   renderBuildScreen();
   ui.map.classList.add("hidden"); ui.choice.classList.add("hidden"); ui.result.classList.add("hidden");
@@ -4190,6 +4436,7 @@ function goToMenu() {
   buildWorld(1); groundCache = null;
   G.state = "menu";
   ui.build.classList.add("hidden");
+  $("campaignScreen").classList.add("hidden");
   ui.map.classList.add("hidden");
   ui.choice.classList.add("hidden");
   ui.result.classList.add("hidden");
@@ -4278,6 +4525,7 @@ function renderBuildScreen() {
 function confirmBuild() {
   ui.build.classList.add("hidden");
   if (pendingMode !== "daily" && typeof savePrefs === "function") savePrefs();
+  $("campaignScreen").classList.add("hidden");
   startGame(pendingBuild);
 }
 function startGame(buildChoice) {
@@ -4371,6 +4619,7 @@ function startWave(n) {
   G.secretTrack.destructibles = obstacles.filter(function (o) {
     return BULL_SPLIT.destructible.indexOf(o.type) >= 0;
   }).length;
+  if (ch.campaign && G.env) G.env.announced = false;
   if (G.player.flags.waveShield) {
     G.player.shield = Math.max(G.player.shield, G.player.flags.waveShield);
     floater(G.player.x, G.player.y - 48, "Escudo " + G.player.flags.waveShield, "#bfe8e0", 15);
@@ -4432,7 +4681,8 @@ function spawnEnemy(type, opts) {
   var p = G.player;
   var entry = { type: type, elite: opts.elite || null, formation: opts.formation || "edge" };
   var pos = opts.x !== undefined ? { x: opts.x, y: opts.y } : spawnPosition(entry);
-  if (type !== "carcara" && collides(pos.x, pos.y, ENEMIES[type].r)) {
+  if (type !== "carcara" && ENEMIES[type].arch !== "flyer" &&
+      collides(pos.x, pos.y, ENEMIES[type].r)) {
     for (var tr = 0; tr < 16; tr++) {
       var ta = tr * 0.7, trad = 46 + tr * 14;
       var tx2 = clampWorld(pos.x + Math.cos(ta) * trad, 24);
@@ -4442,6 +4692,7 @@ function spawnEnemy(type, opts) {
   }
   var B = ENEMIES[type], e = enemyPool.pop() || {};
   e.type = type; e.uid = ++enemyUid; e.elite = entry.elite;
+  e.def = B; e.burrowed = false; e.zones = []; e.specialCd = undefined; e.arenaCd = undefined;
   e.bossKind = opts.bossKind || entry.bossKind || (type === "boss" ? "touro" : null);
   e.isHuntTarget = !!opts.huntTarget; e.huntName = opts.huntName || null;
   e.dynamicEventId = opts.dynamicEventId || null;
@@ -4467,7 +4718,11 @@ function spawnEnemy(type, opts) {
   }
   var scaleHp = 1, scaleDmg = 1;
   if (G.run) {
-    if (G.chapter === 2 && type !== "boss") { scaleHp *= 1.14; scaleDmg *= 1.10; }
+    var chDef = CHAPTERS[G.chapter - 1];
+    if (chDef && type !== "boss") {
+      scaleHp *= chDef.enemyHpMult || 1;
+      scaleDmg *= chDef.enemyDmgMult || 1;
+    }
     if (G.run.enemyMult) { scaleHp *= G.run.enemyMult; scaleDmg *= 1 + (G.run.enemyMult - 1) * 0.6; }
   }
   if (opts.hpMult) scaleHp *= opts.hpMult;
@@ -4494,7 +4749,8 @@ function spawnEnemy(type, opts) {
   e.phase = Math.random() * Math.PI * 2; e.buffT = 0; e.auraT = 0;
   e.summonCd = 3.2; e.fireTrailT = 0; e.fireTickT = 0; e.tornadoTickT = 0;
   e.burnT = 0; e.burnDps = 0; e.burnTickT = 0; e.slowT = 0;
-  e.alt = type === "carcara" ? 46 : (e.bossKind === "carcRei" ? 78 : 0); e.diveX = 0; e.diveY = 0;
+  e.alt = type === "carcara" || (B && B.arch === "flyer") ? 46
+    : (e.bossKind === "carcRei" ? 78 : 0); e.diveX = 0; e.diveY = 0;
   if (type === "mut_bull") { /* geração/variante escalam os valores da tabela */
     var BV = BULL_VARIANTS[e.variant] || {};
     e.hp = e.maxHp = Math.max(18, Math.round(e.maxHp *
@@ -4819,11 +5075,23 @@ function endGame(won, reason) {
     var best = saveDailyBest(score);
     dailyLine = " Desafio do dia: " + score + " pontos · melhor pontuação de hoje neste aparelho: " + best + ".";
   }
-  $("endKicker").textContent = won ? "A FRONTEIRA ESTÁ ABERTA" : "A FRONTEIRA VENCEU DESTA VEZ";
+  var campRun = G.run && G.run.campaignMap ? campaignMap(G.run.campaignMap) : null;
+  $("endKicker").textContent = campRun
+    ? (won ? "MAPA " + campRun.idx + " DE 15 VENCIDO" : "O MAPA " + campRun.idx + " VENCEU DESTA VEZ")
+    : won ? "A FRONTEIRA ESTÁ ABERTA" : "A FRONTEIRA VENCEU DESTA VEZ";
   $("endTitle").textContent = won ? "VITÓRIA!" : "VOCÊ CAIU";
-  $("endText").textContent = (won
-    ? "O Carcará-Rei perdeu o céu, a Boitatá apagou na mata e o caminho entre os dois lados está aberto. Dona Cida já pôs a água do mate para ferver."
-    : (reason || "Os bichos seguem donos do caminho... por enquanto. Levante, ajuste o lenço e tente outra rota.")) + dailyLine;
+  $("endText").textContent = (campRun && won
+    ? campRun.boss + " caiu e " + campRun.name + " ficou para trás, com a arena transformada pela luta." +
+      (G.campaignReward && G.campaignReward.next
+        ? " Mapa " + G.campaignReward.next + " desbloqueado: " +
+          campaignMap(G.campaignReward.next).name + " — abra a CAMPANHA no menu."
+        : " Era o último mapa: a Fortaleza do Fim silenciou. Campanha completa!")
+    : campRun
+      ? (reason || campRun.boss + " segue dono de " + campRun.name +
+          ". O progresso da campanha fica salvo — tente outra rota e outra build.")
+      : won
+        ? "O Carcará-Rei perdeu o céu, a Boitatá apagou na mata e o caminho entre os dois lados está aberto. Dona Cida já pôs a água do mate para ferver. A campanha de 15 mapas espera no menu."
+        : (reason || "Os bichos seguem donos do caminho... por enquanto. Levante, ajuste o lenço e tente outra rota.")) + dailyLine;
   $("statKills").textContent = G.kills;
   $("statTime").textContent = fmtTime(G.time);
   $("statWave").textContent = G.run ? String(G.run.completed.length)
@@ -4834,8 +5102,13 @@ function endGame(won, reason) {
   $("statElites").textContent = G.eliteKills;
   $("statScore").textContent = score;
   $("endRelics").textContent = G.run
-    ? "Capítulo " + G.chapter + " · " + (G.node ? nodeTitle(G.node) : "mapa") +
-      (G.run.mode === "daily" ? " · Desafio do dia (" + G.run.modifiers.map(function(m){return m.name;}).join(" + ") + ")" : " · Run normal")
+    ? (G.run.campaignMap
+        ? "Campanha · mapa " + G.run.campaignMap + " de 15 · " +
+          campaignMap(G.run.campaignMap).name
+        : "Capítulo " + G.chapter) +
+      " · " + (G.node ? nodeTitle(G.node) : "mapa") +
+      (G.run.mode === "daily" ? " · Desafio do dia (" + G.run.modifiers.map(function(m){return m.name;}).join(" + ") + ")"
+        : G.run.mode === "campaign" ? " · Campanha" : " · Run normal (prólogo)")
     : "";
   $("endBuild").innerHTML = buildSummaryHTML();
   var endMissionHTML = typeof missionSummaryHTML === "function"
@@ -5048,6 +5321,7 @@ function tryAttack() {
         damageEventCore(hoeCoreEv, p.curDmg,
           Math.atan2(hoeCoreEv.core.y - p.y, hoeCoreEv.core.x - p.x), 2, "player");
       }
+      damageObstaclesInRadius(p.x, p.y, areaR, p.curDmg, p);
       G.enemies.slice().forEach(function (e) {
         if (e.dead || e.state === "spawn") return;
         var d = Math.hypot(e.x - p.x, e.y - p.y);
@@ -5124,7 +5398,12 @@ function updateShots(dt) {
     var sh = G.shots[i];
     var stepLen = Math.hypot(sh.vx, sh.vy) * dt;
     sh.x += sh.vx * dt; sh.y += sh.vy * dt; sh.traveled += stepLen; sh.life -= dt;
-    var dead = sh.life <= 0 || collides(sh.x, sh.y, 4, true);
+    var dead = sh.life <= 0;
+    if (!dead && collides(sh.x, sh.y, 4, true)) {
+      var hitOb = obstacleAt(sh.x, sh.y, 6);
+      if (hitOb && hitOb.destructible) damageObstacle(hitOb, sh.dmg, G.player);
+      dead = true;
+    }
     if (!dead) {
       var shotCoreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
       if (shotCoreEv && Math.hypot(shotCoreEv.core.x - sh.x, shotCoreEv.core.y - sh.y) <
@@ -5339,6 +5618,7 @@ function damagePlayer(amount, fromAngle, source) {
   }
 }
 function damageEnemy(e, dmg, angle, step, source) {
+  if (e && e.burrowed) return; /* escavador/chefe embaixo da terra */
   if (e.dead) return;
   if (e.bossKind === "carcRei" && (e.alt || 0) > 48 && source === "player" &&
       G.player.weapon !== "estilingue") {
@@ -5511,6 +5791,7 @@ function updateExplosions(dt) {
       if (!e.dead && e.type !== "boss" && Math.hypot(e.x - ex.x, e.y - ex.y) < ex.r + e.r * 0.4)
         damageEnemy(e, ex.enemyDmg || HORDE.explosionEnemyDmg, Math.atan2(e.y - ex.y, e.x - ex.x), 0, "explosion");
     });
+    damageObstaclesInRadius(ex.x, ex.y, ex.r, 90, "explosion");
   }
 }
 
@@ -6114,14 +6395,10 @@ function bullSmashObstacles(e) {
     var nx = Math.max(o.x, Math.min(e.x, o.x + o.w));
     var ny = Math.max(o.y, Math.min(e.y, o.y + o.h));
     if (Math.hypot(e.x - nx, e.y - ny) < e.r + 14) {
-      burst(o.x + o.w / 2, o.y + o.h / 2, SETTINGS.reducedFx ? 8 : 18,
-        ["#c9a06b", "#8a5f34", "#e2c491"], 150, 0.6, 5);
-      obstacles.splice(i, 1);
-      smashed = true; smashedCount++;
+      if (damageObstacle(o, 999, e)) { smashed = true; smashedCount++; }
     }
   }
   if (smashed) {
-    buildObstacleGrid();
     addShake(4);
     AudioSys.slam();
     floater(e.x, e.y - e.r - 40, "♟ Quebrou as caixas!", "#ffb37a", 14);
@@ -7630,6 +7907,16 @@ function update(dt) {
         damageEventCore(meleeCoreEv, p.curDmg, Math.atan2(mdy, mdx), p.atkStep, "player");
       }
     }
+    obstacles.slice().forEach(function (o) {
+      if (o.dead || !o.destructible || p.hitSet.indexOf(o) >= 0) return;
+      var ocx = o.x + o.w / 2, ocy = o.y + o.h / 2;
+      var od = Math.hypot(ocx - p.x, ocy - p.y);
+      if (od < p.curRange + Math.max(o.w, o.h) * 0.45 &&
+          Math.abs(angleDiff(Math.atan2(ocy - p.y, ocx - p.x), p.facing)) < p.curArc / 2) {
+        p.hitSet.push(o);
+        damageObstacle(o, p.curDmg, p);
+      }
+    });
     queryGrid(p.x, p.y, p.curRange + 48, function (e) {
       if (e.dead || e.state === "spawn" || p.hitSet.indexOf(e) >= 0) return;
       var dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
@@ -7692,6 +7979,7 @@ function update(dt) {
   updateFirePatches(dt);
   updateExplosions(dt);
   if (G.node && G.mission && G.mission.active) updateMission(dt);
+  updateCampaignEnvironment(dt);
   updateDynamicEvent(dt);
   updateSideMission(dt);
 
@@ -7949,7 +8237,12 @@ function updateProjectiles(dt) {
   for (var i = G.projectiles.length - 1; i >= 0; i--) {
     var pr = G.projectiles[i];
     pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-    var dead = pr.life <= 0 || collides(pr.x, pr.y, 4, true);
+    var dead = pr.life <= 0;
+    if (!dead && collides(pr.x, pr.y, 4, true)) {
+      var prOb = obstacleAt(pr.x, pr.y, 6);
+      if (prOb && prOb.destructible) damageObstacle(prOb, pr.dmg, pr.source);
+      dead = true;
+    }
     if (!dead && pr.targetKind === "defense" && G.defense && G.defense.hp > 0 &&
         Math.hypot(G.defense.x - pr.x, G.defense.y - pr.y) < G.defense.r + 7) {
       damageDefense(pr.dmg, pr.source);
@@ -8088,7 +8381,8 @@ function updateEnemy(e, dt) {
   }
   if (e.state === "spawn") { e.stateT -= dt; if (e.stateT <= 0) e.state = "chase"; return; }
   e.buffT = Math.max(0, (e.buffT || 0) - dt);
-  if (e.type !== "carcara" && collides(e.x, e.y, e.r)) {
+  if (e.type !== "carcara" && !(e.def && e.def.arch === "flyer") &&
+      !e.burrowed && collides(e.x, e.y, e.r)) {
     var cx2 = 800 - e.x, cy2 = 600 - e.y, cl = Math.hypot(cx2, cy2) || 1;
     e.x += cx2 / cl * 130 * dt; e.y += cy2 / cl * 130 * dt;
   }
@@ -8107,6 +8401,31 @@ function updateEnemy(e, dt) {
   var ang = Math.atan2(dy, dx);
 
   if (e.type === "boss") { updateBoss(e, dt, dist, ang); return; }
+  if (e.def && e.def.arch) {
+    if (e.isHuntTarget && G.mission && G.mission.kind === "hunt" &&
+        Math.hypot(p.x - e.x, p.y - e.y) < 250 && e.state !== "windup") {
+      var pang2 = Math.atan2(p.y - e.y, p.x - e.x);
+      e.facing = pang2 + Math.PI;
+      steerMove(e, pang2 + Math.PI + Math.sin(G.time * 2.2 + e.phase) * 0.5,
+        esp(e) * 1.08, dt);
+      e.walk += dt * 13;
+      e.summonCd -= dt;
+      if (e.summonCd <= 0) {
+        e.summonCd = 7;
+        G.mission.calls++;
+        G.queue = G.queue.concat(queueForBudget(5, G.chapter, 0.03));
+        floater(e.x, e.y - e.r - 44, "O alvo chamou reforços!", "#ff9a3d", 15);
+      }
+      return;
+    }
+    if (e.state === "recover") {
+      e.stateT -= dt;
+      if (e.stateT <= 0) e.state = "chase";
+      return;
+    }
+    updateArchEnemy(e, dt, dist, ang);
+    return;
+  }
   if (e.isHuntTarget && updateHuntTarget(e, dt, dist, ang)) return;
 
   /* recuperação: depois do bote/pancada (ou de ser interrompido) o bicho
@@ -8741,6 +9060,9 @@ function updateEnemy(e, dt) {
 
 function updateBoss(e, dt, dist, ang) {
   var p = G.player;
+  if (BOSSES[e.bossKind] && BOSSES[e.bossKind].campaign) {
+    updateCampaignBoss(e, dt, dist, ang); return;
+  }
   if (e.bossKind === "carcRei") { updateKing(e, dt, dist, ang); return; }
   if (e.bossKind === "boitata") { updateBoitata(e, dt, dist, ang); return; }
   e.chargeCd = Math.max(0, e.chargeCd - dt);
@@ -8759,6 +9081,7 @@ function updateBoss(e, dt, dist, ang) {
     e.hitWall = false;
     moveEntity(e, e.chargeDx * 540 * dt, e.chargeDy * 540 * dt);
     e.walk += dt * 18;
+    smashObstacles(e, 160, 16);
     if (Math.random() < 0.8) burst(e.x, e.y + 30, 2, ["#c9a06b"], 70, 0.4, 5);
     e.dustT = (e.dustT || 0) - dt;
     if (e.dustT <= 0) { e.dustT = 0.2; fxDirt(e.x - e.chargeDx * 34, e.y + 40, 0.45, true); }
@@ -9193,10 +9516,19 @@ function updateHUD() {
     hudWidth(ui.defenseFill, "defense", G.defense.hp / G.defense.maxHp * 100);
   } else if (!ui.defenseWrap.classList.contains("hidden")) ui.defenseWrap.classList.add("hidden");
   if (G.node && G.mission) {
-    var chName = G.chapter === 2 ? "MATA E RIO" : "PRAÇA E ESTRADA";
-    hudText(ui.wavePill, "pill", narrow
-      ? "CAP." + G.chapter + " " + (G.chapter === 2 ? "MATA/RIO" : "PRAÇA") + " · RESTAM " + remaining
-      : "CAP. " + G.chapter + " " + chName + " · RESTAM " + remaining);
+    var hudCh = CHAPTERS[G.chapter - 1];
+    if (hudCh && hudCh.campaign) {
+      var cmHud = campaignMap(hudCh.campaign);
+      hudText(ui.wavePill, "pill", narrow
+        ? "MAPA " + cmHud.idx + "/15 · RESTAM " + remaining
+        : "MAPA " + cmHud.idx + "/15 · " + cmHud.name.toUpperCase() +
+          " · RESTAM " + remaining);
+    } else {
+      var chName = G.chapter === 2 ? "MATA E RIO" : "PRAÇA E ESTRADA";
+      hudText(ui.wavePill, "pill", narrow
+        ? "CAP." + G.chapter + " " + (G.chapter === 2 ? "MATA/RIO" : "PRAÇA") + " · RESTAM " + remaining
+        : "CAP. " + G.chapter + " " + chName + " · RESTAM " + remaining);
+    }
     hudText(ui.objective, "obj", missionObjectiveText());
   } else if (G.wave === 0) {
     hudText(ui.wavePill, "pill", narrow ? "A PRAÇA" : "PRAÇA DA FRONTEIRA");
@@ -9390,6 +9722,26 @@ function makeChapterMap(chapterId, rng) {
       [{ type: "miniboss", mission: "miniboss", bossKind: "touro" }],
       [{ type: "boss", mission: "boss", bossKind: ch.boss }]
     ];
+  } else if (ch.campaign) {
+    /* campanha: missões variadas do plano — eliminar, defender, coletar,
+       destruir estruturas, caçar, escoltar, escapar, mini-chefe e chefe */
+    var rot = ch.campaign % 3;
+    layers = [
+      [{ type: "combat", mission: "survive" }],
+      rot === 0
+        ? [{ type: "destroy", mission: "destroy" }, { type: "collect", mission: "collect" }]
+        : rot === 1
+          ? [{ type: "defend", mission: "defend" }, { type: "destroy", mission: "destroy" }]
+          : [{ type: "collect", mission: "collect" }, { type: "hunt", mission: "hunt" }],
+      [{ type: "event", mission: null }, { type: "hunt", mission: "hunt" }],
+      [{ type: "merchant", mission: null }, { type: "rest", mission: null }],
+      rot === 2
+        ? [{ type: "destroy", mission: "destroy" }, { type: "elite", mission: "elite" }]
+        : [{ type: "escort", mission: "escort" }, { type: "elite", mission: "elite" }],
+      [{ type: "merchant", mission: null }, { type: "flee", mission: "flee" }],
+      [{ type: "miniboss", mission: "miniboss", bossKind: "elite" }],
+      [{ type: "boss", mission: "boss", bossKind: ch.boss }]
+    ];
   } else {
     layers = [
       [{ type: "combat", mission: "survive" }],
@@ -9450,7 +9802,12 @@ function nodeById(id) {
 function nodeTitle(node) {
   if (!node) return "Mapa";
   if (node.type === "boss") return BOSSES[node.bossKind].name;
-  if (node.type === "miniboss") return node.bossKind === "touro" ? "Touro Bravo (mini-chefe)" : "Guardião da ponte (mini-chefe)";
+  if (node.type === "miniboss") {
+    var mch = CHAPTERS[node.chapter - 1];
+    if (mch && mch.campaign)
+      return "Guardião de " + campaignMap(mch.campaign).short + " (mini-chefe)";
+    return node.bossKind === "touro" ? "Touro Bravo (mini-chefe)" : "Guardião da ponte (mini-chefe)";
+  }
   if (node.mission) return MISSION_DEFS[node.mission].title;
   return NODE_TYPES[node.type].label;
 }
@@ -9467,9 +9824,12 @@ function startRun(mode, buildChoice, seedOverride) {
   }
   var rng = rngFromSeed(seed);
   G.rng = rng;
+  var campIdx = mode === "campaign" ? (pendingCampaignMap || 1) : 0;
+  G.campaignMap = campIdx;
   G.run = {
-    mode: mode, seed: seed, modifiers: modifiers,
-    chapters: [makeChapterMap(1, rng), makeChapterMap(2, rng)],
+    mode: mode, seed: seed, modifiers: modifiers, campaignMap: campIdx,
+    chapters: campIdx ? [makeChapterMap(campIdx + 2, rng)]
+      : [makeChapterMap(1, rng), makeChapterMap(2, rng)],
     chapterIndex: 0, currentId: null,
     available: [], completed: [], optionalDone: 0, optionalTotal: 0,
     coinMult: 1, enemyMult: 1, healMult: 1, rewardMult: 1, eliteBonus: 0,
@@ -9485,7 +9845,7 @@ function startRun(mode, buildChoice, seedOverride) {
     if (m.flyerBoost) G.run.flyerBoost = true;
   });
   G.run.available = G.run.chapters[0].layers[0].map(function (n) { return n.id; });
-  G.chapter = 1;
+  G.chapter = campIdx ? campIdx + 2 : 1;
   if (mode === "daily") G.build.character = "peao";
   else if (buildChoice && buildChoice.character) G.build.character = buildChoice.character;
   G.dustRun = 0; G.endRecorded = false; G.statsTimeSaved = 0; G.newAchievements = [];
@@ -9508,7 +9868,11 @@ function startRun(mode, buildChoice, seedOverride) {
   } else {
     openMap(mode === "daily"
       ? "Desafio do dia: mesma rota e modificadores para todo mundo hoje."
-      : "Escolha o primeiro nó. Vermelho é caminho aberto; verde já foi vencido.");
+      : campIdx
+        ? "Mapa " + campIdx + " de 15 · " + campaignMap(campIdx).name +
+          " — " + campaignMap(campIdx).mechName + ". Chefe no fim: " +
+          campaignMap(campIdx).boss + "."
+        : "Escolha o primeiro nó. Vermelho é caminho aberto; verde já foi vencido.");
   }
   updateHUD();
 }
@@ -9538,8 +9902,11 @@ function openMap(hint) {
 function renderMap(hint) {
   var run = G.run, ch = CHAPTERS[run.chapterIndex];
   var map = run.chapters[run.chapterIndex];
-  $("mapKicker").textContent = run.mode === "daily" ? "DESAFIO DO DIA · MAPA DA RUN" : "MAPA DA RUN";
-  $("mapTitle").textContent = "CAPÍTULO " + ch.id + " · " + ch.name.toUpperCase();
+  $("mapKicker").textContent = run.mode === "daily" ? "DESAFIO DO DIA · MAPA DA RUN"
+    : run.campaignMap ? "CAMPANHA · MAPA " + run.campaignMap + " DE 15" : "MAPA DA RUN · PRÓLOGO";
+  $("mapTitle").textContent = run.campaignMap
+    ? ch.name.toUpperCase()
+    : "CAPÍTULO " + ch.id + " · " + ch.name.toUpperCase();
   $("mapMeta").innerHTML =
     "<b>" + WEAPONS[G.build.weapon].name + "</b> · " + ABILITIES[G.build.ability].name +
     " · vida " + Math.ceil(G.player.hp) + "/" + G.player.maxHp + " · moedas " + G.coins +
@@ -9547,14 +9914,33 @@ function renderMap(hint) {
     (run.mode === "daily"
       ? "<br><b>Modificadores:</b> " + run.modifiers.map(function (m) { return m.name; }).join(" + ") +
         " · melhor de hoje neste aparelho: " + readDailyBest()
-      : "<br>Run normal · semente " + run.seed);
-  $("chapterTabs").innerHTML = CHAPTERS.map(function (c, i) {
-    var cls = i === run.chapterIndex ? "on" : (!c.playable ? "locked" : "");
-    return "<span class='" + cls + "'>Cap. " + c.id + " " + c.short +
-      (c.playable ? "" : " · em breve") + "</span>";
-  }).join("");
+      : run.campaignMap
+        ? "<br><b>" + campaignMap(run.campaignMap).mechName + "</b> · chefe: " +
+          campaignMap(run.campaignMap).boss
+        : "<br>Run normal · semente " + run.seed);
+  if (run.campaignMap) {
+    var camp = (typeof SAVE !== "undefined" && SAVE && SAVE.campaign) ||
+      { unlocked: 1, completed: [] };
+    $("chapterTabs").innerHTML = CAMPAIGN_MAPS.map(function (mm) {
+      var done = camp.completed.indexOf(mm.idx) >= 0;
+      var cls = mm.idx === run.campaignMap ? "on"
+        : mm.idx > camp.unlocked ? "locked" : done ? "done" : "";
+      return "<span class='" + cls + "'>" + mm.idx + " " + mm.short +
+        (done ? " ✓" : mm.idx > camp.unlocked ? " 🔒" : "") + "</span>";
+    }).join("");
+  } else {
+    $("chapterTabs").innerHTML = CHAPTERS.slice(0, 2).map(function (c, i) {
+      var cls = i === run.chapterIndex ? "on" : (!c.playable ? "locked" : "");
+      return "<span class='" + cls + "'>Cap. " + c.id + " " + c.short +
+        (c.playable ? "" : " · em breve") + "</span>";
+    }).join("") + "<span>🗺 Campanha: 15 mapas no menu</span>";
+  }
   var board = $("mapBoard");
-  board.className = ch.id === 2 ? "cap2" : "";
+  board.className = ch.id === 2 ? "cap2" : ch.campaign ? "camp" : "";
+  if (ch.campaign) {
+    var cm = campaignMap(ch.campaign);
+    board.style.background = "linear-gradient(160deg," + cm.ground + "," + cm.prop + ")";
+  } else board.style.background = "";
   board.id = "mapBoard";
   var portrait = view.w < 640;
   function mapPos(node) {
@@ -9638,7 +10024,19 @@ function advanceAfterNode() {
   G.node = null; G.mission = null; G.defense = null; G.escort = null; G.exitZone = null;
   ui.defenseWrap.classList.add("hidden");
   ui.bossWrap.classList.add("hidden");
-  if (node && node.type === "boss" && node.chapter === 2) { endGame(true); return; }
+  if (node && node.type === "boss" && run.campaignMap) {
+    completeCampaignMap(run.campaignMap);
+    endGame(true);
+    return;
+  }
+  if (node && node.type === "boss" && node.chapter === 2) {
+    if (typeof SAVE !== "undefined" && SAVE && SAVE.campaign) {
+      SAVE.campaign.prologueDone = true;
+      persistSave();
+    }
+    endGame(true);
+    return;
+  }
   if (node && node.type === "boss" && node.chapter === 1) {
     if (typeof unlockAchievement === "function") unlockAchievement("primeiro_capitulo");
     if (typeof unlockCharacter === "function")
@@ -9674,6 +10072,1252 @@ function completeChoiceNode(text) {
   showNodeResult(node, text, null, function () { advanceAfterNode(); });
 }
 </script>
+<script>
+"use strict";
+/* ===== Campanha dos 15 mapas (plano de evolução, etapas 4–7) =====
+   Conteúdo orientado a dados: cada mapa declara paleta, props, mecânica
+   ambiental, 3 inimigos comuns EXCLUSIVOS (45 no total, nenhum repetido
+   entre biomas) e chefe próprio. Comportamento por arquétipo parametrizado
+   (perseguidor, investidor, atirador, voador, explosivo, tanque,
+   invocador, escavador) combinado com forma/silhueta e traço próprios —
+   inimigo novo = uma linha de dados, sem código novo por bicho.
+   O prólogo (capítulos 1–2: Praça/Estrada e Mata/Rio) fica intacto como
+   modo clássico; a campanha reusa mapa de nós, missões, eventos, relíquias,
+   comerciante e descanso, trocando bioma, inimigos e chefe. */
+var ARCH_DEFS = {
+  chaser:   { hp: 44,  speed: 168, dmg: 10, r: 14, atkRange: 40,  windup: 0.38, cd: 1.05, cost: 2, coins: 2 },
+  charger:  { hp: 74,  speed: 130, dmg: 13, r: 16, atkRange: 64,  windup: 0.58, cd: 1.7,  cost: 3, coins: 3 },
+  shooter:  { hp: 42,  speed: 144, dmg: 11, r: 14, atkRange: 335, windup: 0.68, cd: 2.15, cost: 3, coins: 3 },
+  flyer:    { hp: 36,  speed: 188, dmg: 9,  r: 13, atkRange: 66,  windup: 0.55, cd: 1.8,  cost: 2, coins: 2 },
+  exploder: { hp: 40,  speed: 160, dmg: 17, r: 14, atkRange: 62,  windup: 0.8,  cd: 9.9,  cost: 3, coins: 3 },
+  tank:     { hp: 158, speed: 80,  dmg: 17, r: 22, atkRange: 56,  windup: 0.72, cd: 1.8,  cost: 5, coins: 5, armor: 0.8 },
+  summoner: { hp: 70,  speed: 118, dmg: 9,  r: 15, atkRange: 46,  windup: 0.9,  cd: 5.5,  cost: 4, coins: 4 },
+  burrower: { hp: 60,  speed: 152, dmg: 12, r: 15, atkRange: 48,  windup: 0.5,  cd: 1.6,  cost: 3, coins: 3 }
+};
+/* [nome, arquétipo, forma, traço] — traços: trail (rastro), armor,
+   aura (fortalece vizinhos), blink (teleporte curto), fast, heavy */
+var CAMPAIGN_MAPS = [
+ { name:"Zona Militar Abandonada", short:"Zona Militar", boss:"General Ferrugem", bossArch:"slam", bossShape:"biped",
+   mech:"shelling", mechName:"Depósitos explosivos e bombardeio",
+   mechDesc:"Depósitos e barris explodem em cadeia — e a artilharia marca círculos no chão. Cobertura destrutível protege do tiro, mas some.",
+   ground:"#6b6a58", ground2:"#5d5c4c", accent:"#8a8f6a", prop:"#4c4f3d", prop2:"#6e7257", glow:"#ffb37a",
+   propType:"struct", propType2:"depot", tod:"entardecer",
+   enemies:[["Soldado Sucateado","shooter","biped",""],["Drone Sentinela","flyer","machine",""],["Cão de Combate","chaser","quad","fast"]] },
+ { name:"Deserto Extraterrestre", short:"Deserto Alienígena", boss:"Devorador de Dunas", bossArch:"burrower", bossShape:"serpent",
+   mech:"sandstorm", mechName:"Tempestades de areia",
+   mechDesc:"Rajadas empurram todo mundo e fecham a visão; cristais de sílica explodem. O chão cede onde o Devorador passa.",
+   ground:"#c9a86a", ground2:"#bb9957", accent:"#e8d44d", prop:"#8a6a3d", prop2:"#a97e4c", glow:"#7dd8ff",
+   propType:"rock", propType2:"crystal", tod:"dia",
+   enemies:[["Rastejante de Sílica","chaser","serpent",""],["Vespa Cósmica","flyer","flyer","fast"],["Escavador de Plasma","burrower","machine",""]] },
+ { name:"Metrópole Infectada", short:"Metrópole", boss:"Síndico do Apocalipse", bossArch:"summoner", bossShape:"biped",
+   mech:"collapse", mechName:"Desabamentos",
+   mechDesc:"Partes dos prédios desabam em círculos telegrafados: escombros bloqueiam, machucam quem pisa e derrubam cobertura.",
+   ground:"#5a5a5e", ground2:"#4e4e54", accent:"#7dd87d", prop:"#3d3d44", prop2:"#5c5c66", glow:"#a8ff7a",
+   propType:"struct", propType2:"pillar", tod:"noite",
+   enemies:[["Infectado de Concreto","chaser","biped","armor"],["Carrasco Urbano","charger","biped",""],["Parasita de Asfalto","exploder","blob",""]] },
+ { name:"Floresta Bioluminescente", short:"Floresta Luminosa", boss:"Mãe das Raízes", bossArch:"summoner", bossShape:"plant",
+   mech:"roots", mechName:"Raízes vivas",
+   mechDesc:"Raízes rompem o solo perto de você e fecham passagens — corte para abrir caminho. A vegetação brilha e reage.",
+   ground:"#1f4034", ground2:"#1a362c", accent:"#57ffd8", prop:"#2e5a44", prop2:"#3d7a5c", glow:"#b8ffe0",
+   propType:"root", propType2:"tree", tod:"noite",
+   enemies:[["Esporo Saltador","exploder","blob",""],["Aranha-Lanterna","chaser","crab",""],["Cipó Caçador","shooter","plant",""]] },
+ { name:"Minas do Núcleo", short:"Minas do Núcleo", boss:"Colosso das Profundezas", bossArch:"slam", bossShape:"biped",
+   mech:"quake", mechName:"Desmoronamentos e cristais",
+   mechDesc:"Tremores derrubam teto em círculos marcados; veios de cristal explodem em energia. Passagens abrem e soterram.",
+   ground:"#4a3d33", ground2:"#3f342b", accent:"#7dd8ff", prop:"#5c4a3a", prop2:"#75604c", glow:"#b388ff",
+   propType:"pillar", propType2:"crystal", tod:"noite",
+   enemies:[["Broca Carnívora","burrower","machine",""],["Escorpião de Cristal","charger","crab","armor"],["Larva Sísmica","exploder","serpent",""]] },
+ { name:"Cordilheira Glacial", short:"Cordilheira Glacial", boss:"Leviatã Congelado", bossArch:"charger", bossShape:"serpent",
+   mech:"avalanche", mechName:"Gelo escorregadio e avalanches",
+   mechDesc:"Poças de gelo fazem deslizar e avalanches descem em faixas telegrafadas. Blocos de gelo quebram e mudam a rota.",
+   ground:"#cfe4ee", ground2:"#bcd6e6", accent:"#57c7e8", prop:"#8fb8cc", prop2:"#a8ccdd", glow:"#e8fbff",
+   propType:"iceblock", propType2:"rock", tod:"dia",
+   enemies:[["Lobo de Geada","chaser","quad","fast"],["Arpoador Glacial","shooter","biped",""],["Escultor de Gelo","tank","biped","armor"]] },
+ { name:"Vale Vulcânico", short:"Vale Vulcânico", boss:"Rei da Caldeira", bossArch:"slam", bossShape:"biped",
+   mech:"lava", mechName:"Erupções e lava",
+   mechDesc:"Erupções telegrafadas abrem poças de lava permanentes no nó. O Rei rompe o solo e redesenha as zonas seguras.",
+   ground:"#4a2c22", ground2:"#3f261d", accent:"#ff8a3d", prop:"#5c3a2c", prop2:"#75604c", glow:"#ffd166",
+   propType:"rock", propType2:"crystal", tod:"entardecer",
+   enemies:[["Salamandra Magmática","chaser","serpent","trail"],["Besouro de Cinzas","flyer","flyer",""],["Golem de Obsidiana","tank","biped","armor"]] },
+ { name:"Abismo Oceânico", short:"Abismo Oceânico", boss:"Kraken de Ferro", bossArch:"slam", bossShape:"crab",
+   mech:"current", mechName:"Correntes e inundação",
+   mechDesc:"Correntes empurram em faixas do mapa e surtos de inundação varrem a arena. Estruturas rompem e viram destroço.",
+   ground:"#1d3a4d", ground2:"#18303f", accent:"#57c7b8", prop:"#2c4a5c", prop2:"#3d6075", glow:"#7dd8ff",
+   propType:"struct", propType2:"machine", tod:"noite",
+   enemies:[["Enguia de Pressão","shooter","serpent",""],["Caranguejo Abissal","tank","crab",""],["Medusa Predadora","flyer","blob",""]] },
+ { name:"Necrópole dos Antigos", short:"Necrópole", boss:"Faraó de Mil Faces", bossArch:"summoner", bossShape:"biped",
+   mech:"traps", mechName:"Armadilhas e colunas",
+   mechDesc:"Armadilhas antigas disparam em círculos marcados; colunas caem, bloqueiam corredores e abrem câmaras.",
+   ground:"#c9b183", ground2:"#b89f6f", accent:"#e8a13a", prop:"#8a744d", prop2:"#a98d5c", glow:"#ffd166",
+   propType:"pillar", propType2:"struct", tod:"entardecer",
+   enemies:[["Guardião de Areia","tank","biped",""],["Escaravelho Fúnebre","chaser","crab","fast"],["Sacerdote de Pedra","shooter","biped","aura"]] },
+ { name:"Pântano Tóxico", short:"Pântano Tóxico", boss:"Hidra do Lodo", bossArch:"shooter", bossShape:"serpent",
+   mech:"gas", mechName:"Gás e poças ácidas",
+   mechDesc:"Poças ácidas queimam quem pisa e nuvens de gás derivam pela arena. A Hidra abre poças novas a cada fase.",
+   ground:"#3d4a2c", ground2:"#333f24", accent:"#a8e83d", prop:"#4c5c38", prop2:"#5f7347", glow:"#d8ff7a",
+   propType:"root", propType2:"barrel", tod:"entardecer",
+   enemies:[["Sanguessuga Ácida","chaser","serpent","trail"],["Sapo Bombardeiro","exploder","blob",""],["Mosquito de Névoa","flyer","flyer","fast"]] },
+ { name:"Arquipélago Suspenso", short:"Arquipélago Suspenso", boss:"Titã das Nuvens", bossArch:"flyer", bossShape:"biped",
+   mech:"wind", mechName:"Rajadas e quedas",
+   mechDesc:"Rajadas empurram para as bordas e zonas de queda telegrafadas jogam você longe. Pontes e pilares quebram.",
+   ground:"#a8c8d8", ground2:"#96b8cc", accent:"#ffffff", prop:"#7a9ab0", prop2:"#93b3c6", glow:"#ffd166",
+   propType:"pillar", propType2:"struct", tod:"dia",
+   enemies:[["Falcão Tempestuoso","flyer","flyer","fast"],["Manta Celeste","flyer","blob","armor"],["Arqueiro Nimbus","shooter","biped",""]] },
+ { name:"Fábrica Autônoma", short:"Fábrica Autônoma", boss:"Núcleo Fabricador", bossArch:"summoner", bossShape:"machine",
+   mech:"conveyor", mechName:"Esteiras e prensas",
+   mechDesc:"Esteiras arrastam quem pisa e prensas descem em retângulos telegrafados. Máquinas danificadas param de vez.",
+   ground:"#5c5c66", ground2:"#4e4e58", accent:"#ffb37a", prop:"#3d3d44", prop2:"#5c5c66", glow:"#ff8a3d",
+   propType:"machine", propType2:"struct", tod:"noite",
+   enemies:[["Fundidor Autômato","shooter","machine","trail"],["Aranha Rebocadora","chaser","machine",""],["Prensa Móvel","charger","machine","heavy"]] },
+ { name:"Dimensão Fragmentada", short:"Dimensão Fragmentada", boss:"Arquiteto do Vazio", bossArch:"blink", bossShape:"ghost",
+   mech:"portal", mechName:"Portais que reposicionam",
+   mechDesc:"Dois portais ligam lados opostos da arena: pisar num sai no outro — vale para você e para os bichos.",
+   ground:"#2c2438", ground2:"#241d30", accent:"#b388ff", prop:"#3d3352", prop2:"#52466b", glow:"#7dd8ff",
+   propType:"crystal", propType2:"pillar", tod:"noite",
+   enemies:[["Duplicador Espectral","summoner","ghost",""],["Rasgador Temporal","charger","ghost","blink"],["Eco Predador","chaser","ghost","blink"]] },
+ { name:"Vale dos Colossos", short:"Vale dos Colossos", boss:"Brontossauro Ancestral", bossArch:"charger", bossShape:"dino",
+   mech:"rockroll", mechName:"Rochas rolando",
+   mechDesc:"Rochas descem a encosta atravessando a arena: derrubam cobertura e quem estiver no caminho.",
+   ground:"#6b7a44", ground2:"#5c6b3a", accent:"#e8c87a", prop:"#4c5c33", prop2:"#617547", glow:"#ffd166",
+   propType:"tree", propType2:"rock", tod:"dia",
+   enemies:[["Raptor de Espinhos","chaser","dino","fast"],["Triceronte de Guerra","charger","dino","armor"],["Pterossauro Caçador","flyer","dino",""]] },
+ { name:"Fortaleza do Fim", short:"Fortaleza do Fim", boss:"Entidade Primordial", bossArch:"blink", bossShape:"ghost",
+   mech:"shrink", mechName:"A arena desaparece",
+   mechDesc:"O anel seguro encolhe com o tempo e com as fases da Entidade. A arena termina transformada pelo confronto.",
+   ground:"#38242c", ground2:"#2e1d24", accent:"#ff3b2f", prop:"#4d3038", prop2:"#613d47", glow:"#ff8a7a",
+   propType:"pillar", propType2:"struct", tod:"noite",
+   enemies:[["Ceifador Rubro","charger","biped",""],["Arauto do Colapso","summoner","biped","aura"],["Sentinela do Fim","tank","machine","armor"]] }
+];
+function campaignMap(idx) { return CAMPAIGN_MAPS[idx - 1] || null; }
+function campaignMapByBiome(biome) { return biome >= 11 ? campaignMap(biome - 10) : null; }
+function campaignEnemyId(mapIdx, slot) { return "camp" + mapIdx + "_e" + slot; }
+function campaignBossKind(mapIdx) { return "camp" + mapIdx; }
+/* registro orientado a dados: inimigos, chefes e capítulos 3–17 */
+CAMPAIGN_MAPS.forEach(function (m, i) {
+  var idx = i + 1;
+  m.idx = idx;
+  m.enemyIds = m.enemies.map(function (en, slot) {
+    var id = campaignEnemyId(idx, slot);
+    var arch = ARCH_DEFS[en[1]];
+    var def = { name: en[0], arch: en[1], shape: en[2], trait: en[3] || "",
+      mapIdx: idx, cost: arch.cost, hp: arch.hp, speed: arch.speed,
+      dmg: arch.dmg, r: arch.r, atkRange: arch.atkRange,
+      windup: arch.windup, cd: arch.cd, coins: arch.coins,
+      colors: [m.prop2, m.prop, m.accent, m.glow] };
+    if (arch.armor || en[3] === "armor") def.armor = arch.armor || 0.82;
+    if (en[3] === "fast") { def.speed = Math.round(def.speed * 1.16); def.hp = Math.round(def.hp * 0.9); }
+    if (en[3] === "heavy") { def.hp = Math.round(def.hp * 1.35); def.r += 3; def.speed = Math.round(def.speed * 0.9); }
+    ENEMIES[id] = def;
+    return id;
+  });
+  BOSSES[campaignBossKind(idx)] = {
+    id: campaignBossKind(idx), name: m.boss,
+    role: "chefe do mapa " + idx + " da campanha",
+    hp: 700 + idx * 115, speed: m.bossArch === "flyer" ? 175 : m.bossArch === "charger" ? 118 : 96,
+    dmg: Math.round(17 + idx * 0.8), chargeDmg: Math.round(21 + idx * 0.8),
+    r: m.bossShape === "dino" ? 48 : 38, atkRange: 84, windup: 0.66,
+    cd: 1.5, reward: 55 + idx * 6, campaign: idx, arch: m.bossArch,
+    shape: m.bossShape, colors: [m.prop2, m.prop, m.accent, m.glow]
+  };
+  var weights = {};
+  weights[m.enemyIds[0]] = 40; weights[m.enemyIds[1]] = 32; weights[m.enemyIds[2]] = 28;
+  /* mapas 1–2 ocupam os lugares dos capítulos placeholder antigos
+     (Cidadezinha/Supercélula em dados), sem duplicar id de capítulo */
+  var chapterEntry = {
+    id: idx + 2, name: m.name, short: m.short, playable: true,
+    biome: idx + 10, boss: campaignBossKind(idx), miniBoss: "elite",
+    campaign: idx,
+    budgetMult: 1 + (idx - 1) * 0.09,
+    enemyHpMult: 1 + (idx - 1) * 0.13,
+    enemyDmgMult: 1 + (idx - 1) * 0.045,
+    weights: weights
+  };
+  if (idx <= 2) CHAPTERS[idx + 1] = chapterEntry;
+  else CHAPTERS.push(chapterEntry);
+});
+/* missão de destruir estruturas (geradores) entra no catálogo de missões */
+MISSION_DEFS.destroy = { kind: "destroy", title: "Derrube as estruturas",
+  waves: [7, 8], reward: 20, relic: true, structures: 3 };
+NODE_TYPES.destroy = { icon: "✸", label: "Destruir" };
+
+/* ---- layout de obstáculos/destrutíveis por bioma ---- */
+function buildCampaignWorld(idx, node) {
+  var m = campaignMap(idx);
+  if (!m) return;
+  var bossNode = node && (node.type === "boss" || node.type === "miniboss");
+  var extra = { c1: m.prop, c2: m.prop2, c3: m.accent };
+  function P(type, x, y, w, h) { return addOb(type, x, y, w, h, extra); }
+  var main = m.propType, second = m.propType2;
+  if (bossNode) {
+    /* arena do chefe: anel de estruturas destrutíveis ao redor do centro */
+    for (var i = 0; i < 8; i++) {
+      var a = i / 8 * Math.PI * 2 + idx * 0.2;
+      var x = 800 + Math.cos(a) * 430 - 35, y = 600 + Math.sin(a) * 330 - 35;
+      P(i % 2 ? second : main, x, y, 70, 70);
+    }
+    P("crate", 430, 300, 44, 44); P("crate", 1130, 860, 44, 44);
+    P(second === "depot" || second === "crystal" ? second : "barrel", 1130, 300, 40, 40);
+    P("barrel", 430, 860, 36, 36);
+  } else {
+    var pattern = idx % 5;
+    if (pattern === 0) { /* cruz com passagens */
+      P(main, 380, 560, 240, 44); P(main, 980, 560, 240, 44);
+      P(main, 778, 240, 44, 220); P(main, 778, 760, 44, 220);
+      P(second, 300, 260, 64, 64); P(second, 1236, 260, 64, 64);
+      P(second, 300, 880, 64, 64); P(second, 1236, 880, 64, 64);
+    } else if (pattern === 1) { /* anel de pilares/coberturas */
+      for (var j = 0; j < 8; j++) {
+        var a2 = j / 8 * Math.PI * 2 + 0.4;
+        P(j % 2 ? second : main, 800 + Math.cos(a2) * 380 - 32,
+          600 + Math.sin(a2) * 300 - 32, 64, 64);
+      }
+      P(main, 240, 240, 120, 40); P(main, 1240, 920, 120, 40);
+    } else if (pattern === 2) { /* corredores alternados */
+      P(main, 430, 180, 46, 420); P(main, 430, 820, 46, 260);
+      P(main, 1124, 180, 46, 260); P(main, 1124, 600, 46, 420);
+      P(second, 740, 330, 120, 52); P(second, 740, 820, 120, 52);
+      P("crate", 640, 560, 44, 44); P("crate", 920, 560, 44, 44);
+    } else if (pattern === 3) { /* espalhado (semente do mapa) */
+      for (var k = 0; k < 10; k++) {
+        var sx = 220 + seeded(idx * 31 + k * 7) * 1160;
+        var sy = 200 + seeded(idx * 17 + k * 11) * 800;
+        if (Math.hypot(sx - 800, sy - 600) < 170) continue;
+        P(k % 3 === 2 ? second : main, sx, sy, k % 2 ? 84 : 56, k % 2 ? 48 : 64);
+      }
+    } else { /* fortaleza em U */
+      P(main, 360, 300, 880, 46); P(main, 360, 300, 46, 420);
+      P(main, 1194, 300, 46, 420); P(second, 620, 560, 64, 64);
+      P(second, 916, 560, 64, 64); P(main, 560, 920, 480, 46);
+    }
+    P("crate", 520, 430, 44, 44); P("crate", 1036, 740, 44, 44);
+    P(second === "depot" || second === "crystal" ? second : "barrel", 700, 470, 40, 40);
+    P("barrel", 866, 700, 36, 36);
+    if (idx === 1) { P("depot", 300, 560, 72, 72); P("depot", 1230, 560, 72, 72); }
+  }
+  /* perigos persistentes do bioma (zonas seguras mudam de verdade) */
+  if (typeof G !== "undefined" && G) {
+    G.hazards = []; G.debris = [];
+    if (m.mech === "lava") {
+      addHazard(520, 600, 95, "lava", 9999, 9); addHazard(1080, 600, 95, "lava", 9999, 9);
+      addHazard(800, 300, 75, "lava", 9999, 9);
+    } else if (m.mech === "gas") {
+      addHazard(520, 480, 100, "acid", 9999, 7); addHazard(1080, 720, 100, "acid", 9999, 7);
+    } else if (m.mech === "avalanche") {
+      addHazard(600, 600, 150, "ice", 9999, 0); addHazard(1020, 420, 120, "ice", 9999, 0);
+    } else if (m.mech === "current") {
+      addHazard(800, 420, 190, "current", 9999, 0); addHazard(800, 820, 190, "current", 9999, 0);
+    } else if (m.mech === "conveyor") {
+      addHazard(800, 470, 210, "conveyor", 9999, 0); addHazard(800, 740, 210, "conveyor", 9999, 0);
+    } else if (m.mech === "portal") {
+      addHazard(330, 600, 52, "portalA", 9999, 0); addHazard(1270, 600, 52, "portalB", 9999, 0);
+    }
+    G.env = { mech: m.mech, mapIdx: idx, t: 7, zones: [], gustT: 0,
+      gustDir: 1, rock: null, shrinkR: 900, portalCd: 0, announced: false };
+  }
+}
+
+/* ---- IA por arquétipo (45 inimigos exclusivos) ---- */
+function archSound(e) {
+  var fam = e.def.shape;
+  if (fam === "machine") AudioSys.tone(520, 0.09, "square", 0.035, 300);
+  else if (fam === "ghost") AudioSys.tone(880, 0.16, "sine", 0.04, 440);
+  else if (fam === "flyer" || fam === "dino") AudioSys.screech();
+  else AudioSys.grunt();
+}
+function updateArchEnemy(e, dt, dist, ang) {
+  var p = G.player, tgt = enemyTarget(e), def = e.def;
+  var arch = def.arch;
+  if (def.trait === "trail" && e.state !== "spawn") {
+    e.fireTrailT -= dt;
+    if (e.fireTrailT <= 0) {
+      e.fireTrailT = 0.34;
+      addHazard(e.x, e.y + 10, 30, def.mapIdx === 10 ? "acid" : "fire", 2.6, 5);
+    }
+  }
+  if (def.trait === "aura") {
+    e.auraT -= dt;
+    if (e.auraT <= 0) {
+      e.auraT = 0.4;
+      G.enemies.forEach(function (o) {
+        if (o !== e && !o.dead && Math.hypot(o.x - e.x, o.y - e.y) < 170) o.buffT = 0.55;
+      });
+    }
+  }
+  if (def.trait === "blink" && e.state === "chase" && dist > 260 && dist < 520 &&
+      e.atkCd <= 0) {
+    burst(e.x, e.y - 10, 12, [def.colors[3], def.colors[2]], 110, 0.4, 4);
+    var ba = ang + (Math.random() < 0.5 ? 0.7 : -0.7);
+    e.x = clampWorld(tgt.x + Math.cos(ba) * 130, 24);
+    e.y = clampWorldY(tgt.y + Math.sin(ba) * 130, 24);
+    burst(e.x, e.y - 10, 12, [def.colors[3], def.colors[2]], 110, 0.4, 4);
+    e.atkCd = 2.6; archSound(e);
+    return;
+  }
+  if (arch === "exploder") {
+    if (e.state === "windup") {
+      e.stateT -= dt;
+      if (Math.random() < 0.7) burst(e.x, e.y - e.r, 2, [def.colors[2], "#ffd166"], 70, 0.3, 4);
+      if (e.stateT <= 0) {
+        e.dead = true; e.fuseDone = true;
+        AudioSys.explosion(); addShake(5);
+        burst(e.x, e.y, 34, [def.colors[2], "#ff8a3d", "#ffd166"], 220, 0.7, 6);
+        addHazard(e.x, e.y, 62, "fire", 2.4, 6);
+        if (dist < 105 + p.r * 0.4) damagePlayer(e.dmg, ang, e);
+        damageObstaclesInRadius(e.x, e.y, 95, 80, e);
+        G.enemies.slice().forEach(function (o) {
+          if (o !== e && !o.dead && o.type !== "boss" &&
+              Math.hypot(o.x - e.x, o.y - e.y) < 95)
+            damageEnemy(o, 30, Math.atan2(o.y - e.y, o.x - e.x), 0, "explosion");
+        });
+      }
+      return;
+    }
+    e.facing = ang;
+    if (dist < e.atkRange + tgt.r && e.state === "chase") {
+      e.state = "windup"; e.stateT = e.windupMax; archSound(e); return;
+    }
+    steerMove(e, ang + Math.sin(G.time * 3 + e.phase) * 0.25, esp(e), dt);
+    e.walk += dt * 15;
+    return;
+  }
+  if (arch === "shooter" || arch === "summoner") {
+    e.facing = ang;
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.3) e.lockAng = ang;
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "recover"; e.stateT = 0.45; e.atkCd = e.cdMax;
+        archSound(e);
+        if (arch === "summoner") {
+          var m = campaignMap(def.mapIdx);
+          var alive = G.enemies.filter(function (o) { return !o.dead; }).length;
+          for (var si = 0; si < 2 && alive < HORDE.maxAlive; si++) {
+            var sa = Math.random() * Math.PI * 2;
+            spawnEnemy(m.enemyIds[si % 2], {
+              x: clampWorld(e.x + Math.cos(sa) * 90, 24),
+              y: clampWorldY(e.y + Math.sin(sa) * 90, 24) });
+            alive++;
+          }
+          floater(e.x, e.y - e.r - 30, "✦ " + def.name + " chama reforço!",
+            def.colors[3], 14);
+        } else {
+          var shots = def.mapIdx >= 10 ? 2 : 1;
+          for (var qi = 0; qi < shots; qi++) {
+            var qa = e.lockAng + (qi - (shots - 1) / 2) * 0.14;
+            G.projectiles.push({ x: e.x + Math.cos(qa) * 20,
+              y: e.y - 14 + Math.sin(qa) * 20,
+              vx: Math.cos(qa) * 360, vy: Math.sin(qa) * 360,
+              dmg: e.dmg, life: 1.7, source: e, targetKind: e.targetKind,
+              kind: def.shape === "machine" || def.shape === "ghost" ? "plasma" : "stone" });
+          }
+        }
+      }
+      return;
+    }
+    var keepNear = arch === "summoner" ? 250 : 230, keepFar = arch === "summoner" ? 390 : 360;
+    if (dist < keepNear) steerMove(e, ang + Math.PI, esp(e), dt);
+    else if (dist > keepFar) steerMove(e, ang, esp(e), dt);
+    else steerMove(e, ang + e.orbitDir * Math.PI / 2, esp(e) * 0.55, dt);
+    e.walk += dt * 11;
+    e.orbitT -= dt;
+    if (e.orbitT <= 0) { e.orbitDir *= -1; e.orbitT = 2 + Math.random() * 2; }
+    if (dist < 430 && dist > 110 && e.atkCd <= 0 &&
+        !lineBlocked(e.x, e.y, tgt.x, tgt.y, 5)) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+    }
+    return;
+  }
+  if (arch === "flyer") {
+    if (e.state === "windup") {
+      e.stateT -= dt;
+      e.alt = Math.max(26, (e.alt || 46) - dt * 40);
+      if (e.stateT > e.windupMax * 0.35) { e.lockAng = ang; e.facing = ang; }
+      if (e.stateT <= 0) {
+        e.state = "strike"; e.stateT = 0.6; e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+        archSound(e);
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      e.alt = Math.max(6, (e.alt || 46) - dt * 90);
+      e.x = clampWorld(e.x + e.strikeDx * 530 * dt, e.r);
+      e.y = clampWorldY(e.y + e.strikeDy * 530 * dt, e.r);
+      e.walk += dt * 16;
+      if (!e.strikeHit && dist < e.r + tgt.r + 12) {
+        e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng);
+      }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.7; e.atkCd = e.cdMax; }
+      return;
+    }
+    e.alt = Math.min(50, (e.alt || 46) + dt * 55);
+    e.facing = ang;
+    var want = dist > 260 ? ang : dist < 170 ? ang + Math.PI * 0.8
+      : ang + e.orbitDir * 1.15;
+    e.x = clampWorld(e.x + Math.cos(want) * esp(e) * dt, e.r);
+    e.y = clampWorldY(e.y + Math.sin(want) * esp(e) * dt, e.r);
+    e.walk += dt * 10;
+    e.orbitT -= dt;
+    if (e.orbitT <= 0) { e.orbitDir *= -1; e.orbitT = 2.4 + Math.random() * 2; }
+    if (dist > 120 && dist < 350 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang;
+    }
+    return;
+  }
+  if (arch === "burrower") {
+    if (e.mode === "under") {
+      e.modeT -= dt;
+      e.burrowed = true;
+      if (Math.random() < 0.5)
+        burst(e.x, e.y + 8, 2, [def.colors[1], def.colors[0]], 60, 0.4, 4);
+      if (e.modeT <= 0) {
+        e.mode = "emergeTele"; e.modeT = 0.65;
+        e.diveX = tgt.x; e.diveY = tgt.y;
+      }
+      return;
+    }
+    if (e.mode === "emergeTele") {
+      e.modeT -= dt;
+      if (e.modeT > 0.25) { e.diveX = tgt.x; e.diveY = tgt.y; }
+      if (e.modeT <= 0) {
+        e.burrowed = false; e.mode = "chase";
+        e.x = clampWorld(e.diveX, 24); e.y = clampWorldY(e.diveY, 24);
+        burst(e.x, e.y, 26, [def.colors[1], def.colors[0], def.colors[2]], 170, 0.6, 5);
+        addShake(4); archSound(e);
+        if (Math.hypot(p.x - e.x, p.y - e.y) < 78 + p.r * 0.4)
+          damagePlayer(e.dmg + 3, Math.atan2(p.y - e.y, p.x - e.x), e);
+        damageObstaclesInRadius(e.x, e.y, 80, 60, e);
+        e.state = "recover"; e.stateT = 0.6; e.atkCd = e.cdMax;
+      }
+      return;
+    }
+    e.facing = ang;
+    if (dist > 220 && dist < 560 && e.atkCd <= 0) {
+      e.mode = "under"; e.modeT = 1.1; archSound(e); return;
+    }
+    if (e.state === "windup") {
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "strike"; e.stateT = 0.18; e.strikeHit = false;
+        e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+      }
+      return;
+    }
+    if (e.state === "strike") {
+      e.stateT -= dt;
+      moveEntity(e, e.strikeDx * 420 * dt, e.strikeDy * 420 * dt);
+      if (!e.strikeHit && dist < e.r + tgt.r + 10) {
+        e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng);
+      }
+      if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.5; e.atkCd = e.cdMax; }
+      return;
+    }
+    if (dist < e.atkRange + tgt.r && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    steerMove(e, ang, esp(e), dt); e.walk += dt * 13;
+    return;
+  }
+  if (arch === "charger" || arch === "tank") {
+    if (e.mode === "telegraph") {
+      e.modeT -= dt;
+      if (e.modeT > 0.3) { e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang); e.facing = ang; }
+      if (Math.random() < 0.6) burst(e.x - e.chargeDx * 24, e.y + 18, 2, [def.colors[1]], 60, 0.4, 4);
+      if (e.modeT <= 0) {
+        e.mode = "charge"; e.modeT = 0.55; e.chargeHit = false; archSound(e);
+      }
+      return;
+    }
+    if (e.mode === "charge") {
+      e.modeT -= dt;
+      e.hitWall = false;
+      moveEntity(e, e.chargeDx * (arch === "tank" ? 400 : 510) * dt,
+        e.chargeDy * (arch === "tank" ? 400 : 510) * dt);
+      e.walk += dt * 17;
+      smashObstacles(e, arch === "tank" ? 130 : 75, 14);
+      if (!e.chargeHit && dist < e.r + tgt.r + 8) {
+        e.chargeHit = true; hitTarget(e, e.dmg + 4, Math.atan2(e.chargeDy, e.chargeDx));
+      }
+      if (e.hitWall || e.modeT <= 0) {
+        e.mode = "stunned"; e.modeT = e.hitWall ? 1.0 : 0.5; e.atkCd = e.cdMax;
+        if (e.hitWall) { addShake(4); AudioSys.slam(); }
+      }
+      return;
+    }
+    if (e.mode === "stunned") {
+      e.modeT -= dt;
+      if (e.modeT <= 0) e.mode = "chase";
+      return;
+    }
+    e.facing = ang;
+    if (e.state === "windup") { /* pancada em área telegrafada */
+      if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+      e.stateT -= dt;
+      if (e.stateT <= 0) {
+        e.state = "recover"; e.stateT = 0.65; e.atkCd = e.cdMax;
+        AudioSys.slam(); addShake(dist < 300 ? 6 : 2);
+        burst(e.x + Math.cos(e.lockAng) * 44, e.y + 22, 18,
+          [def.colors[1], def.colors[0], "#e2c491"], 150, 0.55, 5);
+        if (dist < (arch === "tank" ? 112 : 92) + tgt.r * 0.4)
+          hitTarget(e, e.dmg, ang);
+        damageObstaclesInRadius(e.x + Math.cos(e.lockAng) * 50,
+          e.y + Math.sin(e.lockAng) * 50, 85, 70, e);
+      }
+      return;
+    }
+    var chargeMin = arch === "tank" ? 230 : 165;
+    if (dist > chargeMin && dist < 450 && e.atkCd <= 0 &&
+        !lineBlocked(e.x, e.y, tgt.x, tgt.y, 14)) {
+      e.mode = "telegraph"; e.modeT = arch === "tank" ? 0.75 : 0.6;
+      e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
+      return;
+    }
+    if (dist < e.atkRange + tgt.r + 26 && e.atkCd <= 0) {
+      e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+    }
+    if (dist > e.r + tgt.r - 2) {
+      steerMove(e, ang, esp(e), dt); e.walk += dt * (arch === "tank" ? 8 : 13);
+      if (arch === "tank") smashObstacles(e, 45, 8);
+    }
+    return;
+  }
+  /* chaser: persegue e dá bote telegrafado */
+  if (e.state === "windup") {
+    if (e.stateT > e.windupMax * 0.45) { e.lockAng = ang; e.facing = ang; }
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = "strike"; e.stateT = 0.17; e.strikeHit = false;
+      e.strikeDx = Math.cos(e.lockAng); e.strikeDy = Math.sin(e.lockAng);
+      archSound(e);
+    }
+    return;
+  }
+  if (e.state === "strike") {
+    e.stateT -= dt;
+    moveEntity(e, e.strikeDx * 450 * dt, e.strikeDy * 450 * dt);
+    e.walk += dt * 18;
+    if (!e.strikeHit && dist < e.r + tgt.r + 9) {
+      e.strikeHit = true; hitTarget(e, e.dmg, e.lockAng);
+    }
+    if (e.stateT <= 0) { e.state = "recover"; e.stateT = 0.45; e.atkCd = e.cdMax; }
+    return;
+  }
+  e.facing = ang;
+  if (dist < e.atkRange + tgt.r + 18 && e.atkCd <= 0) {
+    e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+  }
+  steerMove(e, ang + Math.sin(G.time * 2.6 + e.phase) * 0.22, esp(e), dt);
+  e.walk += dt * 15;
+}
+
+/* ---- chefes da campanha: fases 66/33 + destruição da arena ---- */
+function campaignBossDef(e) { return BOSSES[e.bossKind]; }
+function bossArenaAttack(e, x, y) {
+  var def = campaignBossDef(e), m = campaignMap(def.campaign);
+  addShake(9); AudioSys.slam();
+  burst(x, y, 42, [m.accent, m.prop2, "#e2c491", "#5b3a22"], 230, 0.8, 6);
+  var destroyed = damageObstaclesInRadius(x, y, 165, 320, e);
+  var hzKind = m.mech === "lava" ? "lava" : m.mech === "gas" ? "acid"
+    : m.mech === "avalanche" ? "ice" : "rubble";
+  addHazard(x, y, 105, hzKind, hzKind === "rubble" ? 9999 : 14,
+    hzKind === "ice" ? 0 : 7);
+  var p = G.player;
+  if (!p.dead && Math.hypot(p.x - x, p.y - y) < 150 + p.r * 0.4)
+    damagePlayer(Math.round(e.dmg * 1.15), Math.atan2(p.y - y, p.x - x), e);
+  floater(x, y - 70, destroyed > 0
+    ? "✸ " + def.name + " transformou a arena!"
+    : "✸ O golpe marcou o chão!", m.glow, 15);
+  return destroyed;
+}
+function updateCampaignBoss(e, dt, dist, ang) {
+  var p = G.player, def = campaignBossDef(e), m = campaignMap(def.campaign);
+  var phase = e.bossPhase || 1;
+  e.specialCd = Math.max(0, (e.specialCd === undefined ? 3.2 : e.specialCd) - dt);
+  e.arenaCd = Math.max(0, (e.arenaCd === undefined ? 9 : e.arenaCd) - dt);
+  e.chargeCd = Math.max(0, e.chargeCd - dt);
+  if (e.mode === "arenaTele") {
+    e.modeT -= dt;
+    if (e.modeT <= 0) {
+      e.zones.forEach(function (z) { bossArenaAttack(e, z.x, z.y); });
+      e.zones = [];
+      e.mode = "stunned"; e.modeT = 0.8;
+      e.arenaCd = phase === 3 ? 8.5 : phase === 2 ? 11 : 14;
+    }
+    return;
+  }
+  if (e.mode === "telegraph") {
+    e.modeT -= dt;
+    if (e.modeT > 0.32) { e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang); e.facing = ang; }
+    if (Math.random() < 0.7) burst(e.x - e.chargeDx * 34, e.y + 28, 2, [m.prop2], 65, 0.4, 4);
+    if (e.modeT <= 0) { e.mode = "charge"; e.modeT = 0.62; e.chargeHit = false; AudioSys.roar(); addShake(5); }
+    return;
+  }
+  if (e.mode === "charge") {
+    e.modeT -= dt;
+    e.hitWall = false;
+    moveEntity(e, e.chargeDx * 540 * dt, e.chargeDy * 540 * dt);
+    e.walk += dt * 17;
+    smashObstacles(e, 240, 18); /* chefe derruba estrutura no caminho */
+    if (!e.chargeHit && dist < e.r + p.r + 8) {
+      e.chargeHit = true;
+      damagePlayer(def.chargeDmg, Math.atan2(e.chargeDy, e.chargeDx), e);
+    }
+    if (e.hitWall || e.modeT <= 0) {
+      e.mode = "stunned"; e.modeT = e.hitWall ? 1.4 : 0.8;
+      e.chargeCd = phase === 3 ? 1.9 : 2.7;
+      if (e.hitWall) { addShake(10); AudioSys.slam(); }
+    }
+    return;
+  }
+  if (e.mode === "under") {
+    e.modeT -= dt; e.burrowed = true;
+    if (Math.random() < 0.8) burst(e.x, e.y + 16, 3, [m.prop2, m.accent], 80, 0.5, 5);
+    if (e.modeT <= 0) { e.mode = "emergeTele"; e.modeT = 0.8; e.diveX = p.x; e.diveY = p.y; }
+    return;
+  }
+  if (e.mode === "emergeTele") {
+    e.modeT -= dt;
+    if (e.modeT > 0.3) { e.diveX = p.x; e.diveY = p.y; }
+    if (e.modeT <= 0) {
+      e.burrowed = false; e.mode = "stunned"; e.modeT = 0.9;
+      e.x = clampWorld(e.diveX, 40); e.y = clampWorldY(e.diveY, 40);
+      bossArenaAttack(e, e.x, e.y);
+      AudioSys.roar();
+    }
+    return;
+  }
+  if (e.mode === "diveTele") {
+    e.modeT -= dt;
+    e.alt = Math.max(42, (e.alt || 80) - dt * 55);
+    if (e.modeT > 0.24) { e.lockAng = ang; e.facing = ang; }
+    if (e.modeT <= 0) {
+      e.mode = "dive"; e.modeT = 0.58; e.chargeHit = false;
+      e.chargeDx = Math.cos(e.lockAng); e.chargeDy = Math.sin(e.lockAng);
+      AudioSys.screech();
+    }
+    return;
+  }
+  if (e.mode === "dive") {
+    e.modeT -= dt;
+    e.alt = Math.max(8, (e.alt || 80) - dt * 130);
+    e.x = clampWorld(e.x + e.chargeDx * 580 * dt, e.r);
+    e.y = clampWorldY(e.y + e.chargeDy * 580 * dt, e.r);
+    e.walk += dt * 15;
+    if (!e.chargeHit && dist < e.r + p.r + 12) {
+      e.chargeHit = true;
+      damagePlayer(def.chargeDmg, Math.atan2(e.chargeDy, e.chargeDx), e);
+    }
+    if (e.modeT <= 0) {
+      e.diveCount--;
+      if (e.diveCount > 0) { e.mode = "diveTele"; e.modeT = phase === 3 ? 0.45 : 0.58; }
+      else {
+        e.mode = "landed"; e.modeT = 2.6; e.alt = 0;
+        floater(e.x, e.y - 80, "Pousou! Bata agora", "#ffd166", 16);
+        damageObstaclesInRadius(e.x, e.y, 120, 200, e);
+        addShake(7); AudioSys.slam();
+      }
+    }
+    return;
+  }
+  if (e.mode === "landed" || e.mode === "stunned") {
+    e.modeT -= dt;
+    if (e.modeT <= 0) { e.mode = "chase"; e.specialCd = Math.min(e.specialCd, 1.6); }
+    return;
+  }
+  if (e.state === "windup") { /* pancada em área */
+    if (e.stateT > e.windupMax * 0.4) { e.lockAng = ang; e.facing = ang; }
+    e.stateT -= dt;
+    if (e.stateT <= 0) {
+      e.state = "chase"; e.atkCd = e.cdMax;
+      AudioSys.slam(); addShake(dist < 320 ? 8 : 3);
+      burst(e.x + Math.cos(e.lockAng) * 58, e.y + 26, 24,
+        [m.accent, m.prop2, "#e2c491"], 185, 0.6, 6);
+      if (dist < 132 + p.r * 0.4) damagePlayer(e.dmg, ang, e);
+      damageObstaclesInRadius(e.x + Math.cos(e.lockAng) * 58,
+        e.y + Math.sin(e.lockAng) * 58, 95, 150, e);
+    }
+    return;
+  }
+  e.facing = ang;
+  /* ataque que transforma a arena (telegrafado, marca persistente) */
+  if (e.arenaCd <= 0 && dist > 120) {
+    e.mode = "arenaTele"; e.modeT = 0.95;
+    e.zones = [{ x: p.x, y: p.y, r: 150 }];
+    if (phase >= 2) {
+      var best = null, bestD = 1e9;
+      obstacles.forEach(function (o) {
+        if (o.dead || !o.destructible) return;
+        var d = Math.hypot(o.x + o.w / 2 - e.x, o.y + o.h / 2 - e.y);
+        if (d < bestD) { bestD = d; best = o; }
+      });
+      if (best) e.zones.push({ x: best.x + best.w / 2, y: best.y + best.h / 2, r: 150 });
+    }
+    showBanner(def.name.toUpperCase() + " VAI TRANSFORMAR A ARENA!",
+      "Saia dos círculos — o chão vai mudar de verdade");
+    AudioSys.tone(98, 0.5, "sawtooth", 0.09, 55);
+    return;
+  }
+  if (e.specialCd <= 0) {
+    e.specialCd = phase === 3 ? 4.6 : phase === 2 ? 5.8 : 7.2;
+    if (def.arch === "charger" || def.arch === "slam") {
+      if (dist > 190 && dist < 520 && !lineBlocked(e.x, e.y, p.x, p.y, 18)) {
+        e.mode = "telegraph"; e.modeT = phase === 3 ? 0.6 : 0.78;
+        e.chargeDx = Math.cos(ang); e.chargeDy = Math.sin(ang);
+        AudioSys.tone(140, 0.3, "sawtooth", 0.06, 80);
+        return;
+      }
+      e.specialCd = 1.2;
+    } else if (def.arch === "burrower") {
+      e.mode = "under"; e.modeT = 1.3; AudioSys.roar(); return;
+    } else if (def.arch === "flyer") {
+      e.diveCount = phase === 3 ? 4 : 3;
+      e.mode = "diveTele"; e.modeT = 0.62; e.alt = 80; AudioSys.screech(); return;
+    } else if (def.arch === "blink") {
+      burst(e.x, e.y - 20, 26, [m.glow, m.accent], 160, 0.6, 5);
+      var ba = ang + (Math.random() < 0.5 ? 0.9 : -0.9);
+      e.x = clampWorld(p.x + Math.cos(ba) * 240, 40);
+      e.y = clampWorldY(p.y + Math.sin(ba) * 240, 40);
+      burst(e.x, e.y - 20, 26, [m.glow, m.accent], 160, 0.6, 5);
+      var n = phase === 3 ? 10 : phase === 2 ? 8 : 6;
+      for (var qi = 0; qi < n; qi++) {
+        var qa = qi / n * Math.PI * 2 + Math.random() * 0.2;
+        G.projectiles.push({ x: e.x, y: e.y - 18,
+          vx: Math.cos(qa) * 300, vy: Math.sin(qa) * 300,
+          dmg: Math.round(e.dmg * 0.8), life: 1.8, source: e,
+          targetKind: "player", kind: "plasma" });
+      }
+      floater(e.x, e.y - e.r - 44, "✦ " + def.name + " rasgou o espaço!", m.glow, 15);
+      return;
+    } else if (def.arch === "shooter") {
+      var shots = phase === 3 ? 5 : 3;
+      for (var si = 0; si < shots; si++) {
+        var sa = ang + (si - (shots - 1) / 2) * 0.17;
+        G.projectiles.push({ x: e.x + Math.cos(sa) * 30,
+          y: e.y - 18 + Math.sin(sa) * 30,
+          vx: Math.cos(sa) * 380, vy: Math.sin(sa) * 380,
+          dmg: e.dmg, life: 1.8, source: e, targetKind: "player", kind: "plasma" });
+      }
+      AudioSys.sling();
+      return;
+    } else if (def.arch === "summoner") {
+      var alive = G.enemies.filter(function (o) { return !o.dead; }).length;
+      var count = phase === 3 ? 3 : 2;
+      for (var mi = 0; mi < count && alive < HORDE.maxAlive; mi++) {
+        var ma = mi / count * Math.PI * 2 + 0.5;
+        spawnEnemy(m.enemyIds[mi % 3], {
+          x: clampWorld(e.x + Math.cos(ma) * 130, 30),
+          y: clampWorldY(e.y + Math.sin(ma) * 100, 30) });
+        alive++;
+      }
+      floater(e.x, e.y - e.r - 48, "✦ " + def.name + " chama os seus!", m.glow, 15);
+      AudioSys.roar();
+      return;
+    }
+  }
+  if (def.arch === "flyer") e.alt = Math.min(84, (e.alt || 0) + dt * 60);
+  if (dist < e.atkRange + p.r && e.atkCd <= 0) {
+    e.state = "windup"; e.stateT = e.windupMax; e.lockAng = ang; return;
+  }
+  if (dist > e.r + p.r - 2) {
+    if (def.arch === "flyer") {
+      e.x = clampWorld(e.x + Math.cos(ang) * e.speed * dt, e.r);
+      e.y = clampWorldY(e.y + Math.sin(ang) * e.speed * dt, e.r);
+    } else steerMove(e, ang, e.speed, dt);
+    e.walk += dt * 8;
+  }
+}
+function campaignBossPhase(e, phase) {
+  var def = campaignBossDef(e), m = campaignMap(def.campaign);
+  AudioSys.roar();
+  if (phase === 2) {
+    showBanner(def.name.toUpperCase() + " — FASE 2!",
+      m.mechName + ": a arena começa a ceder");
+    /* derruba as duas estruturas mais próximas: marca permanente */
+    var sorted = obstacles.filter(function (o) { return !o.dead && o.destructible; })
+      .sort(function (a, b) {
+        return Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y);
+      });
+    sorted.slice(0, 2).forEach(function (o) { damageObstacle(o, 999, e); });
+    e.arenaCd = Math.min(e.arenaCd || 9, 3);
+  } else {
+    showBanner(def.name.toUpperCase() + " — FASE FINAL!",
+      "Ataques mais rápidos e a arena transformada");
+    e.speed = Math.round(e.speed * 1.14);
+    addHazard(e.x, e.y, 130, m.mech === "lava" ? "lava" : "rubble", 9999, 6);
+    var alive = G.enemies.filter(function (o) { return !o.dead; }).length;
+    for (var i = 0; i < 2 && alive < HORDE.maxAlive; i++) {
+      spawnEnemy(m.enemyIds[i % 3], {
+        x: clampWorld(e.x + (i ? 150 : -150), 30), y: clampWorldY(e.y + 60, 30) });
+      alive++;
+    }
+    e.arenaCd = Math.min(e.arenaCd || 9, 2);
+  }
+}
+
+/* ---- mecânica ambiental de cada mapa + zonas de perigo ---- */
+function envZone(x, y, r, t, kind) {
+  G.env.zones.push({ x: x, y: y, r: r, t: t, max: t, kind: kind });
+}
+function updateCampaignEnvironment(dt) {
+  if (!G.hazards) G.hazards = [];
+  var p = G.player;
+  /* hazards: dano por tick, empurrão, lentidão, portais */
+  for (var i = G.hazards.length - 1; i >= 0; i--) {
+    var hz = G.hazards[i];
+    hz.life -= dt;
+    if (hz.life <= 0) { G.hazards.splice(i, 1); continue; }
+    var inP = !p.dead && Math.hypot(p.x - hz.x, p.y - hz.y) < hz.r;
+    if (hz.kind === "ice" && inP && p.dodgeT <= 0) {
+      moveEntity(p, (p.kx || 0) * 0.4 * dt + Math.cos(p.facing) * 26 * dt,
+        Math.sin(p.facing) * 26 * dt);
+    }
+    if ((hz.kind === "current" || hz.kind === "conveyor") && inP) {
+      var dir = hz.y < 600 ? 1 : -1;
+      moveEntity(p, dir * 120 * dt, 0);
+    }
+    if ((hz.kind === "portalA" || hz.kind === "portalB") && inP &&
+        G.env && G.env.portalCd <= 0) {
+      var other = G.hazards.filter(function (o) {
+        return o.kind === (hz.kind === "portalA" ? "portalB" : "portalA");
+      })[0];
+      if (other) {
+        burst(p.x, p.y - 10, 20, ["#b388ff", "#7dd8ff"], 150, 0.5, 5);
+        p.x = other.x; p.y = other.y + 70;
+        G.env.portalCd = 1.6;
+        burst(p.x, p.y - 10, 20, ["#b388ff", "#7dd8ff"], 150, 0.5, 5);
+        floater(p.x, p.y - 54, "✦ Portal!", "#b388ff", 15);
+        AudioSys.tone(660, 0.2, "sine", 0.05, 990);
+        clampCam(true);
+      }
+    }
+    if (hz.dps > 0) {
+      hz.tickT -= dt;
+      if (hz.tickT <= 0) {
+        hz.tickT = 0.75;
+        if (inP && p.dodgeT <= 0) {
+          var saved = p.iframes; p.iframes = 0;
+          damagePlayer(hz.dps, Math.atan2(p.y - hz.y, p.x - hz.x), null);
+          p.iframes = Math.max(p.iframes, Math.min(saved, 0.25));
+        }
+        G.enemies.slice().forEach(function (e) {
+          if (!e.dead && e.type !== "boss" && e.state !== "spawn" &&
+              Math.hypot(e.x - hz.x, e.y - hz.y) < hz.r)
+            damageEnemy(e, hz.dps + 3, e.facing, 0, "hazard");
+        });
+      }
+    }
+  }
+  var env = G.env;
+  if (!env || G.state !== "playing" || !G.node || !G.mission || !G.mission.started)
+    return;
+  env.portalCd = Math.max(0, (env.portalCd || 0) - dt);
+  var m = campaignMap(env.mapIdx);
+  if (!m) return;
+  if (!env.announced) {
+    env.announced = true;
+    floater(p.x, p.y - 84, "◆ " + m.mechName, m.glow, 15);
+  }
+  /* zonas telegrafadas pendentes */
+  for (var zi = env.zones.length - 1; zi >= 0; zi--) {
+    var z = env.zones[zi];
+    z.t -= dt;
+    if (z.t > 0) continue;
+    env.zones.splice(zi, 1);
+    addShake(6); AudioSys.slam();
+    burst(z.x, z.y, 30, [m.accent, m.prop2, "#e2c491"], 200, 0.65, 6);
+    if (!p.dead && Math.hypot(p.x - z.x, p.y - z.y) < z.r + p.r * 0.4)
+      damagePlayer(z.dmg || 14, Math.atan2(p.y - z.y, p.x - z.x), null);
+    G.enemies.slice().forEach(function (e) {
+      if (!e.dead && e.type !== "boss" &&
+          Math.hypot(e.x - z.x, e.y - z.y) < z.r)
+        damageEnemy(e, 26, Math.atan2(e.y - z.y, e.x - z.x), 0, "env");
+    });
+    if (z.kind === "collapse" || z.kind === "quake" || z.kind === "shelling" ||
+        z.kind === "traps" || z.kind === "press") {
+      damageObstaclesInRadius(z.x, z.y, z.r, 190, "env");
+      addHazard(z.x, z.y, z.r * 0.7, "rubble", 9999, 4);
+    } else if (z.kind === "lava") {
+      addHazard(z.x, z.y, z.r * 0.85, "lava", 9999, 9);
+      damageObstaclesInRadius(z.x, z.y, z.r, 160, "env");
+    } else if (z.kind === "roots") {
+      addOb("root", z.x - 30, z.y - 30, 60, 60, { c1: m.prop, c2: m.prop2 });
+      buildObstacleGrid();
+      addHazard(z.x, z.y, 90, "gas", 6, 3);
+    } else if (z.kind === "gas") {
+      addHazard(z.x, z.y, z.r, "gas", 9, 6);
+    } else if (z.kind === "wind") {
+      if (!p.dead && Math.hypot(p.x - z.x, p.y - z.y) < z.r + 30) {
+        p.kx += env.gustDir * 520; p.ky -= 160;
+      }
+    }
+  }
+  /* rocha rolando (Vale dos Colossos) */
+  if (env.rock) {
+    var rk = env.rock;
+    rk.x += rk.vx * dt; rk.y += rk.vy * dt; rk.rot += dt * 6;
+    if (Math.random() < 0.7) burst(rk.x, rk.y + 26, 2, [m.prop2], 70, 0.4, 4);
+    smashObstacles({ x: rk.x, y: rk.y, r: 34 }, 200, 10);
+    if (!rk.hit && !p.dead && Math.hypot(p.x - rk.x, p.y - rk.y) < 52) {
+      rk.hit = true;
+      damagePlayer(18, Math.atan2(p.y - rk.y, p.x - rk.x), null);
+      p.kx += rk.vx * 0.9;
+    }
+    G.enemies.slice().forEach(function (e) {
+      if (!e.dead && e.type !== "boss" && Math.hypot(e.x - rk.x, e.y - rk.y) < 50)
+        damageEnemy(e, 40, Math.atan2(e.y - rk.y, e.x - rk.x), 0, "env");
+    });
+    if (rk.x < -80 || rk.x > WORLD.w + 80 || rk.y > WORLD.h + 80) env.rock = null;
+  }
+  /* rajadas (tempestade de areia / vento / inundação) */
+  if (env.gustT > 0) {
+    env.gustT -= dt;
+    var force = env.mech === "sandstorm" ? 150 : env.mech === "wind" ? 190 : 130;
+    if (!p.dead && p.dodgeT <= 0) moveEntity(p, env.gustDir * force * dt, 0);
+    G.enemies.forEach(function (e) {
+      if (!e.dead && e.type !== "boss") moveEntity(e, env.gustDir * force * 0.7 * dt, 0);
+    });
+    if (Math.random() < 0.8)
+      burst(p.x - env.gustDir * 320, p.y + (Math.random() * 300 - 150), 3,
+        [m.accent, m.prop2], 160, 0.5, 4);
+  }
+  /* arena encolhendo (Fortaleza do Fim) */
+  if (env.mech === "shrink") {
+    var bossNode = G.node.type === "boss";
+    var target = bossNode && G.boss && !G.boss.dead
+      ? 900 - (1 - G.boss.hp / G.boss.maxHp) * 480
+      : Math.max(430, 900 - G.missionT * 4.5);
+    env.shrinkR += (target - env.shrinkR) * Math.min(1, dt * 0.25);
+    var dCenter = Math.hypot(p.x - 800, p.y - 600);
+    if (!p.dead && dCenter > env.shrinkR) {
+      env.outT = (env.outT || 0) - dt;
+      if (env.outT <= 0) {
+        env.outT = 0.8;
+        var sv = p.iframes; p.iframes = 0;
+        damagePlayer(7, Math.atan2(600 - p.y, 800 - p.x), null);
+        p.iframes = Math.max(p.iframes, Math.min(sv, 0.25));
+        floater(p.x, p.y - 54, "⚠ Fora do anel seguro!", "#ff8a7a", 15);
+      }
+    }
+  }
+  env.t -= dt;
+  if (env.t > 0) return;
+  var hard = 1 + env.mapIdx * 0.02;
+  switch (env.mech) {
+    case "shelling":
+      env.t = 9 / hard;
+      envZone(p.x + (Math.random() * 160 - 80), p.y + (Math.random() * 140 - 70), 105, 1.0, "shelling");
+      floater(p.x, p.y - 84, "⚠ Artilharia!", "#ffb37a", 15);
+      break;
+    case "sandstorm":
+      env.t = 11; env.gustT = 3.2; env.gustDir = Math.random() < 0.5 ? -1 : 1;
+      showBanner("TEMPESTADE DE AREIA!", "A rajada empurra todo mundo — use a cobertura");
+      AudioSys.wind(true);
+      break;
+    case "collapse":
+      env.t = 10 / hard;
+      envZone(p.x, p.y, 115, 1.05, "collapse");
+      envZone(300 + Math.random() * 1000, 260 + Math.random() * 680, 115, 1.3, "collapse");
+      floater(p.x, p.y - 84, "⚠ O prédio vai desabar!", "#a8ff7a", 15);
+      break;
+    case "roots":
+      env.t = 9;
+      envZone(p.x + (Math.random() * 220 - 110), p.y + (Math.random() * 180 - 90), 70, 0.9, "roots");
+      floater(p.x, p.y - 84, "◆ Raízes rompem o solo!", m.glow, 15);
+      break;
+    case "quake":
+      env.t = 10 / hard; addShake(5);
+      envZone(p.x, p.y, 110, 1.0, "quake");
+      showBanner("TREMOR!", "O teto da mina está cedendo — saia do círculo");
+      AudioSys.slam();
+      break;
+    case "avalanche":
+      env.t = 11; env.gustT = 1.6; env.gustDir = 0;
+      envZone(p.x, 240, 150, 1.1, "collapse");
+      envZone(p.x, p.y, 120, 1.25, "collapse");
+      showBanner("AVALANCHE!", "Neve e gelo descendo — cuidado com o chão escorregadio");
+      AudioSys.wind(true);
+      break;
+    case "lava":
+      env.t = 9.5 / hard;
+      envZone(p.x + (Math.random() * 200 - 100), p.y + (Math.random() * 160 - 80), 95, 1.05, "lava");
+      floater(p.x, p.y - 84, "⚠ Erupção!", "#ff8a3d", 15);
+      break;
+    case "current":
+      env.t = 12; env.gustT = 2.6; env.gustDir = Math.random() < 0.5 ? -1 : 1;
+      showBanner("SURTO DE INUNDAÇÃO!", "A corrente varre a arena");
+      AudioSys.wind(false);
+      break;
+    case "traps":
+      env.t = 8.5 / hard;
+      envZone(p.x, p.y, 88, 0.85, "traps");
+      envZone(360 + Math.random() * 880, 300 + Math.random() * 600, 88, 1.1, "traps");
+      floater(p.x, p.y - 84, "⚠ Armadilha antiga!", "#ffd166", 15);
+      break;
+    case "gas":
+      env.t = 10;
+      envZone(p.x + (Math.random() * 260 - 130), p.y + (Math.random() * 200 - 100), 110, 0.9, "gas");
+      floater(p.x, p.y - 84, "◆ Nuvem de gás!", m.glow, 15);
+      break;
+    case "wind":
+      env.t = 10; env.gustT = 2.8; env.gustDir = Math.random() < 0.5 ? -1 : 1;
+      envZone(p.x, p.y, 110, 1.0, "wind");
+      showBanner("RAJADA!", "Segure-se — a beirada é queda");
+      AudioSys.wind(true);
+      break;
+    case "conveyor":
+      env.t = 8.5 / hard;
+      envZone(p.x, p.y, 100, 0.95, "press");
+      floater(p.x, p.y - 84, "⚠ Prensa descendo!", "#ffb37a", 15);
+      break;
+    case "portal":
+      env.t = 13;
+      G.enemies.forEach(function (e) {
+        if (!e.dead && e.type !== "boss" && Math.random() < 0.4) {
+          burst(e.x, e.y - 10, 10, ["#b388ff"], 110, 0.4, 4);
+          e.x = clampWorld(1600 - e.x, 30); e.y = clampWorldY(1200 - e.y, 30);
+          burst(e.x, e.y - 10, 10, ["#b388ff"], 110, 0.4, 4);
+        }
+      });
+      floater(p.x, p.y - 84, "✦ A dimensão reposicionou os bichos!", "#b388ff", 15);
+      break;
+    case "rockroll":
+      env.t = 10.5;
+      var fromLeft = Math.random() < 0.5;
+      env.rock = { x: fromLeft ? 60 : WORLD.w - 60, y: 240 + Math.random() * 720,
+        vx: (fromLeft ? 1 : -1) * 265, vy: 34, rot: 0, hit: false };
+      showBanner("ROCHA ROLANDO!", "Ela derruba cobertura e quem estiver no caminho");
+      AudioSys.slam();
+      break;
+    case "shrink":
+      env.t = 12;
+      floater(p.x, p.y - 84, "⚠ O anel seguro encolheu!", "#ff8a7a", 15);
+      break;
+    default:
+      env.t = 10;
+  }
+}
+
+/* ---- desenho: inimigos/chefes da campanha por forma + paleta ---- */
+function drawCampaignCreature(e, isBoss) {
+  var def = isBoss ? campaignBossDef(e) : e.def;
+  var shape = def.shape, cols = def.colors;
+  var s = isBoss ? 2.1 : 1;
+  var bob = Math.abs(Math.sin(e.walk)) * 3 * s;
+  var alt = e.alt || 0;
+  shadow(e.x, e.y + e.r * 0.75, e.r * 1.05);
+  if (e.burrowed) {
+    R(e.x - 30 * s, e.y - 8 * s, 60 * s, 16 * s, cols[1]);
+    R(e.x - 18 * s, e.y - 16 * s, 36 * s, 12 * s, cols[0]);
+    R(e.x - 6 * s, e.y - 22 * s, 12 * s, 8 * s, cols[2]);
+    if (e.mode === "emergeTele" || e.mode === "under")
+      label(e.x, e.y - 44 * s, "⚠ embaixo!");
+    return;
+  }
+  ctx.save();
+  ctx.translate(Math.round(e.x), Math.round(e.y - alt));
+  animApply(e, 14 * s);
+  ctx.scale((Math.cos(e.facing) < -0.15 ? -1 : 1) * s, s);
+  FLASH_ENT = e;
+  var wind = e.state === "windup" || e.mode === "telegraph" || e.mode === "arenaTele";
+  if (wind) { /* telegrafia forma+cor: anel de aviso no corpo */
+    ctx.strokeStyle = "rgba(255,90,60,.9)"; ctx.lineWidth = 2.5 / s;
+    ctx.beginPath(); ctx.ellipse(0, 2, e.r / s + 10, (e.r / s + 10) * 0.5, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  var leg = Math.sin(e.walk) * 5;
+  if (shape === "quad" || shape === "dino") {
+    R(-14 + leg * 0.5, 2, 6, 13, C(cols[1])); R(8 - leg * 0.5, 2, 6, 13, C(cols[1]));
+    R(-18, -12 - bob, 36, 17, C(cols[0])); R(-18, -12 - bob, 36, 6, C(cols[2]));
+    R(-27, -16 - bob, 11, 6, C(cols[1])); /* cauda */
+    R(14, -20 - bob, 15, 14, C(cols[0])); R(25, -13 - bob, 9, 7, C(cols[1]));
+    R(19, -16 - bob, 4, 4, C("#fff3dd")); R(28, -11 - bob, 3, 3, C("#241a10"));
+    if (shape === "dino") {
+      for (var di = 0; di < 4; di++)
+        R(-14 + di * 9, -22 - bob, 6, 11, C(cols[3]));
+      R(12, -27 - bob, 8, 8, C(cols[3]));
+    } else {
+      R(13, -27 - bob, 6, 9, C(cols[1])); R(21, -26 - bob, 6, 8, C(cols[1]));
+    }
+  } else if (shape === "serpent") {
+    for (var si2 = 0; si2 < 4; si2++) {
+      var sx2 = -si2 * 11, sy2 = Math.sin(e.walk * 1.4 + si2 * 1.2) * 4;
+      R(sx2 - 9, -9 - bob * 0.4 + sy2, 18, 15, C(si2 % 2 ? cols[1] : cols[0]));
+      R(sx2 - 9, -9 - bob * 0.4 + sy2, 18, 5, C(cols[2]));
+    }
+    R(6, -22 - bob, 17, 15, C(cols[0])); R(19, -15 - bob, 9, 7, C(cols[1]));
+    R(13, -18 - bob, 4, 4, C("#ff3b2f")); R(26, -12 - bob, 7, 3, C(cols[3]));
+    R(8, -30 - bob, 5, 9, C(cols[3])); R(16, -29 - bob, 5, 8, C(cols[3]));
+  } else if (shape === "flyer") {
+    var flap = Math.sin(e.walk * 2.2) * 10;
+    R(-26, -20 - bob - flap, 24, 9, C(cols[1])); R(4, -20 - bob - flap, 24, 9, C(cols[1]));
+    R(-12, -13 - bob, 24, 16, C(cols[0])); R(-12, -13 - bob, 24, 6, C(cols[2]));
+    R(8, -19 - bob, 13, 12, C(cols[0])); R(19, -14 - bob, 10, 5, C(cols[3]));
+    R(13, -15 - bob, 4, 4, C("#241a10"));
+    R(-20, -6 - bob, 10, 6, C(cols[3]));
+  } else if (shape === "blob") {
+    var squash = 1 + Math.sin(e.walk * 1.8) * 0.12;
+    ctx.scale(squash, 2 - squash > 0 ? 1 / squash : 1);
+    R(-16, -16 - bob, 32, 26, C(cols[0])); R(-16, -16 - bob, 32, 8, C(cols[2]));
+    R(-10, -24 - bob, 20, 10, C(cols[0]));
+    R(-8, -14 - bob, 5, 6, C("#fff3dd")); R(4, -14 - bob, 5, 6, C("#fff3dd"));
+    R(-6, -12 - bob, 3, 3, C("#241a10")); R(6, -12 - bob, 3, 3, C("#241a10"));
+    R(-4, -4 - bob, 9, 4, C(cols[1]));
+    R(-13, -20 - bob, 5, 5, C(cols[3])); R(9, -21 - bob, 5, 5, C(cols[3]));
+  } else if (shape === "crab") {
+    R(-20 + leg * 0.4, 0, 6, 12, C(cols[1])); R(-8 - leg * 0.4, 2, 6, 11, C(cols[1]));
+    R(6 + leg * 0.4, 2, 6, 11, C(cols[1])); R(16 - leg * 0.4, 0, 6, 12, C(cols[1]));
+    R(-19, -15 - bob, 38, 19, C(cols[0])); R(-19, -15 - bob, 38, 7, C(cols[2]));
+    R(16, -24 - bob, 14, 12, C(cols[0])); R(26, -28 - bob, 10, 8, C(cols[3]));
+    R(-30, -22 - bob, 13, 11, C(cols[0])); R(-36, -26 - bob, 9, 7, C(cols[3]));
+    R(-6, -21 - bob, 4, 7, C(cols[1])); R(5, -21 - bob, 4, 7, C(cols[1]));
+    R(-6, -24 - bob, 4, 4, C("#ff3b2f")); R(5, -24 - bob, 4, 4, C("#ff3b2f"));
+  } else if (shape === "machine") {
+    R(-13 + leg * 0.4, 2, 7, 13, C(cols[1])); R(7 - leg * 0.4, 2, 7, 13, C(cols[1]));
+    R(-16, -18 - bob, 32, 22, C(cols[0])); R(-16, -18 - bob, 32, 7, C(cols[2]));
+    R(-6, -12 - bob, 12, 9, C(cols[3])); /* núcleo */
+    R(-22, -14 - bob, 7, 16, C(cols[1])); R(15, -14 - bob, 7, 16, C(cols[1]));
+    R(-9, -31 - bob, 18, 14, C(cols[0]));
+    R(-5, -26 - bob, 10, 5, C("#ff3b2f")); /* visor */
+    R(6, -38 - bob, 3, 8, C(cols[1])); R(4, -41 - bob, 7, 5, C(cols[3]));
+  } else if (shape === "plant") {
+    R(-6, -4, 12, 18, C(cols[1]));
+    for (var pi = 0; pi < 5; pi++) {
+      var pa = -0.9 + pi * 0.45 + Math.sin(e.walk + pi) * 0.12;
+      R(Math.cos(pa) * 16 - 4, -18 - bob + Math.sin(pa) * 12, 9, 16, C(pi % 2 ? cols[0] : cols[2]));
+    }
+    R(-13, -26 - bob, 26, 20, C(cols[0])); R(-13, -26 - bob, 26, 7, C(cols[2]));
+    R(-7, -18 - bob, 5, 6, C(cols[3])); R(4, -18 - bob, 5, 6, C(cols[3]));
+    R(-3, -9 - bob, 8, 4, C(cols[1]));
+  } else if (shape === "ghost") {
+    ctx.globalAlpha = 0.88;
+    R(-14, -28 - bob, 28, 34, C(cols[0])); R(-14, -28 - bob, 28, 9, C(cols[2]));
+    for (var gi = 0; gi < 4; gi++)
+      R(-14 + gi * 8, 4 - bob + Math.sin(e.walk * 2 + gi * 1.6) * 3, 7, 9, C(cols[1]));
+    R(-9, -20 - bob, 6, 8, C(cols[3])); R(4, -20 - bob, 6, 8, C(cols[3]));
+    R(-3, -9 - bob, 7, 9, C("#140d1f"));
+    R(-21, -16 - bob, 7, 18, C(cols[1])); R(14, -16 - bob, 7, 18, C(cols[1]));
+    ctx.globalAlpha = 1;
+  } else { /* biped */
+    R(-9 + leg * 0.5, 2, 7, 13, C(cols[1])); R(3 - leg * 0.5, 2, 7, 13, C(cols[1]));
+    R(-13, -17 - bob, 26, 21, C(cols[0])); R(-13, -17 - bob, 26, 7, C(cols[2]));
+    R(-19, -14 - bob, 7, 16, C(cols[1])); R(12, -14 - bob, 7, 16, C(cols[1]));
+    R(-8, -31 - bob, 17, 15, C(cols[0]));
+    R(-4, -25 - bob, 4, 4, C("#ff3b2f")); R(4, -25 - bob, 4, 4, C("#ff3b2f"));
+    R(-9, -36 - bob, 19, 6, C(cols[3])); /* crista/capacete do bioma */
+    R(14, -10 - bob, 12, 5, C(cols[3])); /* arma/garra */
+  }
+  if (isBoss) {
+    R(-16, -46 - bob, 32, 7, C(cols[3]));
+    for (var ci = 0; ci < 4; ci++) R(-15 + ci * 9, -55 - bob, 6, 10, C(cols[3]));
+  }
+  ctx.restore();
+  if (e.mode === "emergeTele")
+    label(e.x, e.y - e.r - 30, "⚠ " + def.name + " emergindo!");
+}
+function drawHazardsAndEnv() {
+  if (G.debris) G.debris.forEach(function (d) {
+    if (d.x < RC.x - 90 || d.x > RC.x + view.w + 90 ||
+        d.y < RC.y - 90 || d.y > RC.y + view.h + 90) return;
+    ctx.globalAlpha = 0.85;
+    R(d.x + 4, d.y + d.h - 12, d.w - 8, 12, d.c1 || "#5c4a3a");
+    R(d.x + 10, d.y + d.h - 20, d.w * 0.4, 10, d.c2 || "#75604c");
+    R(d.x + d.w * 0.55, d.y + d.h - 17, d.w * 0.3, 8, d.c1 || "#5c4a3a");
+    ctx.globalAlpha = 1;
+  });
+  if (G.hazards) G.hazards.forEach(function (hz) {
+    if (hz.x < RC.x - 240 || hz.x > RC.x + view.w + 240 ||
+        hz.y < RC.y - 240 || hz.y > RC.y + view.h + 240) return;
+    var fade = hz.maxLife > 900 ? 1 : Math.min(1, hz.life / 1.2);
+    var col = hz.kind === "lava" ? "255,110,40" : hz.kind === "acid" ? "140,230,60"
+      : hz.kind === "gas" ? "170,220,90" : hz.kind === "ice" ? "170,225,250"
+      : hz.kind === "current" || hz.kind === "conveyor" ? "87,199,216"
+      : hz.kind === "portalA" || hz.kind === "portalB" ? "179,136,255"
+      : hz.kind === "fire" ? "255,138,61" : "150,125,95";
+    ctx.globalAlpha = (hz.kind === "rubble" ? 0.4 : 0.34) * fade;
+    ctx.fillStyle = "rgb(" + col + ")";
+    ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.75 * fade;
+    ctx.strokeStyle = "rgb(" + col + ")"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(hz.x, hz.y, hz.r, hz.r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    if (hz.kind === "lava" || hz.kind === "fire") {
+      for (var fi = 0; fi < 4; fi++) {
+        var fx = hz.x + Math.sin(hz.seed + fi * 2.2) * hz.r * 0.55;
+        var fh = 12 + Math.sin(G.time * 13 + hz.seed + fi * 1.7) * 6;
+        R(fx - 3, hz.y - fh, 7, fh, fi % 2 ? "#ff8a3d" : "#ffd166");
+      }
+    } else if (hz.kind === "portalA" || hz.kind === "portalB") {
+      var pulse = 1 + Math.sin(G.time * 5 + hz.seed) * 0.08;
+      ctx.strokeStyle = "rgba(179,136,255,.95)"; ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.ellipse(hz.x, hz.y - 34, 30 * pulse, 46 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(125,216,255,.8)"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(hz.x, hz.y - 34, 19 * pulse, 34 * pulse, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      label(hz.x, hz.y - 96, "✦ PORTAL");
+    } else if (hz.kind === "current" || hz.kind === "conveyor") {
+      var dir = hz.y < 600 ? 1 : -1;
+      ctx.fillStyle = "rgba(230,250,255,.8)";
+      for (var ai = 0; ai < 4; ai++) {
+        var ax = hz.x + ((G.time * 90 * dir + ai * hz.r * 0.5) % (hz.r * 1.6)) - hz.r * 0.8;
+        ctx.beginPath();
+        ctx.moveTo(ax, hz.y - 8); ctx.lineTo(ax + dir * 16, hz.y);
+        ctx.lineTo(ax, hz.y + 8); ctx.closePath(); ctx.fill();
+      }
+    }
+  });
+  var env = G.env;
+  if (env && env.zones) env.zones.forEach(function (z) {
+    var prog = 1 - Math.max(0, z.t) / z.max;
+    ctx.fillStyle = "rgba(255,80,40," + (0.13 + prog * 0.2) + ")";
+    ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,120,70,.95)"; ctx.lineWidth = 3; ctx.setLineDash([12, 8]);
+    ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    label(z.x, z.y - z.r * 0.5 - 12, "⚠");
+  });
+  if (G.boss && !G.boss.dead && G.boss.mode === "arenaTele" && G.boss.zones)
+    G.boss.zones.forEach(function (z) {
+      ctx.fillStyle = "rgba(255,60,40,.22)";
+      ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,90,60,.98)"; ctx.lineWidth = 4; ctx.setLineDash([14, 8]);
+      ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      label(z.x, z.y - z.r * 0.5 - 14, "⚠ ARENA");
+    });
+  if (G.boss && !G.boss.dead && G.boss.mode === "emergeTele") {
+    ctx.strokeStyle = "rgba(255,90,60,.95)"; ctx.lineWidth = 4; ctx.setLineDash([12, 8]);
+    ctx.beginPath();
+    ctx.ellipse(G.boss.diveX, G.boss.diveY, 110, 55, 0, 0, Math.PI * 2);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  if (env && env.rock) {
+    var rk = env.rock;
+    shadow(rk.x, rk.y + 30, 36);
+    ctx.save(); ctx.translate(rk.x, rk.y); ctx.rotate(rk.rot);
+    R(-32, -32, 64, 64, "#6b5a44"); R(-32, -32, 64, 18, "#8a7557");
+    R(-14, -10, 22, 16, "#574735"); R(8, 12, 18, 14, "#7d6a4f");
+    ctx.restore();
+    label(rk.x, rk.y - 52, "⚠");
+  }
+  if (env && env.mech === "shrink" && G.node) {
+    ctx.strokeStyle = "rgba(255,59,47,.9)"; ctx.lineWidth = 5; ctx.setLineDash([18, 12]);
+    ctx.beginPath();
+    ctx.ellipse(800, 600, env.shrinkR, env.shrinkR * 0.75, 0, 0, Math.PI * 2);
+    ctx.stroke(); ctx.setLineDash([]);
+    label(800, 600 - env.shrinkR * 0.75 - 16, "⚠ ANEL SEGURO");
+  }
+  if (env && env.gustT > 0 && env.mech === "sandstorm") {
+    ctx.fillStyle = "rgba(201,168,106,.20)";
+    ctx.fillRect(RC.x, RC.y, view.w, view.h);
+  }
+}
+</script>
+
 
 <script>
 "use strict";
@@ -9681,7 +11325,8 @@ function completeChoiceNode(text) {
 function setupArena(node) {
   cancelDynamicEvent("troca de nó", true);
   var ch = CHAPTERS[node.chapter - 1];
-  buildWorld(ch.biome);
+  if (!ch.campaign) { G.hazards = []; G.debris = []; G.env = null; }
+  buildWorld(ch.biome, node);
   setSceneForNode(node);
   /* Fase 4: rastreio de secretas recomeça a cada nó */
   missionManager();
@@ -9715,7 +11360,10 @@ function queueForBudget(budget, chapterId, eliteChance) {
   var ch = CHAPTERS[chapterId - 1];
   var weights = {};
   for (var k in ch.weights) weights[k] = ch.weights[k];
-  if (G.run && G.run.flyerBoost) { weights.carcara *= 2.2; weights.wasp *= 1.8; }
+  if (G.run && G.run.flyerBoost) {
+    if (weights.carcara) weights.carcara *= 2.2;
+    if (weights.wasp) weights.wasp *= 1.8;
+  }
   var types = Object.keys(weights);
   var totalW = types.reduce(function (a, t) { return a + weights[t]; }, 0);
   var q = [], spent = 0, guard = 0;
@@ -9726,7 +11374,12 @@ function queueForBudget(budget, chapterId, eliteChance) {
       if (roll <= 0) { type = types[i]; break; }
     }
     var cost = ENEMIES[type].cost;
-    if (spent + cost > budget + 1 && q.length) { type = "dog"; cost = 1; }
+    if (spent + cost > budget + 1 && q.length) {
+      type = types.reduce(function (a, t) {
+        return ENEMIES[t].cost < ENEMIES[a].cost ? t : a;
+      }, types[0]);
+      cost = ENEMIES[type].cost;
+    }
     spent += cost;
     var elite = null;
     var chance = (eliteChance || 0) + (G.run ? G.run.eliteBonus : 0);
@@ -9735,7 +11388,8 @@ function queueForBudget(budget, chapterId, eliteChance) {
       elite = mods[Math.floor(gameRandom() * mods.length)];
     }
     q.push({ type: type, elite: elite,
-      formation: type === "carcara" ? "flock" : (gameRandom() < 0.18 ? "ring" : "edge"),
+      formation: type === "carcara" || ENEMIES[type].arch === "flyer"
+        ? "flock" : (gameRandom() < 0.18 ? "ring" : "edge"),
       interval: 0.42, event: null, pack: 0 });
   }
   return q;
@@ -9762,19 +11416,40 @@ function startMissionNode(node) {
   ui.hud.classList.remove("hidden");
   setControls(true);
   var p = G.player;
-  if (def.kind === "defend") {
-    var hp = Math.round((def.defenseHp || 340) * (node.chapter === 2 ? 1.15 : 1));
-    G.defense = node.chapter === 2
+  var campM = CHAPTERS[node.chapter - 1].campaign
+    ? campaignMap(CHAPTERS[node.chapter - 1].campaign) : null;
+  if (def.kind === "destroy") {
+    G.mission.structuresLeft = def.structures || 3;
+    var spotsD = [[420, 320], [1180, 320], [800, 880]];
+    spotsD.forEach(function (sp) {
+      var ob = addOb(campM && campM.idx === 12 ? "machine" : "struct",
+        sp[0] - 42, sp[1] - 42, 84, 84,
+        { c1: campM ? campM.prop : "#4c4f3d", c2: campM ? campM.prop2 : "#6e7257",
+          c3: campM ? campM.accent : "#ffb37a", missionTarget: true, hpMult: 1.5 });
+      ob.label = "gerador";
+    });
+    buildObstacleGrid();
+    p.x = 800; p.y = 760;
+  } else if (def.kind === "defend") {
+    var hp = Math.round((def.defenseHp || 340) * (node.chapter === 2 ? 1.15 : 1) *
+      (campM ? 1 + campM.idx * 0.05 : 1));
+    G.defense = campM
+      ? { x: 800, y: 500, r: 44, hp: hp, maxHp: hp,
+          name: "Posto de " + campM.short, kind: "gate", flash: 0 }
+      : node.chapter === 2
       ? { x: 800, y: 600, r: 42, hp: hp, maxHp: hp, name: "Porteira da ponte", kind: "gate", flash: 0 }
       : { x: 800, y: 425, r: 46, hp: hp, maxHp: hp, name: "Barracas da quermesse", kind: "stalls", flash: 0 };
     G.nodeStats.defenseHp0 = hp;
     /* nasce fora de obstáculo: cap.1 ao sul das barracas (antes caía na
        borda do poço), cap.2 na ponte a oeste da porteira (antes, no rio) */
-    if (node.chapter === 2) { p.x = 620; p.y = 600; }
+    if (campM) { p.x = G.defense.x; p.y = G.defense.y + 110; }
+    else if (node.chapter === 2) { p.x = 620; p.y = 600; }
     else { p.x = G.defense.x; p.y = G.defense.y + 95; }
   } else if (def.kind === "collect") {
-    G.mission.need = def.need + (node.chapter === 2 ? 1 : 0);
-    var spots = node.chapter === 2
+    G.mission.need = def.need + (node.chapter === 2 || campM ? 1 : 0);
+    var spots = campM
+      ? [[340, 320], [1260, 320], [800, 600], [420, 880], [1180, 880], [800, 300]]
+      : node.chapter === 2
       ? [[340, 300], [560, 860], [800, 600], [1040, 470], [1300, 850], [1180, 760]]
       : [[360, 430], [1240, 430], [800, 430], [360, 760], [1240, 760]];
     spots.slice(0, G.mission.need).forEach(function (sp) {
@@ -9783,7 +11458,8 @@ function startMissionNode(node) {
     });
   } else if (def.kind === "escort") {
     var ehp = Math.round((def.defenseHp || 300) * (node.chapter === 2 ? 1.15 : 1));
-    G.escort = { x: 270, y: 600, r: 38, hp: ehp, maxHp: ehp, name: "Carroça da Dona Cida",
+    G.escort = { x: 270, y: 600, r: 38, hp: ehp, maxHp: ehp,
+      name: campM ? "Transporte de " + campM.short : "Carroça da Dona Cida",
       kind: "cart", flash: 0, walk: 0, moving: false };
     G.defense = G.escort;
     G.nodeStats.defenseHp0 = ehp;
@@ -9813,11 +11489,17 @@ function beginNodeCombat() {
   var def = m.def;
   if (def.kind === "boss" || def.kind === "miniboss") {
     if (node.bossKind === "elite") {
-      var guard = spawnEnemy("brute", { x: 1150, y: 450, elite: "leader", hpMult: 1.6 });
-      guard.isHuntTarget = true; guard.huntName = "Guardião da ponte";
+      var gch = CHAPTERS[node.chapter - 1];
+      var guardType = gch.campaign
+        ? campaignMap(gch.campaign).enemyIds[2] : "brute";
+      var guard = spawnEnemy(guardType, { x: 1150, y: 450, elite: "leader", hpMult: 2.4 });
+      guard.isHuntTarget = true;
+      guard.huntName = gch.campaign
+        ? "Guardião de " + campaignMap(gch.campaign).short : "Guardião da ponte";
       m.target = guard; m.kind = "hunt";
       G.queue = queueForBudget(9, node.chapter, 0.1);
-      showBanner("GUARDIÃO DA PONTE", "Elite Líder: derrube ele e os reforços perdem o rumo");
+      showBanner(guard.huntName.toUpperCase(),
+        "Elite Líder: derrube ele e os reforços perdem o rumo");
       AudioSys.grunt();
     } else {
       var boss = spawnEnemy("boss", { bossKind: node.bossKind,
@@ -9826,23 +11508,30 @@ function beginNodeCombat() {
       if (node.bossKind === "carcRei") AudioSys.king();
       else if (node.bossKind === "boitata") AudioSys.boitata();
       else AudioSys.roar();
-      showBanner(BOSSES[node.bossKind].name.toUpperCase(),
-        node.bossKind === "carcRei" ? "Rasantes em sequência — quando ele pousar, bata sem dó"
-        : node.bossKind === "boitata" ? "Cuidado com o rastro e a baforada em cone"
-        : "Quando ele baixar a cabeça, saia da frente!");
+      var bossDef2 = BOSSES[node.bossKind];
+      showBanner(bossDef2.name.toUpperCase(),
+        bossDef2.campaign
+          ? campaignMap(bossDef2.campaign).mechName +
+            " · ele destrói a arena em fases — saia dos círculos"
+          : node.bossKind === "carcRei" ? "Rasantes em sequência — quando ele pousar, bata sem dó"
+          : node.bossKind === "boitata" ? "Cuidado com o rastro e a baforada em cone"
+          : "Quando ele baixar a cabeça, saia da frente!");
     }
     G.waveActive = true;
     updateHUD();
     return;
   }
   if (def.kind === "hunt") {
-    var kinds = node.chapter === 2 ? ["horn", "fire", "brute"] : ["horn", "boar", "brute"];
+    var hch = CHAPTERS[node.chapter - 1];
+    var kinds = hch.campaign ? campaignMap(hch.campaign).enemyIds
+      : node.chapter === 2 ? ["horn", "fire", "brute"] : ["horn", "boar", "brute"];
     var tType = kinds[Math.floor(gameRandom() * kinds.length)];
     var target = spawnEnemy(tType, {
-      x: node.chapter === 2 ? 1250 : 800, y: 260,
+      x: node.chapter === 2 || hch.campaign ? 1250 : 800, y: 260,
       elite: gameRandom() < 0.5 ? "leader" : "armored",
       hpMult: 1.15, huntTarget: true,
-      huntName: tType === "horn" ? "Tocador marcado" : tType === "fire" ? "Fogo marcado" : "Elite marcado"
+      huntName: hch.campaign ? ENEMIES[tType].name + " marcado"
+        : tType === "horn" ? "Tocador marcado" : tType === "fire" ? "Fogo marcado" : "Elite marcado"
     });
     m.target = target;
     G.queue = queueForBudget(nodeWaveBudgets(node)[0], node.chapter, 0.03);
@@ -9864,7 +11553,9 @@ function startNodeWave(idx) {
   G.queue = queueForBudget(budgets[idx] || 8, node.chapter,
     m.kind === "elite" ? 0.16 : 0.035 + node.layer * 0.008);
   if (m.kind === "elite" && idx === budgets.length - 1) {
-    G.queue.push({ type: "brute", elite: "armored", formation: "edge", interval: 0.5, event: null, pack: 9 });
+    var ech = CHAPTERS[node.chapter - 1];
+    G.queue.push({ type: ech.campaign ? campaignMap(ech.campaign).enemyIds[2] : "brute",
+      elite: "armored", formation: "edge", interval: 0.5, event: null, pack: 9 });
   }
   G.waveActive = true;
   G.intermission = null;
@@ -9877,8 +11568,18 @@ function startNodeWave(idx) {
 function nodeWaveCleared() {
   var node = G.node, m = G.mission;
   if (!node || !m || m.done) return;
+  if (m.kind === "destroy" && (m.structuresLeft || 0) > 0) {
+    /* horda limpa mas estruturas de pé: reforço leve e objetivo segue */
+    G.queue = queueForBudget(5, node.chapter, 0.04);
+    G.waveActive = true; G.spawnT = 1.2;
+    showBanner("ESTRUTURAS AINDA DE PÉ",
+      "Derrube os geradores marcados — restam " + m.structuresLeft);
+    updateHUD();
+    return;
+  }
   var budgets = nodeWaveBudgets(node);
-  if ((m.kind === "survive" || m.kind === "defend" || m.kind === "elite") &&
+  if ((m.kind === "survive" || m.kind === "defend" || m.kind === "elite" ||
+       m.kind === "destroy") &&
       m.waveIdx < budgets.length - 1) {
     dropWaveRewards(1);
     showBanner("RESPIRO", "Pegue moedas e cura — a próxima leva vem aí");
@@ -9901,15 +11602,19 @@ function missionObjectiveText() {
       ? "◎ Derrube " + (m.target.huntName || "o alvo marcado") + " (" +
         Math.max(0, Math.ceil(m.target.hp)) + "/" + m.target.maxHp + ")"
       : "Alvo derrubado!";
+    case "destroy": return "✸ Derrube as estruturas marcadas · restam " +
+      (m.structuresLeft || 0) + " · cobertura destrutível protege você";
     case "collect": return "Colete as cargas ▣ " + m.collected + "/" + m.need + " sob pressão";
     case "escort": return G.escort
-      ? "Escolte a carroça até a saída · " + Math.round(Math.max(0, Math.min(100,
+      ? "Escolte " + G.escort.name + " até a saída · " + Math.round(Math.max(0, Math.min(100,
           (G.escort.x - 270) / (1320 - 270) * 100))) + "% do caminho" +
         (G.escort.moving ? "" : " · fique perto dela para andar")
-      : "Escolte a carroça";
+      : "Escolte o transporte";
     case "flee": return "Atravesse até a saída verde 🌪";
     case "boss": case "miniboss": return "Derrube " +
-      (node.bossKind === "elite" ? "o Guardião da ponte" : BOSSES[node.bossKind].name);
+      (node.bossKind === "elite" ? nodeTitle(node).replace(" (mini-chefe)", "")
+        : BOSSES[node.bossKind].name) +
+      (G.boss && !G.boss.dead ? " · fase " + (G.boss.bossPhase || 1) + "/3" : "");
     default: return "Sobreviva: derrote todos · leva " + (m.waveIdx + 1) + "/" +
       Math.max(1, nodeWaveBudgets(node).length) + " · restam " + remain;
   }
@@ -10005,7 +11710,11 @@ function checkMissionComplete() {
   if ((m.kind === "boss" || m.kind === "miniboss") && m.target && m.target.dead && clear) {
     completeMissionNode(); return;
   }
-  if ((m.kind === "survive" || m.kind === "defend" || m.kind === "elite") && clear && !G.intermission) {
+  if (m.kind === "destroy" && (m.structuresLeft || 0) <= 0) {
+    completeMissionNode(); return;
+  }
+  if ((m.kind === "survive" || m.kind === "defend" || m.kind === "elite" ||
+       m.kind === "destroy") && clear && !G.intermission) {
     G.waveActive = false;
     nodeWaveCleared();
   }
@@ -10318,6 +12027,10 @@ function checkBossPhase(e) {
   e.bossPhase = phase;
   addShake(6);
   burst(e.x, e.y - 20, 30, ["#ffd166", "#c93a2b", "#e2c491"], 170, 0.8, 5);
+  if (BOSSES[e.bossKind] && BOSSES[e.bossKind].campaign) {
+    campaignBossPhase(e, phase);
+    return;
+  }
   if (e.bossKind === "carcRei") {
     AudioSys.king();
     if (phase === 2) {
@@ -11204,6 +12917,9 @@ var ACHIEVEMENTS = [
   { id: "segredo_cercado", icon: "★", name: "Cercado quebrado", secret: true,
     hint: "Caixa e barril no caminho de um touro bravo não duram muito…",
     desc: "Segredo: fazer o touro mutante quebrar 4 caixas e barris num mesmo nó." },
+  { id: "campanha1", icon: "🗺", name: "Além da fronteira", desc: "Vencer o primeiro mapa da campanha (Zona Militar Abandonada)." },
+  { id: "campanha8", icon: "🗺", name: "Metade do caminho", desc: "Vencer 8 mapas da campanha." },
+  { id: "campanha15", icon: "♛", name: "Fim da fortaleza", desc: "Vencer os 15 mapas da campanha e derrubar a Entidade Primordial." },
   { id: "segredo_portal", icon: "★", name: "Paciência dimensional", secret: true,
     hint: "Nem todo portal precisa ser fechado na porrada…",
     desc: "Segredo: sobreviver ao portal e deixar ele fechar sozinho, sem destruir o núcleo." }
@@ -11222,7 +12938,9 @@ function defaultSave() {
   return {
     version: SAVE_VERSION, createdAt: new Date().toISOString(), updatedAt: null,
     settings: { muted: false, reducedFx: null, character: "peao", weapon: "facao", ability: "grito",
-      musicVol: 0.7, sfxVol: 0.9, quality: "auto" },
+      musicVol: 0.7, sfxVol: 0.9, quality: "auto",
+      touchSize: "normal", joySens: 1 },
+    campaign: { unlocked: 1, completed: [], prologueDone: false },
     meta: { dust: 0, totalDust: 0, unlocks: [] },
     characters: { unlocked: ["peao"] },
     achievements: {},
@@ -11250,6 +12968,10 @@ function sanitizeSave(raw) {
       ? null : !!raw.settings.reducedFx;
     if (["auto", "alta", "media", "baixa"].indexOf(raw.settings.quality) >= 0)
       s.settings.quality = raw.settings.quality;
+    if (["pequeno", "normal", "grande"].indexOf(raw.settings.touchSize) >= 0)
+      s.settings.touchSize = raw.settings.touchSize;
+    if (typeof raw.settings.joySens === "number")
+      s.settings.joySens = Math.max(0.6, Math.min(1.6, raw.settings.joySens));
     if (CHARACTERS[raw.settings.character]) s.settings.character = raw.settings.character;
     if (WEAPONS[raw.settings.weapon]) s.settings.weapon = raw.settings.weapon;
     if (ABILITIES[raw.settings.ability]) s.settings.ability = raw.settings.ability;
@@ -11271,6 +12993,21 @@ function sanitizeSave(raw) {
   if (isObj(raw.stats)) {
     for (var k in s.stats) s.stats[k] = Math.max(0, +raw.stats[k] || 0);
   }
+  if (isObj(raw.campaign)) {
+    s.campaign.unlocked = Math.max(1, Math.min(15,
+      Math.floor(+raw.campaign.unlocked || 1)));
+    if (Array.isArray(raw.campaign.completed))
+      s.campaign.completed = raw.campaign.completed
+        .map(function (n) { return Math.floor(+n); })
+        .filter(function (n, i, a) {
+          return n >= 1 && n <= 15 && a.indexOf(n) === i;
+        }).sort(function (a, b) { return a - b; });
+    s.campaign.prologueDone = !!raw.campaign.prologueDone;
+    /* desbloqueio nunca fica atrás do que já foi vencido */
+    s.campaign.completed.forEach(function (n) {
+      s.campaign.unlocked = Math.max(s.campaign.unlocked, Math.min(15, n + 1));
+    });
+  }
   if (isObj(raw.dailyBest)) {
     for (var d in raw.dailyBest) {
       var v = Math.max(0, Math.floor(+raw.dailyBest[d] || 0));
@@ -11284,10 +13021,13 @@ function sanitizeSave(raw) {
   return s;
 }
 function sanitizeRunSnapshot(r) {
-  if (!isObj(r) || !Array.isArray(r.chapters) || r.chapters.length !== 2) return null;
+  if (!isObj(r) || !Array.isArray(r.chapters) ||
+      (r.chapters.length !== 1 && r.chapters.length !== 2)) return null;
+  r.campaignMap = Math.max(0, Math.min(15, Math.floor(+r.campaignMap || 0)));
+  if (r.mode === "campaign" && !r.campaignMap) return null;
   if (!isObj(r.build) || !CHARACTERS[r.build.character] || !WEAPONS[r.build.weapon] ||
       !ABILITIES[r.build.ability]) return null;
-  for (var c = 0; c < 2; c++) {
+  for (var c = 0; c < r.chapters.length; c++) {
     if (!Array.isArray(r.chapters[c]) || !r.chapters[c].length) return null;
     for (var i = 0; i < r.chapters[c].length; i++) {
       var n = r.chapters[c][i];
@@ -11439,6 +13179,9 @@ function applySettingsFromSave() {
   document.body.classList.toggle("reduced-fx", !!SETTINGS.reducedFx);
   if (typeof syncFxToggle === "function") syncFxToggle();
   if (typeof setQualityMode === "function") setQualityMode(st.quality || "auto");
+  document.body.classList.toggle("touch-grande", st.touchSize === "grande");
+  document.body.classList.toggle("touch-pequeno", st.touchSize === "pequeno");
+  window.__joySens = st.joySens || 1;
   pendingBuild = { character: st.character, weapon: st.weapon, ability: st.ability };
 }
 function savePrefs() {
@@ -11538,7 +13281,8 @@ function persistRunSnapshot() {
   var chapterIndex = G.run.chapterIndex, chapter = G.chapter;
   var hp = G.player.hp, finishedWin = false;
   if (node && G.run.completed.indexOf(node.id) >= 0) {
-    if (node.type === "boss" && node.chapter === 2) { finishedWin = true; available = []; }
+    if (node.type === "boss" && G.run.campaignMap) { finishedWin = true; available = []; }
+    else if (node.type === "boss" && node.chapter === 2) { finishedWin = true; available = []; }
     else if (node.type === "boss" && node.chapter === 1) {
       chapterIndex = 1; chapter = 2;
       available = G.run.chapters[1].layers[0].map(function (n) { return n.id; });
@@ -11549,6 +13293,7 @@ function persistRunSnapshot() {
   G.statsTimeSaved = G.time;
   SAVE.run = {
     v: 1, savedAt: new Date().toISOString(), mode: G.run.mode,
+    campaignMap: G.run.campaignMap || 0,
     dailyKey: G.run.mode === "daily" ? dailyDateKey() : null,
     seed: G.run.seed,
     modifiers: G.run.modifiers.map(function (m) { return m.id; }),
@@ -11581,9 +13326,11 @@ function clearSavedRun() {
 function savedRunSummary() {
   var r = SAVE.run;
   if (!r) return "";
-  return (r.mode === "daily" ? "Desafio do Dia" : "Run normal") +
+  return (r.mode === "daily" ? "Desafio do Dia"
+      : r.mode === "campaign" ? "Campanha · mapa " + r.campaignMap + " de 15"
+      : "Run normal (prólogo)") +
     " · " + charDef(r.build.character).name +
-    " · capítulo " + r.chapter +
+    (r.mode === "campaign" ? "" : " · capítulo " + r.chapter) +
     " · " + r.completed.length + " nós vencidos" +
     " · vida " + Math.ceil(r.hp) +
     " · " + r.coins + " moedas" +
@@ -11613,10 +13360,14 @@ function continueSavedRun() {
       (layers[n.layer] = layers[n.layer] || []).push(n);
     });
     layers.forEach(function (layer) { layer.sort(function (a, b) { return a.row - b.row; }); });
-    return { chapter: ci + 1, nodes: nodes, layers: layers };
+    return { chapter: nodes[0] ? nodes[0].chapter : ci + 1,
+      nodes: nodes, layers: layers };
   });
   G.rng = rngFromSeed((r.seed ^ 0x9e3779b9) >>> 0);
-  G.run = { mode: r.mode, seed: r.seed, modifiers: modifiers, chapters: chapters,
+  G.campaignMap = r.campaignMap || 0;
+  pendingCampaignMap = r.campaignMap || 0;
+  G.run = { mode: r.mode, seed: r.seed, modifiers: modifiers,
+    campaignMap: r.campaignMap || 0, chapters: chapters,
     chapterIndex: r.chapterIndex, currentId: null,
     available: r.available.slice(), completed: r.completed.slice(),
     optionalDone: r.optionalDone || 0, optionalTotal: r.optionalTotal || 0,
@@ -11643,8 +13394,9 @@ function continueSavedRun() {
   G.pendingMissionRelic = !!r.pendingMissionRelic;
   G.secretsDoneRun = (r.secretsDoneRun || []).slice();
   G.npc.talked = r.completed.length > 0;
-  buildWorld(CHAPTERS[r.chapterIndex].biome); groundCache = null;
-  setScene(r.chapterIndex === 1 ? "mata_rio" : "praca_estrada",
+  buildWorld(CHAPTERS[G.chapter - 1].biome); groundCache = null;
+  setScene(r.campaignMap ? "camp" + r.campaignMap
+      : r.chapterIndex === 1 ? "mata_rio" : "praca_estrada",
     "entardecer", 0);
   recomputeBuild();
   G.player.hp = Math.max(1, Math.min(G.player.maxHp, r.hp));
@@ -11663,15 +13415,19 @@ function continueSavedRun() {
     return true;
   }
   openMap("Run restaurada do save deste aparelho. " + savedRunSummary() + ".");
-  showBanner("DE VOLTA À ESTRADA", charDef(G.build.character).name + " · capítulo " + G.chapter);
+  showBanner("DE VOLTA À ESTRADA", charDef(G.build.character).name +
+    (r.campaignMap ? " · mapa " + r.campaignMap + " de 15"
+      : " · capítulo " + G.chapter));
   updateHUD();
   return true;
 }
 /* nova run nunca apaga a salva sem o jogador escolher */
 var pendingNewMode = "normal";
-function requestNewRun(mode) {
+var pendingNewCampaignMap = 0;
+function requestNewRun(mode, campaignMapIdx) {
   AudioSys.init();
-  pendingNewMode = mode === "daily" ? "daily" : "normal";
+  pendingNewMode = mode === "daily" ? "daily" : mode === "campaign" ? "campaign" : "normal";
+  pendingNewCampaignMap = pendingNewMode === "campaign" ? (campaignMapIdx || 1) : 0;
   if (SAVE.run) {
     $("confirmText").textContent = "Você tem uma run salva neste aparelho: " +
       savedRunSummary() + ". Começar uma nova apaga essa run salva (poeira, desbloqueios e conquistas ficam).";
@@ -11679,7 +13435,74 @@ function requestNewRun(mode) {
     $("confirmContinueBtn").focus();
     return;
   }
-  openBuildScreen(pendingNewMode);
+  openBuildScreen(pendingNewMode, pendingNewCampaignMap);
+}
+
+/* ---- Campanha: conclusão, desbloqueio sequencial e tela dos 15 mapas ---- */
+function completeCampaignMap(idx) {
+  if (!SAVE.campaign) SAVE.campaign = { unlocked: 1, completed: [], prologueDone: false };
+  var first = SAVE.campaign.completed.indexOf(idx) < 0;
+  if (first) SAVE.campaign.completed.push(idx);
+  SAVE.campaign.completed.sort(function (a, b) { return a - b; });
+  SAVE.campaign.unlocked = Math.max(SAVE.campaign.unlocked,
+    Math.min(15, idx + 1));
+  var dust = awardDust(first ? 8 + idx * 2 : 4, "campanha");
+  G.campaignReward = { map: idx, first: first, dust: dust,
+    next: idx < 15 ? idx + 1 : 0 };
+  if (SAVE.campaign.completed.length >= 1) unlockAchievement("campanha1");
+  if (SAVE.campaign.completed.length >= 8) unlockAchievement("campanha8");
+  if (SAVE.campaign.completed.length >= 15) unlockAchievement("campanha15");
+  persistSave();
+  return G.campaignReward;
+}
+function renderCampaignScreen() {
+  var camp = SAVE.campaign || { unlocked: 1, completed: [], prologueDone: false };
+  $("campaignIntro").innerHTML =
+    "Progresso salvo neste aparelho: <b>" + camp.completed.length +
+    " de 15 mapas vencidos</b>" +
+    (camp.prologueDone ? " · prólogo vencido ✓" : " · prólogo ainda aberto no JOGAR A RUN") +
+    ". Cada mapa tem bioma, mecânica ambiental, 3 inimigos exclusivos e um chefe " +
+    "que destrói a arena em fases. Vença o chefe para desbloquear o próximo; " +
+    "mapas liberados podem ser revisitados por recompensa menor.";
+  var grid = $("campaignGrid");
+  grid.innerHTML = "";
+  CAMPAIGN_MAPS.forEach(function (m) {
+    var done = camp.completed.indexOf(m.idx) >= 0;
+    var locked = m.idx > camp.unlocked;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "camp-card" + (done ? " done" : !locked ? " next" : "");
+    b.disabled = locked;
+    b.setAttribute("aria-label", "Mapa " + m.idx + ": " + m.name +
+      (locked ? " (bloqueado — vença o mapa " + (m.idx - 1) + ")"
+        : done ? " (vencido, revisitar)" : " (jogar)"));
+    b.innerHTML =
+      "<div class='camp-swatch' style='background:linear-gradient(90deg," +
+        m.ground + "," + m.accent + "," + m.glow + ")'></div>" +
+      "<span class='camp-num'>MAPA " + m.idx + " DE 15</span>" +
+      "<h3>" + m.name + "</h3>" +
+      "<p class='camp-boss'>♛ " + m.boss + "</p>" +
+      "<p><b>Inimigos:</b> " + m.enemies.map(function (e) { return e[0]; }).join(" · ") + "</p>" +
+      "<p><b>" + m.mechName + ".</b> " + m.mechDesc + "</p>" +
+      "<div class='camp-state'>" + (locked
+        ? "🔒 Vença o mapa " + (m.idx - 1) + " para desbloquear"
+        : done ? "✓ Vencido — tocar para revisitar"
+        : "▶ Jogar este mapa") + "</div>";
+    b.addEventListener("click", function () {
+      AudioSys.init();
+      $("campaignScreen").classList.add("hidden");
+      requestNewRun("campaign", m.idx);
+    });
+    grid.appendChild(b);
+  });
+}
+function openCampaignScreen() {
+  AudioSys.init();
+  hideMetaScreens();
+  renderCampaignScreen();
+  $("campaignScreen").classList.remove("hidden");
+  $("campaignBackBtn").focus();
+  if (typeof updateScrollHints === "function") updateScrollHints();
 }
 
 /* ---- Fim de run: estatísticas, histórico, poeira e desbloqueios ---- */
@@ -11697,14 +13520,17 @@ function recordRunEnd(won, score) {
     unlockAchievement("desafio1");
     if (won) unlockAchievement("desafio_vitoria");
   }
-  if (won) {
+  if (won && G.run.mode !== "campaign") {
     awardDust(META_EARN.win, "vitória");
     unlockAchievement("primeira_vitoria");
     unlockCharacter("cacador", "Venceu uma run completa.");
+  } else if (won && G.run.mode === "campaign") {
+    awardDust(6, "mapa da campanha");
   }
   unlockAchievement("primeira_run");
   SAVE.history.unshift({
     date: new Date().toISOString(), mode: G.run.mode,
+    campaignMap: G.run.campaignMap || 0,
     character: G.build.character, weapon: G.build.weapon, ability: G.build.ability,
     relics: G.build.relics.length, fusions: G.build.fusions.length,
     nodes: G.run.completed.length, chapter: G.chapter,
@@ -11725,7 +13551,7 @@ function recordRunEnd(won, score) {
 
 /* ---- Telas de progressão ---- */
 function hideMetaScreens() {
-  ["metaScreen", "achScreen", "settingsScreen", "confirmScreen"].forEach(function (id) {
+  ["metaScreen", "achScreen", "settingsScreen", "confirmScreen", "campaignScreen"].forEach(function (id) {
     $(id).classList.add("hidden");
   });
 }
@@ -11734,10 +13560,15 @@ function refreshStartScreen() {
   var cont = $("continueBtn");
   if (SAVE.run) {
     cont.classList.remove("hidden");
-    cont.textContent = "▶ CONTINUAR · CAP. " + SAVE.run.chapter + " · " +
-      SAVE.run.completed.length + " NÓS";
+    cont.textContent = SAVE.run.mode === "campaign"
+      ? "▶ CONTINUAR · MAPA " + SAVE.run.campaignMap + "/15 · " +
+        SAVE.run.completed.length + " NÓS"
+      : "▶ CONTINUAR · CAP. " + SAVE.run.chapter + " · " +
+        SAVE.run.completed.length + " NÓS";
   } else cont.classList.add("hidden");
-  $("startMetaLine").textContent = "✦ " + SAVE.meta.dust + " de Poeira de Estrada · " +
+  $("startMetaLine").textContent = "🗺 Campanha: " +
+    (SAVE.campaign ? SAVE.campaign.completed.length : 0) + "/15 mapas · ✦ " +
+    SAVE.meta.dust + " de Poeira de Estrada · " +
     charDef(SAVE.settings.character).name + " · " +
     SAVE.characters.unlocked.length + "/3 personagens · " +
     Object.keys(SAVE.achievements).length + "/" + ACHIEVEMENTS.length + " conquistas";
@@ -11877,6 +13708,9 @@ function renderSettings() {
   $("sfxVolOut").textContent = Math.round(SAVE.settings.sfxVol * 100) + "%";
   $("setFxBtn").textContent = SETTINGS.reducedFx ? "Reduzidos" : "Normais";
   $("setQualitySel").value = SAVE.settings.quality || "auto";
+  $("setTouchSizeSel").value = SAVE.settings.touchSize || "normal";
+  $("joySens").value = Math.round((SAVE.settings.joySens || 1) * 100);
+  $("joySensOut").textContent = Math.round((SAVE.settings.joySens || 1) * 100) + "%";
   fillSelect($("setCharSel"), Object.keys(CHARACTERS).map(function (id) {
     return { id: id, name: CHARACTERS[id].name + (charUnlocked(id) ? "" : " 🔒"),
              disabled: !charUnlocked(id) };
@@ -11898,7 +13732,7 @@ function openMetaScreen(which) {
 }
 function phase5Key(k, ev) {
   if (k === "escape") {
-    var open = ["metaScreen", "achScreen", "settingsScreen", "confirmScreen"].some(function (id) {
+    var open = ["metaScreen", "achScreen", "settingsScreen", "confirmScreen", "campaignScreen"].some(function (id) {
       return !$(id).classList.contains("hidden");
     });
     if (open) { hideMetaScreens(); return true; }
@@ -11931,7 +13765,8 @@ $("confirmContinueBtn").addEventListener("click", function () {
   hideMetaScreens(); continueSavedRun();
 });
 $("confirmNewBtn").addEventListener("click", function () {
-  hideMetaScreens(); clearSavedRun(); openBuildScreen(pendingNewMode);
+  hideMetaScreens(); clearSavedRun();
+  openBuildScreen(pendingNewMode, pendingNewCampaignMap);
 });
 $("confirmBackBtn").addEventListener("click", function () { hideMetaScreens(); });
 $("setMuteBtn").addEventListener("click", function () {
@@ -12146,6 +13981,13 @@ var SCENERY_PRESETS = {
     chapter: 9, playable: false, backdrop: "fortaleza", props: "exercito_alienigena",
     fog: true, lights: ["feixes", "nave_mae"] }
 };
+/* presets dos 15 mapas da campanha: paleta/clima próprios no mesmo
+   sistema de cenários em camadas + luz dinâmica */
+if (typeof CAMPAIGN_MAPS !== "undefined") CAMPAIGN_MAPS.forEach(function (m) {
+  SCENERY_PRESETS["camp" + m.idx] = { id: "camp" + m.idx, name: m.name,
+    chapter: m.idx + 2, playable: true, backdrop: "campanha",
+    props: "campanha", fog: m.tod === "noite", lights: ["bioma"] };
+});
 function sceneState() {
   if (!G.scene) G.scene = { presetId: "praca_estrada",
     timeOfDay: "entardecer", seed: 0 };
@@ -12172,6 +14014,14 @@ function timeOfDayForNode(node) {
   return roll < 0.45 ? "dia" : roll < 0.75 ? "entardecer" : "noite";
 }
 function setSceneForNode(node) {
+  var ch = CHAPTERS[node.chapter - 1];
+  if (ch && ch.campaign) {
+    var m = campaignMap(ch.campaign);
+    /* clima do bioma com variação pela semente do nó */
+    var tod = timeOfDayForNode(node);
+    return setScene("camp" + ch.campaign,
+      tod === "dia" && m.tod === "noite" ? "entardecer" : tod, node.seed || 0);
+  }
   return setScene(node.chapter === 2 ? "mata_rio" : "praca_estrada",
     timeOfDayForNode(node), node.seed || 0);
 }
@@ -12179,6 +14029,19 @@ function setSceneForNode(node) {
 var SCENE_PROPS_MATA = null, SCENE_PROPS_PRACA = null;
 function sceneProps() {
   var preset = scenePreset().id;
+  if (preset.indexOf("camp") === 0) {
+    var idx = parseInt(preset.slice(4), 10);
+    var cacheKey = "_camp" + idx;
+    if (sceneProps[cacheKey]) return sceneProps[cacheKey];
+    var list = [];
+    for (var i = 0; i < 12; i++) {
+      list.push({ kind: "bioma_glow", mapIdx: idx,
+        x: 120 + seeded(idx * 41 + i * 13) * 1360,
+        y: 110 + seeded(idx * 29 + i * 17) * 980,
+        s: 0.8 + seeded(i * 7 + idx) * 0.7 });
+    }
+    return (sceneProps[cacheKey] = list);
+  }
   if (preset === "mata_rio") {
     if (SCENE_PROPS_MATA) return SCENE_PROPS_MATA;
     return (SCENE_PROPS_MATA = [
@@ -12205,6 +14068,21 @@ function sceneProps() {
 }
 function drawSceneProp(p) {
   var x = p.x, y = p.y;
+  if (p.kind === "bioma_glow") {
+    var m = campaignMap(p.mapIdx);
+    if (!m) return;
+    var s2 = p.s || 1, pulse = 0.75 + Math.sin(G.time * 2.4 + x * 0.01) * 0.25;
+    shadow(x, y + 4, 24 * s2);
+    R(x - 5 * s2, y - 34 * s2, 10 * s2, 36 * s2, m.prop);
+    R(x - 14 * s2, y - 22 * s2, 8 * s2, 24 * s2, m.prop2);
+    R(x + 7 * s2, y - 26 * s2, 8 * s2, 28 * s2, m.prop2);
+    ctx.globalAlpha = pulse;
+    R(x - 4 * s2, y - 42 * s2, 9 * s2, 10 * s2, m.glow);
+    R(x - 12 * s2, y - 28 * s2, 6 * s2, 7 * s2, m.accent);
+    R(x + 9 * s2, y - 32 * s2, 6 * s2, 7 * s2, m.accent);
+    ctx.globalAlpha = 1;
+    return;
+  }
   if (p.kind === "poste") {
     shadow(x + 14, y + 4, 26);
     R(x - 4, y - 92, 8, 96, "#5b3a22"); R(x - 4, y - 92, 3, 96, "#6b4426");
@@ -12679,12 +14557,15 @@ function drawGround() {
     if (h > 0.45) { R(x + h * 40, y + h * 30, 5, 12, "#41542f"); R(x + h * 40 - 5, y + h * 30 + 5, 4, 8, "#374a29"); R(x + h * 40 + 6, y + h * 30 + 4, 4, 9, "#4a5f36"); }
   }
   var cap2 = currentBiome === 2;
-  // chão do capítulo
-  R(0, 0, WORLD.w, WORLD.h, cap2 ? "#3d5a34" : "#c08a4e");
+  var campM = typeof campaignMapByBiome === "function"
+    ? campaignMapByBiome(currentBiome) : null;
+  // chão do capítulo/bioma
+  R(0, 0, WORLD.w, WORLD.h, campM ? campM.ground : cap2 ? "#3d5a34" : "#c08a4e");
   var t = 64, tx0 = Math.max(0, Math.floor(RC.x / t) * t), ty0 = Math.max(0, Math.floor(RC.y / t) * t);
   for (var tx = tx0; tx < Math.min(WORLD.w, RC.x + view.w + t); tx += t)
     for (var ty = ty0; ty < Math.min(WORLD.h, RC.y + view.h + t); ty += t) {
-      if (((tx / t) + (ty / t)) % 2 === 0) R(tx, ty, t, t, cap2 ? "#46663a" : "#c79457");
+      if (((tx / t) + (ty / t)) % 2 === 0)
+        R(tx, ty, t, t, campM ? campM.ground2 : cap2 ? "#46663a" : "#c79457");
       var s1 = seeded(tx * 1.7 + ty * 0.3), s2 = seeded(tx * 0.4 + ty * 2.3);
       R(tx + 8 + s1 * 44, ty + 10 + s2 * 40, 6, 4, "rgba(122,79,38,.5)");
       R(tx + 14 + s2 * 38, ty + 18 + s1 * 34, 4, 3, "rgba(232,196,145,.55)");
@@ -12693,13 +14574,34 @@ function drawGround() {
   for (var di = 0; di < 46; di++) {
     var dx = 70 + seeded(di * 5 + (cap2 ? 900 : 0)) * (WORLD.w - 140);
     var dy = 70 + seeded(di * 5 + 2 + (cap2 ? 900 : 0)) * (WORLD.h - 140);
-    ctx.fillStyle = cap2 ? "rgba(24,46,26,.35)" : "rgba(160,74,44,.28)";
+    ctx.fillStyle = campM ? campM.prop : cap2 ? "rgba(24,46,26,.35)" : "rgba(160,74,44,.28)";
+    if (campM) ctx.globalAlpha = 0.35;
     ctx.beginPath();
     ctx.ellipse(dx, dy, 46 + seeded(di * 3) * 80, 20 + seeded(di * 7) * 34,
       seeded(di) * 3, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
   }
-  if (cap2) {
+  if (campM) {
+    /* textura do bioma: brilhos, rachaduras e marcas na cor do mapa */
+    for (var bi = 0; bi < 130; bi++) {
+      var bx = 60 + seeded(bi * 3.1 + campM.idx * 97) * (WORLD.w - 120);
+      var by = 60 + seeded(bi * 5.7 + campM.idx * 57) * (WORLD.h - 120);
+      var pick2 = seeded(bi * 7.3);
+      if (pick2 > 0.82) R(bx, by, 7, 5, campM.glow);
+      else if (pick2 > 0.55) R(bx, by, 18, 3, campM.prop);
+      else R(bx, by, 6, 4, campM.accent);
+    }
+    ctx.strokeStyle = campM.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  if (campM) {
+    /* arena do bioma: círculo central na paleta do mapa */
+    ctx.fillStyle = campM.ground2; ctx.globalAlpha = 0.65;
+    ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  } else if (cap2) {
     /* rio com ponte central + trilha da mata */
     R(0, 548, WORLD.w, 104, "#6b5138");
     R(716, 0, 12, WORLD.h, "#8a7a52"); R(872, 0, 12, WORLD.h, "#8a7a52"); /* barranco */
@@ -12751,6 +14653,7 @@ function drawGround() {
       ctx.beginPath(); ctx.moveTo(620, gy); ctx.lineTo(980, gy); ctx.stroke();
     }
   }
+  if (!campM) {
   ctx.fillStyle = cap2 ? "rgba(107,81,56,.75)" : "#b98d58"; ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = "rgba(122,79,38,.65)"; ctx.lineWidth = 5;
   [215, 160, 105].forEach(function (r) { ctx.beginPath(); ctx.arc(800, 600, r, 0, Math.PI * 2); ctx.stroke(); });
@@ -12758,16 +14661,19 @@ function drawGround() {
     var a = i / 26 * Math.PI * 2;
     R(800 + Math.cos(a) * 186 - 7, 600 + Math.sin(a) * 186 - 5, 14, 10, i % 2 ? "#9a6c39" : "#cfa668");
   }
+  }
   // decoração do chão
   decor.forEach(function (d) {
     if (d.x < RC.x - 30 || d.x > RC.x + view.w + 30 || d.y < RC.y - 30 || d.y > RC.y + view.h + 30) return;
     if (d.kind === 0) {
-      var g1 = cap2 ? "#2e6b4f" : "#6d7a35", g2 = cap2 ? "#3d8a66" : "#7d8a3e";
+      var g1 = campM ? campM.prop2 : cap2 ? "#2e6b4f" : "#6d7a35";
+      var g2 = campM ? campM.accent : cap2 ? "#3d8a66" : "#7d8a3e";
       R(d.x, d.y, 4, 11 * d.s, g1); R(d.x - 6, d.y + 4, 4, 8 * d.s, g2); R(d.x + 6, d.y + 3, 4, 9 * d.s, g1);
-      if (cap2) R(d.x - 2, d.y - 4, 8, 4, "#57c7b8");
+      if (campM) R(d.x - 2, d.y - 4, 8, 4, campM.glow);
+      else if (cap2) R(d.x - 2, d.y - 4, 8, 4, "#57c7b8");
     }
     else if (d.kind === 1) { R(d.x - 6, d.y, 12, 7, "#8d7a63"); R(d.x - 3, d.y - 4, 7, 5, "#a08a6e"); }
-    else if (d.kind === 2) { R(d.x, d.y, 3, 9, "#6d7a35"); R(d.x - 3, d.y - 5, 9, 7, "#d96b8a"); R(d.x, d.y - 3, 3, 3, "#ffd166"); }
+    else if (d.kind === 2) { R(d.x, d.y, 3, 9, campM ? campM.prop2 : "#6d7a35"); R(d.x - 3, d.y - 5, 9, 7, campM ? campM.accent : "#d96b8a"); R(d.x, d.y - 3, 3, 3, campM ? campM.glow : "#ffd166"); }
     else { R(d.x - 8, d.y, 16, 5, "rgba(122,79,38,.45)"); R(d.x - 4, d.y - 4, 9, 4, "rgba(122,79,38,.35)"); }
   });
   // cerca da praça
@@ -12803,6 +14709,70 @@ function drawGround() {
 function drawObstacle(o) {
   var x = o.x, y = o.y, w = o.w, h = o.h;
   if (o.type === "water") return; /* rio já está no chão em cache */
+  if (o.flash > 0) o.flash = Math.max(0, o.flash - 0.016);
+  if (o.dead) { /* destruído: só destroço baixo, sem colisão */
+    ctx.globalAlpha = 0.8;
+    R(x + 4, y + h - 12, w - 8, 12, o.c1 || "#5c4a3a");
+    R(x + 10, y + h - 19, w * 0.42, 9, o.c2 || "#75604c");
+    R(x + w * 0.55, y + h - 16, w * 0.3, 7, o.c1 || "#5c4a3a");
+    ctx.globalAlpha = 1;
+    return;
+  }
+  if (o.type === "struct" || o.type === "pillar" || o.type === "machine" ||
+      o.type === "depot" || o.type === "crystal" || o.type === "root" ||
+      o.type === "iceblock") {
+    var c1 = o.c1 || "#4c4f3d", c2 = o.c2 || "#6e7257", c3 = o.c3 || "#ffb37a";
+    var tall = o.type === "pillar" ? 54 : o.type === "crystal" ? 44
+      : o.type === "machine" ? 34 : o.type === "root" ? 26 : 30;
+    shadow(x + w / 2, y + h + 5, w * 0.55);
+    if (o.type === "crystal") {
+      R(x + w * 0.3, y - tall, w * 0.4, h + tall, c2);
+      R(x + w * 0.38, y - tall, w * 0.16, h + tall, c3);
+      R(x + 4, y - tall * 0.55, w * 0.26, h + tall * 0.55, c1);
+      R(x + w * 0.7, y - tall * 0.7, w * 0.26, h + tall * 0.7, c1);
+      var cpulse = 0.7 + Math.sin(G.time * 3.4 + x * 0.02) * 0.3;
+      ctx.globalAlpha = cpulse;
+      R(x + w * 0.42, y - tall - 8, 10, 10, c3);
+      ctx.globalAlpha = 1;
+    } else if (o.type === "root") {
+      R(x + w * 0.32, y - tall, w * 0.36, h + tall, c1);
+      R(x + 2, y - tall * 0.5, w * 0.3, h * 0.7, c2);
+      R(x + w * 0.68, y - tall * 0.62, w * 0.3, h * 0.8, c2);
+      R(x + w * 0.4, y - tall - 6, 9, 9, c3);
+      R(x + 6, y + h - 8, w - 12, 7, c1);
+    } else if (o.type === "iceblock") {
+      R(x, y - tall, w, h + tall, c2);
+      R(x + 6, y - tall + 6, w - 18, 12, "#e8fbff");
+      R(x + w * 0.55, y - tall * 0.4, 8, h * 0.7, c1);
+      ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(x + 10, y - tall + 16); ctx.lineTo(x + w * 0.45, y + h - 12);
+      ctx.moveTo(x + w - 12, y - tall + 22); ctx.lineTo(x + w * 0.6, y + h - 8);
+      ctx.stroke();
+    } else {
+      R(x, y - tall, w, h + tall, c1);
+      R(x, y - tall, w, 10, c2);
+      R(x + 5, y - tall + 16, w - 10, Math.max(8, h - 6), c2);
+      ctx.globalAlpha = 0.55;
+      R(x + 5, y - tall + 16, w - 10, 6, c1);
+      ctx.globalAlpha = 1;
+      if (o.type === "depot") {
+        R(x + w * 0.32, y - tall - 14, w * 0.36, 16, c2);
+        R(x + w / 2 - 7, y - 6, 14, 14, "#ff8a3d");
+        label(x + w / 2, y - tall - 24, "⚠ EXPLOSIVO");
+      } else if (o.type === "machine") {
+        R(x + w * 0.36, y - tall * 0.55, w * 0.28, 16, c3);
+        R(x + 8, y - tall - 12, 6, 14, c1); R(x + w - 14, y - tall - 12, 6, 14, c1);
+        var blink2 = Math.floor(G.time * 2.4 + x) % 2 === 0;
+        R(x + 7, y - tall - 17, 8, 7, blink2 ? "#ff3b2f" : "#7a1d14");
+      } else if (o.type === "pillar") {
+        R(x - 4, y - tall - 8, w + 8, 12, c2);
+        R(x + w * 0.42, y - tall + 14, w * 0.16, h + tall - 26, c3);
+      }
+    }
+    drawDestructCracks(o);
+    return;
+  }
   if (o.type === "log") {
     shadow(x + w / 2, y + h + 4, Math.max(w, h) * 0.5);
     if (w >= h) {
@@ -12862,14 +14832,19 @@ function drawObstacle(o) {
     R(cx - 7, by - 46, 14, 48, "#5b3a22"); R(cx - 7, by - 46, 5, 48, "#6b4426");
     R(cx - 24, by - 62, 10, 22, "#5b3a22"); R(cx + 14, by - 66, 10, 26, "#5b3a22");
     var blobs = [[-46, -108, 62, 46], [-14, -126, 68, 54], [22, -104, 52, 42], [-30, -86, 72, 40]];
-    var canopyDark = currentBiome === 2 ? "#1f4d2c" : "#33511f";
+    var campTree = typeof campaignMapByBiome === "function"
+      ? campaignMapByBiome(currentBiome) : null;
+    var canopyDark = campTree ? campTree.prop : currentBiome === 2 ? "#1f4d2c" : "#33511f";
     var sway = windAt(cx, by - 90).x * 5 * animAmp(); /* copa no vento */
     blobs.forEach(function (b) { /* contorno escuro: copa legível nos 2 chãos */
       R(cx + sway + b[0] - 3, by + b[1] - 3, b[2] + 6, b[3] + 6, canopyDark);
     });
     blobs.forEach(function (b, bi) {
-      R(cx + sway + b[0], by + b[1], b[2], b[3], bi % 2 ? "#3f6128" : "#4c7231");
-      R(cx + sway + b[0] + 6, by + b[1] + 5, b[2] - 18, 12, "#5d8a3a");
+      R(cx + sway + b[0], by + b[1], b[2], b[3],
+        campTree ? (bi % 2 ? campTree.prop2 : campTree.accent)
+          : bi % 2 ? "#3f6128" : "#4c7231");
+      R(cx + sway + b[0] + 6, by + b[1] + 5, b[2] - 18, 12,
+        campTree ? campTree.glow : "#5d8a3a");
     });
     [[-30, -96], [8, -112], [34, -88], [-6, -78]].forEach(function (f) { R(cx + f[0], by + f[1], 7, 7, "#e8a13a"); });
   } else if (o.type === "cactus") {
@@ -12881,11 +14856,48 @@ function drawObstacle(o) {
     R(ccx - 4, cby - 66, 9, 9, "#d96b8a");
   } else if (o.type === "rock") {
     shadow(x + w / 2, y + h + 4, w * 0.55);
-    R(x, y - 8, w, h + 8, "#7d7468"); R(x + 6, y - 20, w - 16, 16, "#8d8478");
+    R(x, y - 8, w, h + 8, o.c1 || "#7d7468"); R(x + 6, y - 20, w - 16, 16, o.c2 || "#8d8478");
     R(x + 10, y - 16, 16, 8, "#a39a8c"); R(x + w - 18, y + 4, 12, 8, "#655c50");
   }
+  drawDestructCracks(o);
 }
 
+/* estados de destruição legíveis: rachaduras + aviso no estado 2 */
+function drawDestructCracks(o) {
+  if (!o.destructible || o.dead) return;
+  var st = destructState(o);
+  if (o.flash > 0) {
+    ctx.globalAlpha = Math.min(0.55, o.flash * 3);
+    ctx.fillStyle = "#fff3dd";
+    ctx.fillRect(o.x, o.y - 30, o.w, o.h + 30);
+    ctx.globalAlpha = 1;
+  }
+  if (st === 0) return;
+  ctx.strokeStyle = "rgba(20,12,6,.85)"; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(o.x + o.w * 0.2, o.y - 18);
+  ctx.lineTo(o.x + o.w * 0.45, o.y + o.h * 0.35);
+  ctx.lineTo(o.x + o.w * 0.3, o.y + o.h - 4);
+  if (st === 2) {
+    ctx.moveTo(o.x + o.w * 0.8, o.y - 22);
+    ctx.lineTo(o.x + o.w * 0.55, o.y + o.h * 0.4);
+    ctx.lineTo(o.x + o.w * 0.75, o.y + o.h - 2);
+    ctx.moveTo(o.x + 4, o.y + o.h * 0.5);
+    ctx.lineTo(o.x + o.w - 4, o.y + o.h * 0.62);
+  }
+  ctx.stroke();
+  if (st === 2) {
+    var warn = Math.floor(G.time * 3) % 2 === 0;
+    label(o.x + o.w / 2, o.y - 40, warn ? "⚠ VAI CAIR" : "⚠");
+    if (Math.random() < 0.25)
+      burst(o.x + o.w / 2, o.y - 8, 1, [o.c2 || "#c9a06b"], 45, 0.4, 3);
+  }
+  /* barrinha estrutural discreta quando danificado */
+  var frac = Math.max(0, o.hp / o.maxHp);
+  R(o.x + 4, o.y + o.h + 6, o.w - 8, 5, "rgba(13,7,4,.7)");
+  R(o.x + 5, o.y + o.h + 7, (o.w - 10) * frac, 3,
+    st === 2 ? "#ff6b4a" : "#ffd166");
+}
 function drawPlayer(p) {
   var PAL = (typeof charDef === "function") ? charDef(G.build.character).palette
     : { poncho:"#b93a2b", ponchoLight:"#d14a38", ponchoDark:"#8e2a1e", arm:"#9c3226",
@@ -13914,6 +15926,9 @@ function drawEnemyDispatch(e) {
   else if (e.type.indexOf("alien_") === 0) drawAlien(e);
   else if (e.bossKind === "carcRei") drawKing(e);
   else if (e.bossKind === "boitata") drawBoitata(e);
+  else if (e.type === "boss" && BOSSES[e.bossKind] && BOSSES[e.bossKind].campaign)
+    drawCampaignCreature(e, true);
+  else if (e.def && e.def.arch) drawCampaignCreature(e, false);
   else drawBoss(e);
 }
 
@@ -14731,6 +16746,7 @@ function draw() {
   drawRiverReflections(lightSources);
   drawGrass(); /* entorta quando entidade passa */
   drawRiverMist();
+  if (typeof drawHazardsAndEnv === "function") drawHazardsAndEnv();
   drawFirePatches();
   drawMissionGround();
   drawDynamicEventGround();
@@ -15017,6 +17033,19 @@ document.addEventListener("click", function (ev) {
 });
 
 $("playBtn").addEventListener("click", function () { requestNewRun("normal"); });
+$("campaignBtn").addEventListener("click", function () { openCampaignScreen(); });
+$("campaignBackBtn").addEventListener("click", function () {
+  $("campaignScreen").classList.add("hidden"); refreshStartScreen();
+});
+$("setTouchSizeSel").addEventListener("change", function () {
+  SAVE.settings.touchSize = this.value;
+  persistSave(); applySettingsFromSave();
+});
+$("joySens").addEventListener("input", function () {
+  SAVE.settings.joySens = this.value / 100;
+  $("joySensOut").textContent = this.value + "%";
+  persistSave(); applySettingsFromSave();
+});
 $("dailyBtn").addEventListener("click", function () { requestNewRun("daily"); });
 refreshDailyInfo();
 refreshStartScreen();
@@ -15281,11 +17310,11 @@ function debugStartRun(mode, seed) {
 function debugGotoNode(type) {
   if (!G.run) debugStartRun("normal");
   var node = null;
-  for (var c = 0; c < 2 && !node; c++)
+  for (var c = 0; c < G.run.chapters.length && !node; c++)
     for (var i = 0; i < G.run.chapters[c].nodes.length; i++)
       if (G.run.chapters[c].nodes[i].type === type) { node = G.run.chapters[c].nodes[i]; break; }
   if (!node) return null;
-  G.run.chapterIndex = node.chapter - 1;
+  G.run.chapterIndex = G.run.campaignMap ? 0 : node.chapter - 1;
   G.run.available = [node.id];
   G.npc.talked = true;
   chooseNode(node.id);
@@ -15294,11 +17323,11 @@ function debugGotoNode(type) {
 function debugGotoBoss(kind) {
   if (!G.run) debugStartRun("normal");
   var node = null;
-  for (var c = 0; c < 2 && !node; c++)
+  for (var c = 0; c < G.run.chapters.length && !node; c++)
     for (var i = 0; i < G.run.chapters[c].nodes.length; i++)
       if (G.run.chapters[c].nodes[i].bossKind === kind) { node = G.run.chapters[c].nodes[i]; break; }
   if (!node) return null;
-  G.run.chapterIndex = node.chapter - 1;
+  G.run.chapterIndex = G.run.campaignMap ? 0 : node.chapter - 1;
   G.run.available = [node.id];
   G.npc.talked = true;
   chooseNode(node.id);
@@ -15612,6 +17641,35 @@ window.__game = {
   setReducedFx: function (v) { SETTINGS.reducedFx = !!v; syncFxToggle(); },
   balance: BALANCE,
   chaptersData: CHAPTERS, bossesData: BOSSES, missionsData: MISSION_DEFS,
+  campaignData: CAMPAIGN_MAPS,
+  openCampaign: openCampaignScreen,
+  startCampaignMap: function (idx, seed) {
+    pendingCampaignMap = idx;
+    pendingMode = "campaign";
+    startRun("campaign", { character: "peao" }, seed);
+    return G.run.campaignMap;
+  },
+  get campaign() {
+    return JSON.parse(JSON.stringify(SAVE.campaign || null));
+  },
+  completeCampaignMap: completeCampaignMap,
+  damageObstacleAt: function (x, y, dmg) {
+    var o = obstacleAt(x, y, 30);
+    return o ? { type: o.type, destroyed: damageObstacle(o, dmg || 999, "debug"),
+      state: destructState(o), hp: o.hp } : null;
+  },
+  obstaclesSnapshot: function () {
+    return obstacles.map(function (o) {
+      return { type: o.type, x: o.x, y: o.y, w: o.w, h: o.h,
+        hp: o.hp, maxHp: o.maxHp, state: destructState(o), dead: !!o.dead,
+        destructible: !!o.destructible, missionTarget: !!o.missionTarget };
+    });
+  },
+  get hazards() { return (G.hazards || []).map(function (h) {
+    return { kind: h.kind, x: h.x, y: h.y, r: h.r };
+  }); },
+  get env() { return G.env ? { mech: G.env.mech, mapIdx: G.env.mapIdx,
+    zones: G.env.zones.length, shrinkR: G.env.shrinkR } : null; },
   nodeTypesData: NODE_TYPES, dailyModifiersData: DAILY_MODIFIERS,
   startRun: debugStartRun,
   openMap: function () { if (!G.run) debugStartRun("normal"); else openMap(); },
