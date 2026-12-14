@@ -87,10 +87,10 @@
 
   /* ---------- Banner ---------- */
   #banner { position: absolute; left: 0; right: 0; top: 26%; z-index: 25; text-align: center; pointer-events: none;
-    font-family: "Press Start 2P", monospace; font-size: clamp(22px, 6vw, 44px); color: #ffe9c4;
+    font-family: "Press Start 2P", monospace; font-size: clamp(17px, 5vw, 44px); color: #ffe9c4; overflow-wrap: break-word;
     text-shadow: 4px 4px 0 #7a1d14, 8px 8px 0 rgba(0,0,0,.45); opacity: 0; transform: scale(.92); transition: opacity .25s, transform .25s; padding: 0 16px; }
   #banner.show { opacity: 1; transform: scale(1); }
-  #banner small { display: block; font-size: clamp(9px, 2.4vw, 14px); line-height: 1.7; color: #ffd166; margin-top: 12px; text-shadow: 2px 2px 0 #000; padding: 0 8px; }
+  #banner small { display: block; font-size: clamp(9px, 2.2vw, 14px); line-height: 1.7; color: #ffd166; margin-top: 12px; text-shadow: 2px 2px 0 #000; padding: 0 8px; }
 
   /* ---------- Overlays ---------- */
   .overlay { position: absolute; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 18px; }
@@ -938,6 +938,46 @@
   .camp-card.done { border-color:#57c7b8; }
   .camp-card.next { border-color:#ffd166; box-shadow:0 0 0 2px rgba(255,209,102,.45); }
   .camp-swatch { height:10px; margin-bottom:9px; border:2px solid rgba(13,7,4,.8); }
+  /* ===== Exploração livre (15 mapas) ===== */
+  .camp-wrap { display:flex; flex-direction:column; gap:8px; }
+  .camp-wrap .camp-card { flex:1; }
+  .camp-explore-btn { border:3px solid #0d0704; background:#1f6f66; color:#fff3dd;
+    font-family:"Press Start 2P",monospace; font-size:11px; letter-spacing:.5px;
+    padding:13px 10px; box-shadow:0 5px 0 #123f39, 4px 4px 0 rgba(0,0,0,.45);
+    min-height:48px; text-align:center; }
+  .camp-explore-btn:active { transform:translateY(3px); box-shadow:0 2px 0 #123f39; }
+  .camp-explore-btn small { display:block; font-family:"Sora",sans-serif;
+    font-size:11.5px; font-weight:700; letter-spacing:0; margin-top:5px; color:#bfe8e0; }
+  #exploreMapBtn { font-size:17px; }
+  #exploreMapScreen { background:rgba(12,6,3,.78); z-index:46;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 10px
+      calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  .explore-map-panel { max-width:880px; width:100%; padding:16px 16px 12px;
+    max-height:calc(100dvh - 20px); }
+  .explore-map-head { display:flex; justify-content:space-between; align-items:flex-start;
+    gap:12px; flex-wrap:wrap; }
+  .explore-map-head h2 { font-size:clamp(15px,3.6vw,22px); }
+  #exploreMapMeta { font-size:12.5px; color:#e8d3ae; line-height:1.5; text-align:right; }
+  #exploreMapCanvas { display:block; width:100%; height:auto; margin-top:10px;
+    border:3px solid #0d0704; box-shadow:0 0 0 2px rgba(255,209,102,.4);
+    background:#14100c; touch-action:manipulation; cursor:crosshair; }
+  .explore-map-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+  .explore-map-actions button { flex:1 1 150px; min-height:48px; padding:12px 14px;
+    border:3px solid #0d0704; font-weight:800; font-size:14px; color:#fff3dd;
+    background:#7a4f2c; box-shadow:0 4px 0 #4a2f16; }
+  .explore-map-actions button:active { transform:translateY(3px); box-shadow:0 1px 0 #4a2f16; }
+  #exploreMapCloseBtn { background:#c93a2b; box-shadow:0 4px 0 #6d1a10; }
+  #exploreMapHint { font-size:12.5px; color:#d9c49c; line-height:1.55; margin-top:10px; }
+  #explorePauseInfo { margin-top:14px; text-align:left; font-size:13px; line-height:1.6;
+    color:#e8d3ae; background:rgba(24,13,7,.72); border:2px solid rgba(255,209,102,.4);
+    padding:12px 14px; }
+  #explorePauseInfo b { color:#ffd166; }
+  @media (max-height:480px) and (orientation:landscape) {
+    .explore-map-panel { padding:10px 14px 8px; }
+    #exploreMapCanvas { max-height:calc(100dvh - 190px); width:auto; max-width:100%;
+      margin-left:auto; margin-right:auto; }
+    #exploreMapHint { display:none; }
+  }
   /* tamanho dos controles de toque (configuração) */
   body.touch-grande #btnAttack { width:104px; height:104px; }
   body.touch-grande #btnDodge { width:86px; height:86px; }
@@ -1313,6 +1353,7 @@
       </div>
     </div>
     <div class="hud-right">
+      <button class="icon-btn hidden" id="exploreMapBtn" type="button" aria-label="Abrir o mapa de exploração">🗺</button>
       <button class="icon-btn" id="muteBtn" type="button" aria-label="Ligar ou desligar o som">SOM</button>
       <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pausar o jogo">❚❚</button>
     </div>
@@ -1584,6 +1625,7 @@
       <p class="sub">Respire. A fronteira espera.</p>
       <div id="buildSummary"></div>
       <button class="big-btn" id="resumeBtn" type="button">CONTINUAR</button>
+      <div id="explorePauseInfo" class="hidden"></div>
       <button class="ghost-btn" id="restartBtn" type="button">Recomeçar a partida</button>
       <button class="ghost-btn" id="pauseMenuBtn" type="button">Voltar ao menu (run salva no mapa)</button>
       <button class="ghost-btn" id="fxToggleBtn" type="button">Tremida e clarões: normais</button>
@@ -1762,6 +1804,28 @@
   <div id="padToast" role="status" aria-live="polite"></div>
   <div id="padPrompts" aria-hidden="true"></div>
 
+  <section class="overlay hidden" id="exploreMapScreen" aria-label="Mapa de exploração">
+    <div class="panel explore-map-panel">
+      <div class="explore-map-head">
+        <div>
+          <p class="kicker" id="exploreMapKicker">EXPLORAÇÃO</p>
+          <h2 id="exploreMapTitle">MAPA</h2>
+        </div>
+        <div id="exploreMapMeta"></div>
+      </div>
+      <canvas id="exploreMapCanvas" width="960" height="720"
+        aria-label="Mapa de exploração: toque para marcar um ponto"></canvas>
+      <div class="explore-map-actions">
+        <button type="button" id="exploreMarkerClearBtn">Remover marcador</button>
+        <button type="button" id="exploreMapMenuBtn">Sair para o menu</button>
+        <button type="button" id="exploreMapCloseBtn">Fechar mapa</button>
+      </div>
+      <p id="exploreMapHint">Toque no mapa para colocar seu marcador <b>✕</b> (toque de novo no mesmo ponto para tirar).
+        Regiões escuras ainda não foram descobertas — segredos não aparecem aqui.
+        No teclado: <b>M</b> ou <b>Tab</b> abre/fecha · no controle Xbox: <b>View</b> abre, <b>B</b> fecha.</p>
+    </div>
+  </section>
+
   <div id="debugPanel" class="hidden" aria-label="Painel de teste">
     <div id="debugStats">DEBUG</div>
     <div class="debug-btns">
@@ -1812,6 +1876,10 @@
       <button type="button" data-dbg="ecoElite">Ecossistema: elites do mapa</button>
       <button type="button" data-dbg="ecoMiniboss">Ecossistema: mini-chefe do mapa</button>
       <button type="button" data-dbg="ecoSupreme">Ecossistema: suprema do chefe</button>
+      <button type="button" data-dbg="explore1">Exploração: entrar no Mapa 1</button>
+      <button type="button" data-dbg="exploreMap">Exploração: mapa</button>
+      <button type="button" data-dbg="exploreNight">Exploração: noite</button>
+      <button type="button" data-dbg="explorePortal">Exploração: portal</button>
       <button type="button" data-dbg="king">Carcará-Rei</button>
       <button type="button" data-dbg="boitata">Boitatá</button>
       <button type="button" data-dbg="daily">Desafio do dia</button>
@@ -3650,7 +3718,7 @@ function addHazard(x, y, r, kind, life, dps) {
   var hz = { x: x, y: y, r: r, kind: kind, life: life, maxLife: life,
     dps: dps || 6, seed: Math.random() * 9, tickT: 0 };
   G.hazards.push(hz);
-  while (G.hazards.length > 26) G.hazards.shift();
+  while (G.hazards.length > 48) G.hazards.shift();
   return hz;
 }
 function buildWorld(biome, node) {
@@ -4708,6 +4776,7 @@ window.addEventListener("keydown", function (ev) {
   if (k === "f2" || k === "`") { ev.preventDefault(); setDebug(!debugOn); return; }
   if (typeof phase5Key === "function" && phase5Key(k, ev)) return;
   if (typeof phase4Key === "function" && phase4Key(k, ev)) return;
+  if (typeof exploreKey === "function" && exploreKey(k, ev)) return;
   if (G.state === "build") {
     if (k === "escape") { goToMenu(); return; }
     var wk = ["facao", "laco", "estilingue", "enxada"], ak = ["grito", "redemoinho", "benzimento"];
@@ -4809,8 +4878,11 @@ var pendingMode = "normal";
 var pendingCampaignMap = 0;
 function openBuildScreen(mode, campaignMapIdx) {
   AudioSys.init();
-  pendingMode = mode === "daily" ? "daily" : mode === "campaign" ? "campaign" : "normal";
-  pendingCampaignMap = pendingMode === "campaign" ? (campaignMapIdx || 1) : 0;
+  if (typeof exploreTeardown === "function") exploreTeardown();
+  pendingMode = mode === "daily" ? "daily" : mode === "campaign" ? "campaign"
+    : mode === "explore" ? "explore" : "normal";
+  pendingCampaignMap = (pendingMode === "campaign" || pendingMode === "explore")
+    ? (campaignMapIdx || 1) : 0;
   if (pendingMode === "daily") {
     var dinfo = dailyInfo();
     /* desafio igual para todo mundo: Peão, arma/habilidade do dia, sem meta */
@@ -4823,7 +4895,18 @@ function openBuildScreen(mode, campaignMapIdx) {
   resetGame();
   buildWorld(1); groundCache = null;
   G.state = "build";
-  $("buildModeNote").textContent = pendingMode === "campaign"
+  $("buildModeNote").textContent = pendingMode === "explore"
+    ? "Exploração livre — Mapa " + pendingCampaignMap + ": " +
+      campaignMap(pendingCampaignMap).name + ", " +
+      (typeof exploreRegionCount === "function"
+        ? exploreRegionCount(pendingCampaignMap) : 5) +
+      " regiões num mundo amplo. Sem nós e sem pressa: descubra, descanse, abra baús e " +
+      "enfrente " + campaignMap(pendingCampaignMap).boss + " no território dele. " +
+      "Morrer devolve ao último descanso e perde as moedas da sessão; descobertas, " +
+      "Poeira e progresso da campanha ficam. Derrotar o chefe aqui NÃO desbloqueia " +
+      "o próximo mapa — isso segue na run de nós da campanha. Mecânica do bioma: " +
+      campaignMap(pendingCampaignMap).mechName + "."
+    : pendingMode === "campaign"
     ? "Campanha, mapa " + pendingCampaignMap + " de 15: " +
       campaignMap(pendingCampaignMap).name + ". Inimigos exclusivos: " +
       campaignMap(pendingCampaignMap).enemies.map(function (e) { return e[0]; }).join(", ") +
@@ -4850,6 +4933,7 @@ function openBuildScreen(mode, campaignMapIdx) {
    (SAVE.run, gravada ao abrir o mapa) continua lá para o CONTINUAR. */
 function goToMenu() {
   AudioSys.init();
+  if (typeof exploreTeardown === "function") exploreTeardown();
   clearTransientFx();
   resetGame();
   buildWorld(1); groundCache = null;
@@ -4949,6 +5033,10 @@ function confirmBuild() {
 }
 function startGame(buildChoice) {
   AudioSys.init();
+  if (pendingMode === "explore" && typeof startExplore === "function") {
+    startExplore(buildChoice, pendingCampaignMap);
+    return;
+  }
   clearTransientFx();
   resetGame();
   buildWorld(1); groundCache = null;
@@ -4981,6 +5069,8 @@ function nearNPC() {
   return Math.hypot(p.x - n.x, p.y - n.y) < 78;
 }
 function tryTalk() {
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreInteract === "function") { exploreInteract(); return; }
   if (G.npc.talked || !nearNPC()) return;
   G.state = "dialogue"; G.dlgIdx = 0;
   ui.dialogue.classList.remove("hidden");
@@ -4989,6 +5079,8 @@ function tryTalk() {
   AudioSys.talk();
 }
 function advanceDialogue() {
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreAdvanceLore === "function" && exploreAdvanceLore()) return;
   G.dlgIdx++;
   AudioSys.talk();
   var lines = (typeof dialogueLines === "function" ? dialogueLines() : DIALOGUE);
@@ -5321,6 +5413,15 @@ function renderRelicChoice() {
 function closeRelicChoice(nextLabel) {
   ui.relic.classList.add("hidden");
   G.relicChoice = null;
+  if (G.afterRelic === "explore") {
+    G.afterRelic = null;
+    G.state = "playing";
+    setControls(true);
+    showBanner("EXPLORAÇÃO", nextLabel || ("O mapa continua aberto — " +
+        (typeof exploreCurrentMapName === "function" ? exploreCurrentMapName() : "")));
+    updateHUD();
+    return;
+  }
   if (G.afterRelic === "mapStart") {
     G.afterRelic = null; G.startRelicPending = false;
     if (typeof persistRunSnapshot === "function") persistRunSnapshot();
@@ -5392,7 +5493,14 @@ function openMerchant(nextWave) {
     ? "SEU FIRMINO · BANCA NO CAMINHO" : nextWave >= 6
     ? "SEU FIRMINO · ÚLTIMA BANCA ANTES DO TOURO" : "SEU FIRMINO · MASCATE DA FRONTEIRA";
   var greet = (typeof charDef === "function") ? charDef(G.build.character).firmino : "“Chega mais, viajante! ";
-  ui.merchantSay.innerHTML = G.node
+  if (typeof exploreActive !== "undefined" && exploreActive)
+    $("merchantKicker").textContent = "SEU FIRMINO · CARAVANA DA EXPLORAÇÃO";
+  ui.merchantSay.innerHTML = (typeof exploreActive !== "undefined" && exploreActive)
+    ? greet + "A caravana cruza " +
+      (typeof exploreCurrentMapName === "function" ? exploreCurrentMapName() : "o mapa") +
+      " o dia todo. Compra com calma, " +
+      "descansa a vista — <b>sem fiado, mas com conversa</b>.”"
+    : G.node
     ? greet + "Chegou pelo mapa? Então merece ver a banca. Relíquia boa, cura " +
       "caprichada e preço de fronteira: <b>sem fiado, mas com conversa</b>.”"
     : nextWave >= 6
@@ -5463,6 +5571,14 @@ $("merchantRerollBtn").addEventListener("click", function () {
 });
 $("merchantLeaveBtn").addEventListener("click", function () {
   ui.merchant.classList.add("hidden");
+  if (G.afterMerchant === "explore") {
+    G.afterMerchant = null;
+    G.state = "playing";
+    setControls(true);
+    showBanner("CARAVANA", "Seu Firmino segue pela estrada");
+    updateHUD();
+    return;
+  }
   if (G.afterMerchant === "map") { G.afterMerchant = null; completeChoiceNode("Você saiu da banca do Seu Firmino e seguiu viagem."); return; }
   G.state = "playing";
   setControls(true);
@@ -5477,6 +5593,9 @@ function fmtTime(s) {
   return m + ":" + (ss < 10 ? "0" : "") + ss;
 }
 function endGame(won, reason) {
+  /* exploração nunca encerra run: morte volta ao descanso (exploreOnDeath) */
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreOnDeath === "function") { exploreOnDeath(); return; }
   cancelDynamicEvent(won ? "run vencida" : "run encerrada", true);
   /* Fase 4: relíquia de missão não entregue vira moedas declaradas */
   G.missionRelicConverted = 0;
@@ -5557,10 +5676,14 @@ function endGame(won, reason) {
 }
 
 function togglePause() {
+  /* mapa de exploração aberto: pausar/despausar fecha o mapa */
+  if (typeof exploreMapOpen !== "undefined" && exploreMapOpen &&
+      typeof exploreCloseMap === "function") { exploreCloseMap(); return; }
   /* mapa-consulta do controle (⧉) aberto: pausar/despausar fecha a consulta */
   if (typeof PAD !== "undefined" && PAD.mapView) { padCloseMapView(true); return; }
   if (G.state === "playing") {
     G.state = "paused"; $("buildSummary").innerHTML = buildSummaryHTML();
+    if (typeof explorePauseSync === "function") explorePauseSync();
     ui.pause.classList.remove("hidden"); setControls(false);
   } else if (G.state === "paused") {
     G.state = "playing"; ui.pause.classList.add("hidden"); setControls(true);
@@ -8438,7 +8561,8 @@ function update(dt) {
   updateDynamicEvent(dt);
   updateSideMission(dt);
 
-  // inimigos
+  // inimigos (exploração: acordar/dormir/patrulha antes da IA)
+  if (typeof explorePreUpdate === "function") explorePreUpdate(dt);
   if (typeof ecoUpdateEnemies === "function") ecoUpdateEnemies(dt);
   else for (var uei = 0; uei < G.enemies.length; uei++) updateEnemy(G.enemies[uei], dt);
   /* separação pela grade espacial: cada par de vizinhos é resolvido uma vez
@@ -8489,7 +8613,10 @@ function update(dt) {
     updateAnim(G.enemies[ai], animKeyForEnemy(G.enemies[ai]), dt);
   updateCorpses(dt);
   clampCam(false);
+  if (typeof explorePostUpdate === "function") explorePostUpdate(dt);
   var talkVis = !!(G.npc.active && !G.npc.talked && nearNPC());
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreTalkVis === "function") talkVis = exploreTalkVis();
   if (hudCache.talkVis !== talkVis) {
     hudCache.talkVis = talkVis;
     ui.btnTalk.classList.toggle("hidden", !talkVis);
@@ -8842,7 +8969,12 @@ function updateEnemy(e, dt) {
   e.buffT = Math.max(0, (e.buffT || 0) - dt);
   if (e.type !== "carcara" && !(e.def && e.def.arch === "flyer") &&
       !e.burrowed && collides(e.x, e.y, e.r)) {
-    var cx2 = 800 - e.x, cy2 = 600 - e.y, cl = Math.hypot(cx2, cy2) || 1;
+    /* preso em obstáculo: empurra p/ o centro da arena (na exploração,
+       p/ perto do jogador — nunca p/ o canto noroeste do mundo) */
+    var inExplore = typeof exploreActive !== "undefined" && exploreActive;
+    var cx2 = (inExplore ? G.player.x : 800) - e.x;
+    var cy2 = (inExplore ? G.player.y : 600) - e.y;
+    var cl = Math.hypot(cx2, cy2) || 1;
     e.x += cx2 / cl * 130 * dt; e.y += cy2 / cl * 130 * dt;
   }
   if (e.elite === "leader") { /* aura: vizinhos +25% velocidade e dano */
@@ -9982,7 +10114,12 @@ function updateHUD() {
       Math.max(0, Math.ceil(G.defense.hp)) + "/" + G.defense.maxHp);
     hudWidth(ui.defenseFill, "defense", G.defense.hp / G.defense.maxHp * 100);
   } else if (!ui.defenseWrap.classList.contains("hidden")) ui.defenseWrap.classList.add("hidden");
-  if (G.node && G.mission) {
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreHudText === "function") {
+    var exHud = exploreHudText(narrow);
+    hudText(ui.wavePill, "pill", exHud.pill);
+    hudText(ui.objective, "obj", exHud.objective);
+  } else if (G.node && G.mission) {
     var hudCh = CHAPTERS[G.chapter - 1];
     if (hudCh && hudCh.campaign) {
       var cmHud = campaignMap(hudCh.campaign);
@@ -10019,7 +10156,8 @@ function updateHUD() {
       : G.blackoutT > 0 ? "Apagão de poeira — fique perto!"
       : narrow ? "Derrote os bichos" : "Derrote todos os bichos");
   }
-  var objVis = (!G.node && G.wave >= 6 && !G.intermission) ? "hidden" : "visible";
+  var objVis = ((typeof exploreActive !== "undefined" && exploreActive) ||
+    !(!G.node && G.wave >= 6 && !G.intermission)) ? "visible" : "hidden";
   if (hudCache.objVis !== objVis) { hudCache.objVis = objVis; ui.objective.style.visibility = objVis; }
   if (G.boss && !G.boss.dead) hudWidth(ui.bossFill, "boss", G.boss.hp / G.boss.maxHp * 100);
   updateEventAlert();
@@ -10279,6 +10417,7 @@ function nodeTitle(node) {
   return NODE_TYPES[node.type].label;
 }
 function startRun(mode, buildChoice, seedOverride) {
+  if (typeof exploreTeardown === "function") exploreTeardown();
   var seed, modifiers = [], dinfo = null;
   if (mode === "daily") {
     dinfo = dailyInfo();
@@ -10354,6 +10493,8 @@ function computeScore(won) {
 /* ---- Tela do mapa ---- */
 var mapSelIdx = 0;
 function openMap(hint) {
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreOpenMap === "function") { exploreOpenMap(); return; }
   G.state = "map";
   if (typeof persistRunSnapshot === "function") persistRunSnapshot();
   setControls(false);
@@ -11318,6 +11459,7 @@ function ecoOnDeath(e) {
     unlockAchievement("miniboss_mapa");
     if (G.boss === e) { G.boss = null; ui.bossWrap.classList.add("hidden"); }
   }
+  if (typeof exploreOnEnemyDeath === "function") exploreOnEnemyDeath(e);
 }
 
 /* ---- Etapa 3: motor genérico de habilidades ---- */
@@ -11734,7 +11876,9 @@ function ecoPreUpdate(e, dt, dist, ang) {
       AudioSys.tone(200, 0.25, "sawtooth", 0.07, 110);
     } else {
       e.facing = ang;
-      if (dist > 340) steerMove(e, ang, esp(e) * 0.45, dt);
+      /* exploração: emboscada fica escondida no posto, sem rastejar até você */
+      if (!(typeof exploreActive !== "undefined" && exploreActive && e.exploreRec) &&
+          dist > 340) steerMove(e, ang, esp(e) * 0.45, dt);
       e.walk += dt * 6;
       return true;
     }
@@ -12759,8 +12903,9 @@ function updateCampaignEnvironment(dt) {
         Math.sin(p.facing) * 26 * dt);
     }
     if ((hz.kind === "current" || hz.kind === "conveyor") && inP) {
-      var dir = hz.y < 600 ? 1 : -1;
-      moveEntity(p, dir * 120 * dt, 0);
+      if (hz.pushX || hz.pushY)
+        moveEntity(p, hz.pushX * 120 * dt, hz.pushY * 120 * dt);
+      else moveEntity(p, (hz.y < 600 ? 1 : -1) * 120 * dt, 0);
     }
     if ((hz.kind === "portalA" || hz.kind === "portalB") && inP &&
         G.env && G.env.portalCd <= 0) {
@@ -12769,7 +12914,13 @@ function updateCampaignEnvironment(dt) {
       })[0];
       if (other) {
         burst(p.x, p.y - 10, 20, ["#b388ff", "#7dd8ff"], 150, 0.5, 5);
-        p.x = other.x; p.y = other.y + 70;
+        var dests = [[0, 70], [0, -70], [70, 0], [-70, 0]];
+        for (var di2 = 0; di2 < dests.length; di2++) {
+          if (!collides(other.x + dests[di2][0], other.y + dests[di2][1], p.r)) {
+            p.x = other.x + dests[di2][0]; p.y = other.y + dests[di2][1];
+            break;
+          }
+        }
         G.env.portalCd = 1.6;
         burst(p.x, p.y - 10, 20, ["#b388ff", "#7dd8ff"], 150, 0.5, 5);
         floater(p.x, p.y - 54, "✦ Portal!", "#b388ff", 15);
@@ -12795,8 +12946,9 @@ function updateCampaignEnvironment(dt) {
     }
   }
   var env = G.env;
-  if (!env || G.state !== "playing" || !G.node || !G.mission || !G.mission.started)
-    return;
+  if (!env || G.state !== "playing") return;
+  var inNode = G.node && G.mission && G.mission.started;
+  if (!inNode && !env.explore) return;
   env.portalCd = Math.max(0, (env.portalCd || 0) - dt);
   var m = campaignMap(env.mapIdx);
   if (!m) return;
@@ -12822,12 +12974,14 @@ function updateCampaignEnvironment(dt) {
     if (z.kind === "collapse" || z.kind === "quake" || z.kind === "shelling" ||
         z.kind === "traps" || z.kind === "press") {
       damageObstaclesInRadius(z.x, z.y, z.r, 190, "env");
-      addHazard(z.x, z.y, z.r * 0.7, "rubble", 9999, 4);
+      addHazard(z.x, z.y, z.r * 0.7, "rubble", env.explore ? 60 : 9999, 4);
     } else if (z.kind === "lava") {
-      addHazard(z.x, z.y, z.r * 0.85, "lava", 9999, 9);
+      addHazard(z.x, z.y, z.r * 0.85, "lava", env.explore ? 45 : 9999, 9);
       damageObstaclesInRadius(z.x, z.y, z.r, 160, "env");
     } else if (z.kind === "roots") {
-      addOb("root", z.x - 30, z.y - 30, 60, 60, { c1: m.prop, c2: m.prop2 });
+      var rootOb = addOb("root", z.x - 30, z.y - 30, 60, 60,
+        { c1: m.prop, c2: m.prop2 });
+      if (env.explore) rootOb.exploreTempT = 18; /* não sela rota p/ sempre */
       buildObstacleGrid();
       addHazard(z.x, z.y, 90, "gas", 6, 3);
     } else if (z.kind === "gas") {
@@ -12869,18 +13023,22 @@ function updateCampaignEnvironment(dt) {
   }
   /* arena encolhendo (Fortaleza do Fim) */
   if (env.mech === "shrink") {
-    var bossNode = G.node.type === "boss";
-    var target = bossNode && G.boss && !G.boss.dead
+    var bossNode = G.node && G.node.type === "boss";
+    var target = (bossNode || env.explore) && G.boss && !G.boss.dead
       ? 900 - (1 - G.boss.hp / G.boss.maxHp) * 480
+      : env.explore ? 900
       : Math.max(430, 900 - G.missionT * 4.5);
     env.shrinkR += (target - env.shrinkR) * Math.min(1, dt * 0.25);
-    var dCenter = Math.hypot(p.x - 800, p.y - 600);
-    if (!p.dead && dCenter > env.shrinkR) {
+    var scx = env.explore ? env.centerX : 800;
+    var scy = env.explore ? env.centerY : 600;
+    var dCenter = Math.hypot(p.x - scx, p.y - scy);
+    if (!p.dead && dCenter > env.shrinkR &&
+        (!env.explore || dCenter < 1150)) {
       env.outT = (env.outT || 0) - dt;
       if (env.outT <= 0) {
         env.outT = 0.8;
         var sv = p.iframes; p.iframes = 0;
-        damagePlayer(7, Math.atan2(600 - p.y, 800 - p.x), null);
+        damagePlayer(7, Math.atan2(scy - p.y, scx - p.x), null);
         p.iframes = Math.max(p.iframes, Math.min(sv, 0.25));
         floater(p.x, p.y - 54, "⚠ Fora do anel seguro!", "#ff8a7a", 15);
       }
@@ -12903,7 +13061,10 @@ function updateCampaignEnvironment(dt) {
     case "collapse":
       env.t = 10 / hard;
       envZone(p.x, p.y, 115, 1.05, "collapse");
-      envZone(300 + Math.random() * 1000, 260 + Math.random() * 680, 115, 1.3, "collapse");
+      envZone(env.explore ? p.x + (Math.random() * 700 - 350)
+        : 300 + Math.random() * 1000,
+        env.explore ? p.y + (Math.random() * 500 - 250)
+        : 260 + Math.random() * 680, 115, 1.3, "collapse");
       floater(p.x, p.y - 84, "⚠ O prédio vai desabar!", "#a8ff7a", 15);
       break;
     case "roots":
@@ -12919,7 +13080,7 @@ function updateCampaignEnvironment(dt) {
       break;
     case "avalanche":
       env.t = 11; env.gustT = 1.6; env.gustDir = 0;
-      envZone(p.x, 240, 150, 1.1, "collapse");
+      envZone(p.x, env.explore ? p.y - 320 : 240, 150, 1.1, "collapse");
       envZone(p.x, p.y, 120, 1.25, "collapse");
       showBanner("AVALANCHE!", "Neve e gelo descendo — cuidado com o chão escorregadio");
       AudioSys.wind(true);
@@ -12937,7 +13098,10 @@ function updateCampaignEnvironment(dt) {
     case "traps":
       env.t = 8.5 / hard;
       envZone(p.x, p.y, 88, 0.85, "traps");
-      envZone(360 + Math.random() * 880, 300 + Math.random() * 600, 88, 1.1, "traps");
+      envZone(env.explore ? p.x + (Math.random() * 640 - 320)
+        : 360 + Math.random() * 880,
+        env.explore ? p.y + (Math.random() * 460 - 230)
+        : 300 + Math.random() * 600, 88, 1.1, "traps");
       floater(p.x, p.y - 84, "⚠ Armadilha antiga!", "#ffd166", 15);
       break;
     case "gas":
@@ -12959,9 +13123,14 @@ function updateCampaignEnvironment(dt) {
     case "portal":
       env.t = 13;
       G.enemies.forEach(function (e) {
-        if (!e.dead && e.type !== "boss" && Math.random() < 0.4) {
+        if (!e.dead && e.type !== "boss" && Math.random() < 0.4 &&
+            (!env.explore || Math.hypot(e.x - p.x, e.y - p.y) < 1000)) {
+          var nx = clampWorld(WORLD.w - e.x, 30);
+          var ny = clampWorldY(WORLD.h - e.y, 30);
+          if (collides(nx, ny, e.r)) return;
           burst(e.x, e.y - 10, 10, ["#b388ff"], 110, 0.4, 4);
-          e.x = clampWorld(1600 - e.x, 30); e.y = clampWorldY(1200 - e.y, 30);
+          e.x = nx; e.y = ny;
+          if (e.exploreRec) { e.exploreRec.x = nx; e.exploreRec.y = ny; }
           burst(e.x, e.y - 10, 10, ["#b388ff"], 110, 0.4, 4);
         }
       });
@@ -12970,7 +13139,10 @@ function updateCampaignEnvironment(dt) {
     case "rockroll":
       env.t = 10.5;
       var fromLeft = Math.random() < 0.5;
-      env.rock = { x: fromLeft ? 60 : WORLD.w - 60, y: 240 + Math.random() * 720,
+      env.rock = { x: fromLeft ? 60 : WORLD.w - 60,
+        y: env.explore
+          ? Math.max(200, Math.min(WORLD.h - 200, p.y + (Math.random() * 700 - 350)))
+          : 240 + Math.random() * 720,
         vx: (fromLeft ? 1 : -1) * 265, vy: 34, rot: 0, hit: false };
       showBanner("ROCHA ROLANDO!", "Ela derruba cobertura e quem estiver no caminho");
       AudioSys.slam();
@@ -13145,13 +13317,16 @@ function drawHazardsAndEnv() {
       ctx.stroke();
       label(hz.x, hz.y - 96, "✦ PORTAL");
     } else if (hz.kind === "current" || hz.kind === "conveyor") {
-      var dir = hz.y < 600 ? 1 : -1;
+      var pdx = hz.pushX || (hz.y < 600 ? 1 : -1), pdy = hz.pushY || 0;
       ctx.fillStyle = "rgba(230,250,255,.8)";
       for (var ai = 0; ai < 4; ai++) {
-        var ax = hz.x + ((G.time * 90 * dir + ai * hz.r * 0.5) % (hz.r * 1.6)) - hz.r * 0.8;
+        var off = ((G.time * 90 + ai * hz.r * 0.5) % (hz.r * 1.6)) - hz.r * 0.8;
+        var ax = hz.x + pdx * off, ay = hz.y + pdy * off;
         ctx.beginPath();
-        ctx.moveTo(ax, hz.y - 8); ctx.lineTo(ax + dir * 16, hz.y);
-        ctx.lineTo(ax, hz.y + 8); ctx.closePath(); ctx.fill();
+        ctx.moveTo(ax - pdy * 8, ay + pdx * 8);
+        ctx.lineTo(ax + pdx * 16, ay + pdy * 16);
+        ctx.lineTo(ax + pdy * 8, ay - pdx * 8);
+        ctx.closePath(); ctx.fill();
       }
     }
   });
@@ -13189,12 +13364,14 @@ function drawHazardsAndEnv() {
     ctx.restore();
     label(rk.x, rk.y - 52, "⚠");
   }
-  if (env && env.mech === "shrink" && G.node) {
+  if (env && env.mech === "shrink" && (G.node || env.explore)) {
+    var dcx = env.explore ? env.centerX : 800;
+    var dcy = env.explore ? env.centerY : 600;
     ctx.strokeStyle = "rgba(255,59,47,.9)"; ctx.lineWidth = 5; ctx.setLineDash([18, 12]);
     ctx.beginPath();
-    ctx.ellipse(800, 600, env.shrinkR, env.shrinkR * 0.75, 0, 0, Math.PI * 2);
+    ctx.ellipse(dcx, dcy, env.shrinkR, env.shrinkR * 0.75, 0, 0, Math.PI * 2);
     ctx.stroke(); ctx.setLineDash([]);
-    label(800, 600 - env.shrinkR * 0.75 - 16, "⚠ ANEL SEGURO");
+    label(dcx, dcy - env.shrinkR * 0.75 - 16, "⚠ ANEL SEGURO");
   }
   if (env && env.gustT > 0 && env.mech === "sandstorm") {
     ctx.fillStyle = "rgba(201,168,106,.20)";
@@ -14841,7 +15018,24 @@ var ACHIEVEMENTS = [
   { id: "suprema_vista", icon: "✸", name: "Sobreviveu ao fim", desc: "Presenciar o ataque supremo de um chefe e punir a recuperação." },
   { id: "segredo_portal", icon: "★", name: "Paciência dimensional", secret: true,
     hint: "Nem todo portal precisa ser fechado na porrada…",
-    desc: "Segredo: sobreviver ao portal e deixar ele fechar sozinho, sem destruir o núcleo." }
+    desc: "Segredo: sobreviver ao portal e deixar ele fechar sozinho, sem destruir o núcleo." },
+  /* Exploração livre — os 15 mapas (as do Mapa 1 são do piloto) */
+  { id: "explorar_regioes", icon: "🗺", name: "Território mapeado",
+    desc: "Descobrir todas as regiões de um mapa na exploração livre." },
+  { id: "explorar_atalho", icon: "⚿", name: "Atalho por dentro",
+    desc: "Abrir um atalho de exploração pelo lado de dentro." },
+  { id: "explorar_chefe", icon: "♛", name: "Território tomado",
+    desc: "Derrotar um chefe no território dele, em exploração livre." },
+  { id: "explorar_raro", icon: "☾", name: "Caçador da noite",
+    desc: "Derrotar uma criatura rara noturna na exploração livre." },
+  { id: "explorar_regioes1", icon: "🗺", name: "Zona mapeada",
+    desc: "Descobrir as 5 regiões da Zona Militar na exploração livre." },
+  { id: "explorar_atalho1", icon: "⚿", name: "Portão por dentro",
+    desc: "Abrir o atalho do Campo Minado de volta à Base na exploração." },
+  { id: "explorar_general1", icon: "♟", name: "O pátio é seu",
+    desc: "Derrotar o General Ferrugem no Pátio, em exploração livre." },
+  { id: "explorar_raro1", icon: "☾", name: "O que anda à noite",
+    desc: "Derrotar a criatura rara noturna perto da vala, na exploração." }
 ];
 var ACH_BY_ID = {};
 ACHIEVEMENTS.forEach(function (a) { ACH_BY_ID[a.id] = a; });
@@ -14870,8 +15064,43 @@ function defaultSave() {
              dailyWins: 0, bestScore: 0,
              /* Fase 4 (migração aditiva no save v1: save antigo entra com 0) */
              sideDone: 0, sideFailed: 0, sideExpired: 0, secrets: 0 },
-    dailyBest: {}, history: [], run: null
+    dailyBest: {}, history: [], run: null,
+    /* exploração livre (aditivo: save antigo entra vazio, sem perder nada) */
+    explore: {}
   };
+}
+/* Estado de exploração por mapa: pequeno, só ids/bitmask/marcador.
+   Sanitiza na carga (antes do script de exploração existir) p/ export/import
+   e migração de save antigo preservarem as descobertas. */
+function sanitizeExploreSave(raw) {
+  var out = {};
+  if (!isObj(raw)) return out;
+  var idList = function (v, max) {
+    if (!Array.isArray(v)) return [];
+    var seen = {}, list = [];
+    v.forEach(function (id) {
+      if (typeof id === "string" && id.length <= 40 && !seen[id] &&
+          list.length < (max || 64)) { seen[id] = 1; list.push(id); }
+    });
+    return list;
+  };
+  for (var k in raw) {
+    var idx = Math.floor(+k);
+    if (!(idx >= 1 && idx <= 15) || !isObj(raw[k])) continue;
+    var e = raw[k], marker = null;
+    if (isObj(e.marker) && isFinite(+e.marker.x) && isFinite(+e.marker.y))
+      marker = { x: Math.max(0, Math.min(6400, +e.marker.x)),
+                 y: Math.max(0, Math.min(4800, +e.marker.y)) };
+    out[idx] = {
+      regions: Math.max(0, Math.min(63, Math.floor(+e.regions || 0))),
+      chests: idList(e.chests), shortcuts: idList(e.shortcuts, 16),
+      rests: idList(e.rests, 16), lore: idList(e.lore),
+      miniboss: !!e.miniboss, boss: !!e.boss, marker: marker,
+      lastRest: typeof e.lastRest === "string" && e.lastRest.length <= 40
+        ? e.lastRest : null
+    };
+  }
+  return out;
 }
 function isObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
 function sanitizeSave(raw) {
@@ -14945,6 +15174,7 @@ function sanitizeSave(raw) {
   }
   if (Array.isArray(raw.history)) s.history = raw.history.filter(isObj).slice(0, 10);
   s.run = sanitizeRunSnapshot(raw.run);
+  s.explore = sanitizeExploreSave(raw.explore);
   if (s.characters.unlocked.indexOf(s.settings.character) < 0)
     s.settings.character = "peao";
   return s;
@@ -15205,6 +15435,8 @@ function serializeChapters() {
 }
 function persistRunSnapshot() {
   if (!G || !G.run || G.endRecorded) return;
+  /* exploração nunca grava por cima da run salva de nós */
+  if (G.run.mode === "explore") return;
   var node = G.node;
   var available = G.run.available.slice();
   var chapterIndex = G.run.chapterIndex, chapter = G.chapter;
@@ -15355,6 +15587,8 @@ var pendingNewMode = "normal";
 var pendingNewCampaignMap = 0;
 function requestNewRun(mode, campaignMapIdx) {
   AudioSys.init();
+  /* exploração não apaga nem sobrescreve a run salva: entra direto na build */
+  if (mode === "explore") { openBuildScreen("explore", campaignMapIdx || 1); return; }
   pendingNewMode = mode === "daily" ? "daily" : mode === "campaign" ? "campaign" : "normal";
   pendingNewCampaignMap = pendingNewMode === "campaign" ? (campaignMapIdx || 1) : 0;
   if (SAVE.run) {
@@ -15392,7 +15626,11 @@ function renderCampaignScreen() {
     (camp.prologueDone ? " · prólogo vencido ✓" : " · prólogo ainda aberto na Run Clássica") +
     ". Cada mapa tem bioma, mecânica ambiental, 5 comuns, 2 elites, 1 mini-chefe e um chefe " +
     "que destrói a arena em fases. Vença o chefe para desbloquear o próximo; " +
-    "mapas liberados podem ser revisitados por recompensa menor.";
+    "mapas liberados podem ser revisitados por recompensa menor. " +
+    "<b>🗺 Exploração livre:</b> todo mapa desbloqueado também pode ser " +
+    "<b>explorado livremente</b> (botão EXPLORAR) — mundo amplo com 5–6 regiões, " +
+    "ao lado da run de nós, sem apagar sua run salva. Derrotar o chefe na " +
+    "exploração rende Poeira, mas <b>não desbloqueia o próximo mapa</b>.";
   var grid = $("campaignGrid");
   grid.innerHTML = "";
   CAMPAIGN_MAPS.forEach(function (m) {
@@ -15422,7 +15660,38 @@ function renderCampaignScreen() {
       $("campaignScreen").classList.add("hidden");
       requestNewRun("campaign", m.idx);
     });
-    grid.appendChild(b);
+    if (!locked) {
+      /* exploração livre: todo mapa desbloqueado, ao lado da run de nós */
+      var wrap = document.createElement("div");
+      wrap.className = "camp-wrap";
+      wrap.appendChild(b);
+      var ex = document.createElement("button");
+      ex.type = "button";
+      ex.className = "camp-explore-btn";
+      ex.id = "exploreMap" + m.idx + "Btn";
+      var regionTotal = typeof exploreRegionCount === "function"
+        ? exploreRegionCount(m.idx) : 5;
+      ex.setAttribute("aria-label",
+        "Explorar livremente o Mapa " + m.idx + ", " + m.name);
+      var exSave = (SAVE.explore && SAVE.explore[m.idx]) || null;
+      var found = exSave ? [1, 2, 4, 8, 16, 32].filter(function (bit) {
+        return exSave.regions & bit; }).length : 0;
+      ex.innerHTML = "🗺 EXPLORAR O MAPA " + m.idx +
+        "<small>Exploração livre · " + regionTotal + " regiões" +
+        (found ? " · " + found + "/" + regionTotal + " descobertas" : "") +
+        (exSave && exSave.boss ? " · " + m.boss + " derrotado ✓" : "") + "</small>";
+      (function (mapIdx) {
+        ex.addEventListener("click", function () {
+          AudioSys.init();
+          $("campaignScreen").classList.add("hidden");
+          requestNewRun("explore", mapIdx);
+        });
+      })(m.idx);
+      wrap.appendChild(ex);
+      grid.appendChild(wrap);
+    } else {
+      grid.appendChild(b);
+    }
   });
 }
 function openCampaignScreen() {
@@ -15437,6 +15706,7 @@ function openCampaignScreen() {
 /* ---- Fim de run: estatísticas, histórico, poeira e desbloqueios ---- */
 function recordRunEnd(won, score) {
   if (!G.run || G.endRecorded) return;
+  if (G.run.mode === "explore") return; /* exploração não é fim de run */
   G.endRecorded = true;
   var st = SAVE.stats;
   st.runs++; if (won) st.wins++; else st.losses++;
@@ -15876,7 +16146,8 @@ var PAD_BTN = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7,
 ["startScreen", "journeyScreen", "guideScreen", "creditsScreen", "campaignScreen",
  "buildScreen", "merchantScreen", "relicScreen",
  "mapScreen", "choiceScreen", "resultScreen", "pauseScreen", "endScreen",
- "metaScreen", "achScreen", "settingsScreen", "confirmScreen"].forEach(function (id) {
+ "metaScreen", "achScreen", "settingsScreen", "confirmScreen",
+ "exploreMapScreen"].forEach(function (id) {
   var el = $(id);
   if (el) PAD.overlays.push({ el: el, id: id,
     z: parseInt(window.getComputedStyle(el).zIndex, 10) || 40 });
@@ -16058,6 +16329,12 @@ window.addEventListener("gamepaddisconnected", function (ev) {
 
 /* ---------- mapa-consulta (⧉ durante a run) ---------- */
 function padOpenMapView() {
+  /* exploração: View abre o mapa de exploração, não o de nós */
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreOpenMap === "function") {
+    if (G.state === "playing") { exploreOpenMap(); return true; }
+    return false;
+  }
   if (!G.run || G.state !== "playing" || PAD.mapView) return false;
   PAD.mapView = true;
   G.state = "paused"; /* congela a luta como a pausa; nós ficam só para consulta */
@@ -16299,6 +16576,8 @@ function padBack() {
     closeMetaScreen(id);
   } else if (id === "buildScreen" || id === "mapScreen" || id === "endScreen") {
     goToMenu();
+  } else if (id === "exploreMapScreen") {
+    if (typeof exploreCloseMap === "function") exploreCloseMap();
   } else if (id === "pauseScreen") {
     togglePause();
   } else if (id === "merchantScreen") {
@@ -16482,6 +16761,8 @@ function padPoll(dt) {
     }
     if (padPressed(PAD_BTN.A)) padConfirm();
     else if (padPressed(PAD_BTN.B)) padBack();
+    else if (padPressed(PAD_BTN.VIEW) && ov.id === "exploreMapScreen" &&
+        typeof exploreCloseMap === "function") exploreCloseMap();
     else if (padPressed(PAD_BTN.LB) || padPressed(PAD_BTN.LT)) padPage(-1);
     else if (padPressed(PAD_BTN.RB) || padPressed(PAD_BTN.RT)) padPage(1);
     else if (padPressed(PAD_BTN.MENU) && G.state === "paused") togglePause();
@@ -16652,6 +16933,8 @@ function setSceneForNode(node) {
 var SCENE_PROPS_MATA = null, SCENE_PROPS_PRACA = null;
 function sceneProps() {
   var preset = scenePreset().id;
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreProps === "function") return exploreProps();
   if (preset.indexOf("camp") === 0) {
     var idx = parseInt(preset.slice(4), 10);
     var cacheKey = "_camp" + idx;
@@ -16876,7 +17159,8 @@ function sceneLightSources() {
         [470, 320, 90, "87,230,200", 0.5, 5], [1130, 850, 90, "87,230,200", 0.5, 6],
         [360, 750, 80, "87,230,200", 0.45, 7]);
     } else {
-      fixed.push([800, 452, 210, "255,150,60", 1, 11]); /* fogueira perto do poço */
+      if (!(typeof exploreActive !== "undefined" && exploreActive))
+        fixed.push([800, 452, 210, "255,150,60", 1, 11]); /* fogueira perto do poço */
       var props = sceneProps();
       for (var pi = 0; pi < props.length; pi++)
         if (props[pi].kind === "poste")
@@ -16936,6 +17220,7 @@ function sceneLightSources() {
     add(fp.x, fp.y - 8, 110, "255,150,60", 0.7, 90 + fi);
     fireShown++;
   }
+  if (typeof exploreAddLights === "function") exploreAddLights(add);
   /* culling por viewport + mais próximas primeiro (distância ao quadrado,
      sem hypot), teto por qualidade: 24 alta / 16 média / 10 baixa */
   var cx = RC.x + view.w / 2, cy = RC.y + view.h / 2, m = 0;
@@ -17150,6 +17435,12 @@ function buildGroundCache() {
   groundCache = c;
 }
 function drawGroundCached() {
+  /* exploração: chão em chunks LRU (mundo 4800×3600 sem canvas gigante) */
+  if (typeof exploreActive !== "undefined" && exploreActive &&
+      typeof exploreDrawGroundChunks === "function") {
+    exploreDrawGroundChunks();
+    return;
+  }
   var cacheKey = currentBiome + "|" + sceneState().presetId + "|" +
     sceneState().timeOfDay;
   if (!groundCache || groundCacheKey !== cacheKey) {
@@ -17215,15 +17506,20 @@ function drawGround() {
       else if (pick2 > 0.55) R(bx, by, 18, 3, campM.prop);
       else R(bx, by, 6, 4, campM.accent);
     }
-    ctx.strokeStyle = campM.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = 1;
+    if (!(typeof exploreActive !== "undefined" && exploreActive)) {
+      ctx.strokeStyle = campM.accent; ctx.globalAlpha = 0.5; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
   }
   if (campM) {
-    /* arena do bioma: círculo central na paleta do mapa */
-    ctx.fillStyle = campM.ground2; ctx.globalAlpha = 0.65;
-    ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.fill();
-    ctx.globalAlpha = 1;
+    /* arena do bioma: círculo central na paleta do mapa (na exploração o
+       círculo da Base é desenhado no overlay do chunk, no lugar certo) */
+    if (!(typeof exploreActive !== "undefined" && exploreActive)) {
+      ctx.fillStyle = campM.ground2; ctx.globalAlpha = 0.65;
+      ctx.beginPath(); ctx.arc(800, 600, 215, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
   } else if (cap2) {
     /* rio com ponte central + trilha da mata */
     R(0, 548, WORLD.w, 104, "#6b5138");
@@ -19329,6 +19625,8 @@ function drawIndicators() {
      cada uma com a contagem — nada de poluir a borda com 40 setas */
   var sectors = {};
   G.enemies.forEach(function (e) {
+    /* exploração: patrulha dormente/distante não vira seta (não revela o mapa) */
+    if (typeof exploreIndicatorSkip === "function" && exploreIndicatorSkip(e)) return;
     var pos = offscreenPos(e.x, e.y);
     if (!pos) return;
     if (e.type === "boss") { drawArrow(pos.cx, pos.cy, pos.a, "#ff3b2f", 1, "CHEFE", "diamond"); return; }
@@ -19378,6 +19676,7 @@ function draw() {
   drawTornadoGround();
   drawExplosions();
   drawPickups();
+  if (typeof exploreDrawGroundFx === "function") exploreDrawGroundFx();
   drawFxLayer("back");
   drawSmears(); /* rastro de golpe/investida sob as entidades */
   drawGhosts();
@@ -19408,6 +19707,7 @@ function draw() {
     pushDrawItem(ene.y + ene.r, "enemy", ene);
   }
   pushDrawItem(G.player.y + 16, "player", G.player);
+  if (typeof explorePushDrawItems === "function") explorePushDrawItems();
   drawItems.sort(drawItemCmp);
   for (var di2 = 0; di2 < drawItems.length; di2++) {
     var it = drawItems[di2];
@@ -19418,6 +19718,7 @@ function draw() {
     else if (it.kind === "defense") drawDefense(it.ref);
     else if (it.kind === "escort") drawEscort(it.ref);
     else if (it.kind === "player") drawPlayer(it.ref);
+    else if (it.kind === "explore") exploreDrawItem(it.ref);
     else drawEnemyDispatch(it.ref);
     drawItemPool.push(it);
   }
@@ -19494,6 +19795,7 @@ function draw() {
     }
   }
   if (G.state === "playing" || G.state === "dialogue") drawIndicators();
+  if (typeof exploreDrawScreenFx === "function") exploreDrawScreenFx();
   /* vinheta por clima + banho de cor do capítulo pré-renderizados num
      canvas (cache por tamanho/horário/bioma): 1 blend em vez de 2 */
   var vigKey = view.w + "x" + view.h + "|" + sceneTime().id + "|" + currentBiome;
@@ -20057,6 +20359,10 @@ debugPanel.addEventListener("click", function (ev) {
   else if (a === "ecoElite") ecoDebugSpawn("elite");
   else if (a === "ecoMiniboss") ecoDebugSpawn("miniboss");
   else if (a === "ecoSupreme") ecoDebugSpawn("supreme");
+  else if (a === "explore1" && typeof exploreDebugEnter === "function") exploreDebugEnter();
+  else if (a === "exploreMap" && typeof exploreOpenMap === "function") exploreOpenMap();
+  else if (a === "exploreNight" && typeof exploreDebugNight === "function") exploreDebugNight();
+  else if (a === "explorePortal" && typeof exploreDebugPortal === "function") exploreDebugPortal();
   else if (a === "king") debugGotoBoss("carcRei");
   else if (a === "boitata") debugGotoBoss("boitata");
   else if (a === "daily") debugStartRun("daily");
@@ -20546,6 +20852,23 @@ function guideJornada() {
     "tempo de preparo. Se o vento uivar, é redemoinho: ele também pega os bichos, então " +
     "atraia a horda para dentro dele. Os eventos que podem aparecer:</p>" +
     guideCards(events) +
+    "<h3>🗺 Exploração livre (15 mapas)</h3>" +
+    "<p>Na tela da campanha, todo mapa <b>desbloqueado</b> tem o botão <b>EXPLORAR</b>: " +
+    "o bioma vira um mundo amplo com <b>5–6 regiões nomeadas</b> — a arena original, " +
+    "região de emboscada com passagem secreta, território opcional do mini-chefe com " +
+    "baú raro, território dos 2 elites com atalho que abre por dentro e a arena " +
+    "aberta do chefe. Patrulhas, territórios, emboscadas, baús, registros de " +
+    "história, caravana do Seu Firmino, portal dimensional e criatura rara que só " +
+    "aparece à noite. O dia passa enquanto você explora (dia → entardecer → noite) " +
+    "e a <b>mecânica ambiental do bioma</b> continua valendo (gelo, lava, corrente, " +
+    "gás, vento, esteira, portais, anel que encolhe…).</p>" +
+    "<p><b>Descansos ☾</b> curam e viram seu ponto de retorno: morrer na exploração " +
+    "devolve ao último descanso, perde as moedas da sessão e mantém descobertas, " +
+    "Poeira e progresso da campanha. Derrotar o chefe no território dele rende " +
+    "Poeira e conquista, mas <b>não desbloqueia o próximo mapa</b> — isso continua " +
+    "sendo na run de nós. Mapa da exploração: botão 🗺, tecla <b>M</b>/<b>Tab</b> ou " +
+    "<b>View</b> no controle Xbox; toque no mapa para marcar um ponto seu. Cada mapa " +
+    "guarda suas descobertas separadas neste aparelho.</p>" +
     "<h3>Os 15 mapas da campanha</h3><ul>" + maps + "</ul>";
 }
 function guideCombate() {
@@ -21117,6 +21440,2316 @@ window.__game = {
     return { musicVol: AudioSys.musicVol, sfxVol: AudioSys.sfxVol };
   }
 };
+</script>
+<script>
+"use strict";
+/* ================= Exploração livre — os 15 mapas =================
+   Modo ao lado da run de nós: cada mapa da campanha desbloqueado vira um
+   mundo amplo (~4800×3600 ou 3600×4800 conforme a orientação do bioma),
+   com 5–6 regiões nomeadas, registros dormentes, chão em chunks LRU,
+   mapa com névoa e save aditivo por mapa (SAVE.explore[idx]).
+   A run de nós continua sendo a progressão oficial: derrotar o chefe
+   aqui NÃO desbloqueia o próximo mapa (declarado na tela).
+   Motor único orientado a dados: EXPLORE_MAP_CONTENT traz o conteúdo de
+   cada mapa (regiões, lore, limites, nomes) e o molde geométrico
+   canônico validado no piloto do Mapa 1 é transformado por mapa
+   (rotação/espelho + variação de regiões, props, perigos do bioma e
+   composição de patrulhas), sem 14 cópias de código. O Mapa 1 mantém
+   exatamente o layout, os ids de save e os textos do piloto aprovado. */
+var exploreActive = false;
+var exploreMapOpen = false;
+var EXPLORE_W = 4800, EXPLORE_H = 3600;
+var EXPLORE_REGIONS = [];
+var EXPLORE_CHESTS = [];
+var EXPLORE_RESTS = [];
+var EXPLORE_LORE = [];
+var EXPLORE = null; /* estado da sessão de exploração */
+var exploreChunks = {}; /* cache LRU de chão: chave -> {canvas, used} */
+var exploreChunkOrder = [];
+var exploreSavedDecor = null;
+var explorePropsCache = null;
+var exploreDefCache = {};
+
+/* ---- molde canônico (coordenadas do piloto, 4800×3600) ----
+   papéis: home (arena original) · side (emboscada + segredo) ·
+   mini (opcional, mini-chefe + baú raro) · elite (2 elites + atalho) ·
+   boss (chefe territorial) · extra (desdobramento opcional) */
+var EXPLORE_CANON_W = 4800, EXPLORE_CANON_H = 3600;
+var EXPLORE_ROLE_RECT = {
+  home: [1500, 1750, 1850, 1850], side: [0, 1450, 1780, 1900],
+  mini: [0, 0, 1780, 1780], elite: [3020, 600, 1780, 1900],
+  boss: [1350, 0, 2100, 1200]
+};
+var EXPLORE_ROLE_LABEL = {
+  home: [2400, 2620], side: [820, 2620], mini: [820, 760],
+  elite: [3900, 1620], boss: [2400, 560]
+};
+var EXPLORE_CHEST_CANON = [
+  { id: "bau_base", x: 2850, y: 2980, kind: "coins", coins: 40 },
+  { id: "bau_hangar", x: 680, y: 2310, kind: "relic" },
+  { id: "bau_secreto", x: 445, y: 1395, kind: "coinsDust", coins: 60, dust: 2 },
+  { id: "bau_arsenal", x: 820, y: 470, kind: "relicDust", dust: 3 },
+  { id: "bau_campo", x: 4080, y: 1500, kind: "coinsHealDust", coins: 80, heal: 40, dust: 2 },
+  { id: "bau_patio", x: 2400, y: 300, kind: "coinsDust", coins: 70, dust: 2 },
+  { id: "bau_vala", x: 4320, y: 2720, kind: "coinsHeal", coins: 45, heal: 35 },
+  { id: "bau_oeste", x: 330, y: 3260, kind: "coinsDust", coins: 35, dust: 1 }
+];
+var EXPLORE_REST_CANON = [
+  { id: "descanso_base", x: 2400, y: 3140 },
+  { id: "descanso_arsenal", x: 1230, y: 1560 },
+  { id: "descanso_campo", x: 3380, y: 2280 },
+  { id: "descanso_patio", x: 2400, y: 1300 }
+];
+var EXPLORE_LORE_CANON = [
+  { id: "lore_estrada", x: 2260, y: 3060 },
+  { id: "lore_hangar", x: 1040, y: 2560 },
+  { id: "lore_secreto", x: 545, y: 1395 },
+  { id: "lore_arsenal", x: 610, y: 1060 },
+  { id: "lore_campo", x: 3620, y: 2080 },
+  { id: "lore_patio", x: 1980, y: 880 }
+];
+/* registros dormentes canônicos: [papel, x, y, modo, extra]
+   papel: e0..e4 (5 comuns, com rotação por mapa), x0/x1 (elites),
+   m0 (mini-chefe), boss (chefe), rare (elite reforçado noturno) */
+var EXPLORE_RECORD_CANON = [
+  ["e0", 2130, 2220, "patrol", { route: [[2130, 2220], [2670, 2220], [2670, 2680], [2130, 2680]] }],
+  ["e2", 2190, 2300, "patrol", { route: [[2190, 2300], [2610, 2300], [2610, 2620], [2190, 2620]], phase: 0.25 }],
+  ["e0", 2670, 2680, "patrol", { route: [[2670, 2680], [2130, 2680], [2130, 2220], [2670, 2220]], phase: 0.5 }],
+  ["e3", 2400, 2280, "territory", {}],
+  ["e1", 2680, 2620, "territory", {}],
+  ["e4", 2130, 2660, "ambush", {}],
+  ["e2", 2880, 2320, "territory", {}],
+  ["e0", 1920, 2620, "territory", {}],
+  ["e2", 2400, 2920, "night", {}],
+  ["e0", 2050, 2950, "night", {}],
+  ["e4", 600, 2240, "ambush", {}],
+  ["e2", 760, 2240, "ambush", {}],
+  ["e2", 680, 2380, "ambush", {}],
+  ["e0", 1180, 2220, "territory", {}],
+  ["e3", 1390, 2620, "territory", {}],
+  ["e1", 680, 2960, "territory", {}],
+  ["e0", 520, 3060, "territory", {}],
+  ["e2", 840, 3060, "territory", {}],
+  ["e2", 320, 2620, "solitary", { route: [[320, 2620], [320, 1980], [900, 1980], [900, 2620]] }],
+  ["e4", 1080, 3020, "ambush", {}],
+  ["e3", 470, 1760, "territory", {}],
+  ["e0", 900, 1760, "territory", {}],
+  ["e2", 620, 2620, "night", {}],
+  ["m0", 820, 820, "miniboss", {}],
+  ["e3", 650, 700, "territory", {}],
+  ["e0", 990, 700, "territory", {}],
+  ["e1", 820, 560, "territory", {}],
+  ["e4", 560, 980, "ambush", {}],
+  ["e2", 1230, 1330, "territory", {}],
+  ["e0", 1080, 1180, "territory", {}],
+  ["e1", 520, 420, "territory", {}],
+  ["x0", 3920, 1420, "elite", {}],
+  ["x1", 3920, 1600, "elite", {}],
+  ["e4", 3680, 1320, "ambush", {}],
+  ["e4", 4180, 1680, "ambush", {}],
+  ["e0", 3600, 1560, "territory", {}],
+  ["e1", 4250, 1280, "territory", {}],
+  ["e2", 3800, 1900, "territory", {}],
+  ["e3", 4050, 2150, "territory", {}],
+  ["e0", 3520, 980, "territory", {}],
+  ["e2", 4380, 2100, "solitary", { route: [[4380, 2100], [4380, 1180], [3720, 1180], [3720, 2100]] }],
+  ["e2", 3900, 1750, "night", {}],
+  ["boss", 2400, 620, "boss", {}],
+  ["e3", 2050, 620, "territory", {}],
+  ["e0", 2750, 620, "territory", {}],
+  ["e1", 2400, 420, "territory", {}],
+  ["e2", 2220, 820, "territory", {}],
+  ["e0", 1720, 380, "territory", {}],
+  ["e0", 3080, 380, "territory", {}],
+  ["e2", 1500, 2560, "solitary", { route: [[1500, 2560], [1500, 2050], [1750, 2050], [1750, 2560]] }],
+  ["e1", 2400, 1620, "territory", {}],
+  ["e4", 3650, 2720, "ambush", {}],
+  ["e0", 4050, 2920, "territory", {}],
+  ["e2", 1450, 3220, "territory", {}],
+  ["rare", 4280, 2380, "rare", { hpMult: 1.35 }],
+  ["e1", 3350, 3220, "night", {}]
+];
+/* estradas canônicas [x1,y1,x2,y2,largura] */
+var EXPLORE_ROAD_CANON = [
+  [300, 3360, 4500, 3360, 110], [2400, 1150, 2400, 3360, 110],
+  [700, 2550, 2400, 2550, 90], [2400, 2450, 4320, 2450, 90],
+  [4320, 1100, 4320, 3360, 90], [1230, 1720, 2400, 1720, 80],
+  [1230, 1420, 1230, 1720, 80], [3800, 980, 4320, 980, 80]
+];
+/* geometria canônica: [sólido?, tipo, x, y, w, h, flag]
+   tipos: wall (parede do bioma), pillar, rock, water, cover (cobertura
+   destrutível), boom (explosivo do bioma), crate, barrel, secret, gate */
+function exploreCanonGeometry() {
+  var list = [], x, y;
+  function S(type, x, y, w, h, flag) { list.push([1, type, x, y, w, h, flag || ""]); }
+  function D(type, x, y, w, h, flag) { list.push([0, type, x, y, w, h, flag || ""]); }
+  /* limites naturais: muralha (N), encosta (O), faixa intransponível (L),
+     cerca (S) — nomes e cores mudam por bioma, a colisão é a mesma */
+  for (x = 44; x < EXPLORE_CANON_W - 44; x += 220) S("wall", x, 30, 224, 66);
+  for (x = 300; x < EXPLORE_CANON_W - 200; x += 800) S("pillar", x, 22, 64, 84);
+  for (y = 60; y < EXPLORE_CANON_H - 60; y += 240)
+    S("rock", 30 + (Math.floor(y / 240) % 2) * 36, y, 120, 246);
+  for (y = 44; y < EXPLORE_CANON_H - 44; y += 300)
+    S("water", 4520, y, 236, 304);
+  for (x = 44; x < EXPLORE_CANON_W - 44; x += 200) {
+    if (x > 2180 && x < 2820) continue;
+    S("wall", x, 3470, 204, 44);
+  }
+  S("pillar", 2240, 3440, 56, 80); S("pillar", 2700, 3440, 56, 80);
+  S("wall", 2296, 3470, 408, 44);
+  /* home: arena original preservada (anel de coberturas + explosivos) */
+  [[-380, -300], [0, -330], [380, -300], [-430, 0], [430, 0],
+   [-380, 300], [0, 330], [380, 300]].forEach(function (o) {
+    D("cover", 2400 + o[0] - 45, 2450 + o[1] - 30, 90, 60);
+  });
+  D("crate", 2050, 2280, 44, 44); D("crate", 2710, 2280, 44, 44);
+  D("crate", 2050, 2620, 44, 44); D("crate", 2710, 2620, 44, 44);
+  D("boom", 1864, 2414, 72, 72); D("boom", 2864, 2414, 72, 72);
+  D("barrel", 2280, 2180, 34, 34); D("barrel", 2490, 2720, 34, 34);
+  S("wall", 1750, 1880, 500, 44); S("wall", 2550, 1880, 500, 44);
+  S("wall", 1680, 2050, 44, 400); S("wall", 1680, 2650, 44, 400);
+  S("wall", 3080, 1950, 44, 400); S("wall", 3080, 2560, 44, 690);
+  S("wall", 3072, 2350, 60, 210, "gate");
+  /* side: dois recintos em U, corredores e anexo secreto */
+  S("wall", 420, 2050, 520, 70); S("wall", 420, 2050, 60, 430);
+  S("wall", 880, 2050, 60, 430);
+  D("crate", 560, 2180, 44, 44); D("boom", 800, 2180, 72, 72);
+  S("wall", 420, 2780, 520, 70); S("wall", 420, 2780, 60, 380);
+  S("wall", 880, 2780, 60, 380);
+  D("barrel", 600, 2920, 34, 34); D("crate", 760, 2920, 44, 44);
+  S("wall", 1100, 1900, 44, 500); S("wall", 1280, 2320, 44, 530);
+  D("boom", 1180, 2560, 72, 72); D("crate", 1420, 2150, 44, 44);
+  S("wall", 180, 1250, 580, 44);
+  S("wall", 180, 1250, 44, 330); S("wall", 716, 1250, 44, 330);
+  S("wall", 180, 1540, 118, 44); S("wall", 374, 1540, 386, 44);
+  D("secret", 298, 1506, 76, 76, "secret");
+  /* mini: entrada estreita, arena interna ampla */
+  S("wall", 850, 1420, 330, 44); S("wall", 1280, 1420, 320, 44);
+  S("wall", 1600, 350, 44, 450); S("wall", 1600, 920, 44, 500);
+  D("boom", 520, 760, 72, 72); D("boom", 1050, 760, 72, 72);
+  D("crate", 760, 980, 44, 44); D("crate", 880, 980, 44, 44);
+  D("barrel", 640, 560, 34, 34); D("barrel", 970, 560, 34, 34);
+  S("pillar", 380, 380, 56, 70); S("pillar", 1200, 380, 56, 70);
+  /* elite: cobertura espalhada e explosivos */
+  D("boom", 3560, 1240, 72, 72); D("boom", 4280, 1560, 72, 72);
+  D("crate", 3820, 1180, 44, 44); D("crate", 3980, 1820, 44, 44);
+  D("crate", 3460, 1760, 44, 44); D("barrel", 4120, 1240, 34, 34);
+  D("barrel", 3660, 1980, 34, 34); D("cover", 4200, 1960, 110, 54);
+  S("wall", 3350, 820, 300, 44); S("wall", 3950, 820, 300, 44);
+  /* boss: muralha rompida, torres e explosivos */
+  S("wall", 1500, 1120, 550, 48); S("wall", 2750, 1120, 550, 48);
+  S("pillar", 1620, 280, 72, 96); S("pillar", 3110, 280, 72, 96);
+  D("boom", 1864, 464, 72, 72); D("boom", 2864, 464, 72, 72);
+  D("boom", 2364, 914, 72, 72);
+  D("crate", 2050, 760, 44, 44); D("crate", 2710, 760, 44, 44);
+  D("barrel", 2280, 300, 34, 34); D("barrel", 2490, 300, 34, 34);
+  S("wall", 1500, 350, 44, 410);
+  S("wall", 3256, 350, 44, 770);
+  return list;
+}
+/* variações de cenário por mapa (idx % 3), em áreas abertas do molde */
+var EXPLORE_DRESSING = [
+  [[1, "pillar", 3350, 1050, 56, 90, ""], [1, "pillar", 4180, 1050, 56, 90, ""],
+   [1, "pillar", 3600, 2250, 56, 90, ""], [1, "pillar", 4180, 2250, 56, 90, ""]],
+  [[1, "wall", 1050, 2850, 300, 44, ""], [1, "pillar", 1500, 1750, 56, 90, ""],
+   [1, "pillar", 1500, 3100, 56, 90, ""]],
+  [[1, "wall", 1900, 3050, 260, 44, ""], [1, "wall", 2640, 3050, 260, 44, ""],
+   [1, "pillar", 2400, 1750, 56, 90, ""]]
+];
+</script>
+<script>
+"use strict";
+/* ---- conteúdo por mapa (EXPLORE_MAPS): regiões na ordem dos papéis
+   [home, side, mini, elite, boss, extra?]; bounds na ordem canônica
+   [norte, oeste, leste(faixa), sul]; split: 1 = elite se desdobra,
+   2 = side se desdobra (6ª região). {mini}/{boss}/{elite0}/{elite1}
+   são substituídos pelos nomes reais do ecossistema do mapa. ---- */
+var EXPLORE_MAP_CONTENT = {
+1: { rot: 0, mir: 0, split: 0,
+  regions: [["BASE", "a arena original, agora com vizinhança"],
+    ["HANGARES", "corredores de estrutura e coisa escondida"],
+    ["ARSENAL SOTERRADO", "região opcional — o {mini} guarda o baú raro"],
+    ["CAMPO MINADO", "artilharia viva e os dois elites do mapa"],
+    ["PÁTIO DO GENERAL", "{boss}, em arena aberta"]],
+  regionColors: ["#8a8f6a", "#6e7257", "#a84a33", "#c9905c", "#ff8a3d"],
+  bounds: ["MURALHA", "ENCOSTA DE ENTULHO", "VALA INUNDADA", "CERCA DO SUL · ENTRADA"],
+  strip: "#1d4a56", shortcutId: "portao_campo",
+  rests: ["Descanso da Entrada Sul", "Descanso do Arsenal",
+    "Descanso do Campo Minado", "Descanso do Pátio"],
+  chests: ["Baú da Base", "Baú do Hangar", "Baú escondido", "Baú raro do Arsenal",
+    "Baú do Campo Minado", "Baú do Pátio", "Baú da vala", "Baú do canto oeste"],
+  lore: [
+    ["REGISTRO DA ENTRADA", "“Ordem do dia, último dia: ninguém sai pela cerca do sul.",
+      "A caravana do Firmino ainda cruza a estrada. Quem tiver moeda, compra; quem tiver coragem, explora. — assinado: a guarnição que ficou.”"],
+    ["REGISTRO DOS HANGARES", "“Hangar 1 guarda relíquia boa atrás da emboscada. Hangar 2, só ferrugem e cão de combate.",
+      "Atrás do depósito do fundo tem passagem que não está em mapa nenhum. Explode com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — a guarnição não vai mais precisar.",
+      "A noite traz coisa pior que patrulha pra perto da vala. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO ARSENAL", "“O {mini} nunca desmobilizou. Ele guarda o baú raro como quem guarda a própria sombra.",
+      "Flanqueia o escudo, espera o anel no chão e pune a recuperação. Sozinho, ele chama a matilha.”"],
+    ["REGISTRO DO CAMPO MINADO", "“A artilharia não parou quando a guerra parou. Círculo no chão é aviso, não decoração.",
+      "O portão do atalho abre por dentro, do lado do campo. Quem atravessa, volta pra Base em segundos.”"],
+    ["REGISTRO DO PÁTIO", "“O {boss} espera no pátio como quem espera ordens que nunca vêm.",
+      "Quando o céu fechar, é o Bombardeio de Saturação: sai dos círculos e cobra na recuperação. Derrubar ele aqui rende respeito e Poeira — o caminho pro próximo mapa continua sendo a run.”"]],
+  rarePlace: "perto da vala", secretName: "passagem atrás do depósito",
+  shortcutName: "portão do Campo Minado", roadName: "estrada do sul",
+  portalPlace: "a noroeste dos Hangares" },
+2: { rot: 1, mir: 0, split: 1,
+  regions: [["ACAMPAMENTO DA QUEDA", "a arena original, entre destroços e areia"],
+    ["NAVE PARTIDA", "corredores de casco e coisa escondida"],
+    ["OÁSIS MORTO", "região opcional — o {mini} guarda o baú raro"],
+    ["DUNAS DE SÍLICA", "cristais que explodem e os dois elites do mapa"],
+    ["CRATERA DO DEVORADOR", "{boss}, em arena aberta"],
+    ["PLANÍCIE DE VIDRO", "areia fundida, descanso e a rara da noite"]],
+  bounds: ["CORDÃO DE DUNAS", "ENCOSTA DE SÍLICA", "RIO DE AREIA MOVEDIÇA", "CERCA DE OSSOS"],
+  strip: "#8a6a3d",
+  rests: ["Descanso da Queda", "Descanso do Oásis", "Descanso das Dunas", "Descanso da Cratera"],
+  chests: ["Baú do Acampamento", "Baú da Nave", "Baú escondido", "Baú raro do Oásis",
+    "Baú das Dunas", "Baú da Cratera", "Baú da areia movediça", "Baú do canto de vidro"],
+  lore: [
+    ["REGISTRO DA QUEDA", "“A nave caiu sem fazer barulho. O deserto é que fez, depois.",
+      "A caravana do Firmino cruza a estrada de vidro. Compra água, vende coragem.”"],
+    ["REGISTRO DA NAVE", "“O casco partido guarda relíquia boa atrás da emboscada. O resto é sílica e vespa.",
+      "Atrás do compartimento selado tem passagem que não está em mapa nenhum. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou o compartimento. O baú é seu — a tripulação não vai mais precisar.",
+      "À noite, coisa pior que patrulha anda perto do rio de areia. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO OÁSIS", "“O {mini} guarda água que não existe. Quem bebe da miragem, fica.”",
+      "“Não segue a luz dele. Espera o círculo no chão e cobra na recuperação.”"],
+    ["REGISTRO DAS DUNAS", "“Tempestade de areia empurra todo mundo — usa os cristais como cobertura, mas de longe.",
+      "O portão de sílica abre por dentro, do lado das dunas. Quem atravessa, volta ao acampamento em segundos.”"],
+    ["REGISTRO DA CRATERA", "“O {boss} dorme sob a areia e acorda com fome de mapa inteiro.",
+      "Quando a duna abrir a boca, sai do anel e cobra na recuperação. Derrubar ele aqui rende Poeira — o próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio de areia", secretName: "compartimento selado da nave",
+  shortcutName: "portão de sílica", roadName: "estrada de vidro",
+  portalPlace: "perto da Nave Partida" },
+3: { rot: 3, mir: 1, split: 2,
+  regions: [["PRAÇA DA FEBRE", "a arena original, entre barracas vazias"],
+    ["QUARTEIRÃO 13", "prédios em U e coisa escondida"],
+    ["HOSPITAL SOTERRADO", "região opcional — o {mini} guarda o baú raro"],
+    ["AVENIDA DOS DESABAMENTOS", "concreto caindo e os dois elites do mapa"],
+    ["COBERTURA DO SÍNDICO", "{boss}, em arena aberta"],
+    ["BECO DAS AMBULÂNCIAS", "sirenes mortas e o canto esquecido"]],
+  bounds: ["MURALHA DE PRÉDIOS", "ENCOSTA DE ESCOMBRO", "CANAL DE ESGOTO", "GRADE DO METRÔ"],
+  strip: "#1d3a2c",
+  rests: ["Descanso da Praça", "Descanso do Hospital", "Descanso da Avenida", "Descanso da Cobertura"],
+  chests: ["Baú da Praça", "Baú do Quarteirão", "Baú escondido", "Baú raro do Hospital",
+    "Baú da Avenida", "Baú da Cobertura", "Baú do canal", "Baú do beco"],
+  lore: [
+    ["REGISTRO DA PRAÇA", "“Último boletim: ninguém sai pela grade do metrô. A febre cobra pedágio.”",
+      "“A caravana do Firmino ainda cruza a avenida baixa. Quem tiver moeda, compra; quem tiver máscara, explora.”"],
+    ["REGISTRO DO QUARTEIRÃO", "“O prédio da frente guarda relíquia boa atrás da emboscada. O de trás, só infectado e eco.”",
+      "“Atrás da caixa d'água do fundo tem passagem que não está em planta nenhuma. Derruba com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — os moradores não vão mais precisar.”",
+      "“À noite, coisa pior que ronda anda perto do canal. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO HOSPITAL", "“O {mini} ainda faz a ronda dos corredores, chaveiro na mão e febre nos olhos.”",
+      "“Não deixa ele fechar distância: espera a pancada no chão e cobra na recuperação.”"],
+    ["REGISTRO DA AVENIDA", "“Os prédios desabam em círculo marcado. Escombro bloqueia, machuca e derruba cobertura.”",
+      "“O portão da garagem abre por dentro, do lado da avenida. Quem atravessa, volta à praça em segundos.”"],
+    ["REGISTRO DA COBERTURA", "“O {boss} cobra o condomínio em vidas, do alto da cobertura.”",
+      "“Quando o céu fechar, é o Desabamento Total: sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do canal de esgoto", secretName: "passagem atrás da caixa d'água",
+  shortcutName: "portão da garagem", roadName: "avenida baixa",
+  portalPlace: "perto do Quarteirão 13" },
+4: { rot: 2, mir: 0, split: 0,
+  regions: [["CLAREIRA DA ARENA", "a arena original, sob copas que brilham"],
+    ["BOSQUE DOS ESPOROS", "troncos em U e coisa escondida"],
+    ["CÍRCULO VERDE", "região opcional — o {mini} guarda o baú raro"],
+    ["TRILHA DAS RAÍZES", "raízes vivas e os dois elites do mapa"],
+    ["TRONO DA MÃE", "{boss}, em arena aberta"]],
+  bounds: ["PAREDE DE CIPÓS", "ENCOSTA DE RAÍZES", "RIO LUMINOSO", "CERCA DE COGUMELOS"],
+  strip: "#14424a",
+  rests: ["Descanso da Clareira", "Descanso do Círculo", "Descanso da Trilha", "Descanso do Trono"],
+  chests: ["Baú da Clareira", "Baú do Bosque", "Baú escondido", "Baú raro do Círculo",
+    "Baú da Trilha", "Baú do Trono", "Baú do rio luminoso", "Baú do canto escuro"],
+  lore: [
+    ["REGISTRO DA CLAREIRA", "“A floresta acende quando escurece. Não é convite: é isca.”",
+      "“A caravana do Firmino cruza a trilha de vagalumes. Compra com calma, a mata escuta.”"],
+    ["REGISTRO DO BOSQUE", "“O bosque da frente guarda relíquia boa atrás da emboscada. O de trás, só esporo e aranha-lanterna.”",
+      "“Atrás da raiz grossa do fundo tem passagem que não está em mapa nenhum. Corta com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — quem plantou não voltou.”",
+      "“À noite, coisa pior que patrulha anda perto do rio luminoso. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO CÍRCULO", "“O {mini} é a floresta com braços emprestados. Ele guarda o baú raro como quem guarda a própria semente.”",
+      "“Corta as raízes que ele planta e cobra na recuperação. Sozinho, ele se cura.”"],
+    ["REGISTRO DA TRILHA", "“Raiz viva rompe o solo e fecha passagem — corta para abrir caminho.”",
+      "“O portão de cipó abre por dentro, do lado da trilha. Quem atravessa, volta à clareira em segundos.”"],
+    ["REGISTRO DO TRONO", "“A {boss} não mora na floresta: a floresta é o corpo dela.”",
+      "“Quando o chão andar, é a Floresta que Anda: sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio luminoso", secretName: "passagem atrás da raiz grossa",
+  shortcutName: "portão de cipó", roadName: "trilha de vagalumes",
+  portalPlace: "perto do Bosque dos Esporos" },
+5: { rot: 1, mir: 1, split: 2,
+  regions: [["PÁTIO DO GUINCHO", "a arena original, entre trilhos e poeira"],
+    ["GALERIAS BAIXAS", "túneis em U e coisa escondida"],
+    ["POÇO DO ENGENHEIRO", "região opcional — o {mini} guarda o baú raro"],
+    ["VEIO DE CRISTAL", "tremores, cristais e os dois elites do mapa"],
+    ["CÂMARA DO NÚCLEO", "{boss}, em arena aberta"],
+    ["RAMPA DOS VAGONETES", "trilhos mortos e o canto esquecido"]],
+  bounds: ["PAREDE DA MONTANHA", "ENCOSTA DE PEDRA", "RIO SUBTERRÂNEO", "PORTÃO DA MINA"],
+  strip: "#14333f",
+  rests: ["Descanso do Guincho", "Descanso do Poço", "Descanso do Veio", "Descanso da Câmara"],
+  chests: ["Baú do Guincho", "Baú das Galerias", "Baú escondido", "Baú raro do Poço",
+    "Baú do Veio", "Baú da Câmara", "Baú do rio subterrâneo", "Baú da rampa"],
+  lore: [
+    ["REGISTRO DO GUINCHO", "“Último turno: ninguém sobe pelo portão da mina. A montanha cobra pedágio.”",
+      "“A caravana do Firmino ainda cruza a rampa dos vagonetes. Quem tiver moeda, compra; quem tiver lanterna, explora.”"],
+    ["REGISTRO DAS GALERIAS", "“A galeria da frente guarda relíquia boa atrás da emboscada. A de trás, só broca e larva.”",
+      "“Atrás do cristal grosso do fundo tem passagem que não está em planta nenhuma. Explode com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — a turma do turno não vai mais precisar.”",
+      "“À noite, coisa pior que ronda anda perto do rio subterrâneo. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO POÇO", "“O {mini} ouve a montanha respirar e guarda o baú raro no fundo do poço.”",
+      "“Espera o salto dele, sai do círculo e cobra na recuperação.”"],
+    ["REGISTRO DO VEIO", "“Tremor derruba teto em círculo marcado; cristal explode em energia.”",
+      "“O portão do veio abre por dentro. Quem atravessa, volta ao pátio em segundos.”"],
+    ["REGISTRO DA CÂMARA", "“O {boss} é o coração que bate na montanha. Cada batida redesenha a câmara.”",
+      "“Quando o chão tremer em anéis, é o Coração Sísmico: sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio subterrâneo", secretName: "passagem atrás do cristal grosso",
+  shortcutName: "portão do veio", roadName: "rampa dos vagonetes",
+  portalPlace: "perto das Galerias Baixas" },
+6: { rot: 0, mir: 1, split: 1,
+  regions: [["ACAMPAMENTO DO GELO", "a arena original, sobre neve batida"],
+    ["CAVERNAS DE GELO", "salas em U e coisa escondida"],
+    ["ALTAR DA NEVASCA", "região opcional — o {mini} guarda o baú raro"],
+    ["ENCOSTA DAS AVALANCHES", "gelo escorregadio e os dois elites do mapa"],
+    ["LAGO DO LEVIATÃ", "{boss}, em arena aberta"],
+    ["PLANÍCIE BRANCA", "descanso, vento e a rara da noite"]],
+  bounds: ["CORDILHEIRA", "ENCOSTA DE NEVE", "RIO CONGELADO", "CERCA DE ESTACAS"],
+  strip: "#7fb8cc",
+  rests: ["Descanso do Acampamento", "Descanso do Altar", "Descanso da Encosta", "Descanso do Lago"],
+  chests: ["Baú do Acampamento", "Baú das Cavernas", "Baú escondido", "Baú raro do Altar",
+    "Baú da Encosta", "Baú do Lago", "Baú do rio congelado", "Baú do canto branco"],
+  lore: [
+    ["REGISTRO DO ACAMPAMENTO", "“Última fogueira: ninguém sai pela cerca de estacas. O inverno cobra pedágio.”",
+      "“A caravana do Firmino cruza a estrada de neve. Compra lã, vende coragem.”"],
+    ["REGISTRO DAS CAVERNAS", "“A caverna da frente guarda relíquia boa atrás da emboscada. A de trás, só lobo e eco.”",
+      "“Atrás do bloco de gelo do fundo tem passagem que não está em mapa nenhum. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — a expedição não vai mais precisar.”",
+      "“À noite, coisa pior que patrulha anda perto do rio congelado. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO ALTAR", "“O {mini} chama a neve pelo nome e guarda o baú raro no altar.”",
+      "“Não fica no redemoinho dele: espera a chuva de gelo e cobra na recuperação.”"],
+    ["REGISTRO DA ENCOSTA", "“Poça de gelo faz deslizar; avalanche desce em faixa marcada.”",
+      "“O portão de gelo abre por dentro, do lado da encosta. Quem atravessa, volta ao acampamento em segundos.”"],
+    ["REGISTRO DO LAGO", "“O {boss} é o inverno com dentes, dormindo sob o lago.”",
+      "“Quando ele investir em cadeia, é a Avalanche Viva: sai da linha e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio congelado", secretName: "passagem atrás do bloco de gelo",
+  shortcutName: "portão de gelo", roadName: "estrada de neve",
+  portalPlace: "perto das Cavernas de Gelo" },
+7: { rot: 3, mir: 0, split: 0,
+  regions: [["CINZAL DA ARENA", "a arena original, entre cinza e brasa"],
+    ["TÚNEIS DE ESCÓRIA", "galerias em U e coisa escondida"],
+    ["FORJA DO SOPRADOR", "região opcional — o {mini} guarda o baú raro"],
+    ["CAMPO DE ERUPÇÕES", "lava viva e os dois elites do mapa"],
+    ["CALDEIRA DO REI", "{boss}, em arena aberta"]],
+  bounds: ["PAREDE DA CALDEIRA", "ENCOSTA DE OBSIDIANA", "RIO DE LAVA", "CERCA DE PEDRA-PEZ"],
+  strip: "#7a2c14",
+  rests: ["Descanso do Cinzal", "Descanso da Forja", "Descanso das Erupções", "Descanso da Caldeira"],
+  chests: ["Baú do Cinzal", "Baú dos Túneis", "Baú escondido", "Baú raro da Forja",
+    "Baú das Erupções", "Baú da Caldeira", "Baú do rio de lava", "Baú do canto de cinza"],
+  lore: [
+    ["REGISTRO DO CINZAL", "“Última erupção: ninguém sai pela cerca de pedra-pez. O vale cobra pedágio em sola de bota.”",
+      "“A caravana do Firmino cruza a estrada de cinza. Compra água, vende coragem.”"],
+    ["REGISTRO DOS TÚNEIS", "“O túnel da frente guarda relíquia boa atrás da emboscada. O de trás, só salamandra e brasa.”",
+      "“Atrás do cristal de enxofre do fundo tem passagem que não está em mapa nenhum. Explode com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — os mineiros não vão mais precisar.”",
+      "“À noite, coisa pior que patrulha anda perto do rio de lava. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DA FORJA", "“O {mini} é o fole que nunca esfria e guarda o baú raro na forja.”",
+      "“Sai do cone de fogo dele e cobra na recuperação.”"],
+    ["REGISTRO DAS ERUPÇÕES", "“Erupção marcada abre poça de lava que fica. O chão seguro encolhe de verdade.”",
+      "“O portão de obsidiana abre por dentro, do lado das erupções. Quem atravessa, volta ao cinzal em segundos.”"],
+    ["REGISTRO DA CALDEIRA", "“O {boss} foi coroado em lava e redesenha as zonas seguras a cada fase.”",
+      "“Quando o céu fechar, é a Erupção da Coroa: sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio de lava", secretName: "passagem atrás do cristal de enxofre",
+  shortcutName: "portão de obsidiana", roadName: "estrada de cinza",
+  portalPlace: "perto dos Túneis de Escória" },
+8: { rot: 2, mir: 1, split: 1,
+  regions: [["PLATAFORMA DA ARENA", "a arena original, sobre ferro afundado"],
+    ["CASCO PARTIDO", "corredores em U e coisa escondida"],
+    ["FAROL AFOGADO", "região opcional — o {mini} guarda o baú raro"],
+    ["FOSSA DAS CORRENTES", "corrente viva e os dois elites do mapa"],
+    ["NINHO DO KRAKEN", "{boss}, em arena aberta"],
+    ["JARDIM DE OURIÇOS", "descanso, pressão e a rara da noite"]],
+  bounds: ["PAREDE DA FOSSA", "ENCOSTA DE CORAL", "CANAL DA MARÉ", "GRADE DO PORTO"],
+  strip: "#14424f",
+  rests: ["Descanso da Plataforma", "Descanso do Farol", "Descanso da Fossa", "Descanso do Ninho"],
+  chests: ["Baú da Plataforma", "Baú do Casco", "Baú escondido", "Baú raro do Farol",
+    "Baú da Fossa", "Baú do Ninho", "Baú do canal", "Baú do jardim"],
+  lore: [
+    ["REGISTRO DA PLATAFORMA", "“Última maré: ninguém sai pela grade do porto. O abismo cobra pedágio em fôlego.”",
+      "“A caravana do Firmino cruza a ponte de ferro. Compra com calma, a pressão escuta.”"],
+    ["REGISTRO DO CASCO", "“O casco da frente guarda relíquia boa atrás da emboscada. O de trás, só enguia e ferrugem.”",
+      "“Atrás da escotilha selada do fundo tem passagem que não está em planta nenhuma. Explode com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — a tripulação não vai mais precisar.”",
+      "“À noite, coisa pior que patrulha anda perto do canal da maré. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO FAROL", "“O {mini} acende a luz que atrai para o fundo e guarda o baú raro.”",
+      "“Não segue o redemoinho dele: espera a chuva de zonas e cobra na recuperação.”"],
+    ["REGISTRO DA FOSSA", "“Corrente empurra em faixa e surto de inundação varre tudo.”",
+      "“A comporta abre por dentro, do lado da fossa. Quem atravessa, volta à plataforma em segundos.”"],
+    ["REGISTRO DO NINHO", "“O {boss} é o mar que aprendeu a forjar. Cada tentáculo é uma ferramenta.”",
+      "“Quando a maré puxar em anel, é a Maré de Ferro: sai do círculo e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do canal da maré", secretName: "passagem atrás da escotilha selada",
+  shortcutName: "comporta da fossa", roadName: "ponte de ferro",
+  portalPlace: "perto do Casco Partido" },
+9: { rot: 1, mir: 0, split: 2,
+  regions: [["PÁTIO DAS OFERENDAS", "a arena original, entre colunas caídas"],
+    ["TÚMULOS BAIXOS", "câmaras em U e coisa escondida"],
+    ["CÂMARA DO CHAVEIRO", "região opcional — o {mini} guarda o baú raro"],
+    ["AVENIDA DAS ARMADILHAS", "armadilhas antigas e os dois elites do mapa"],
+    ["TRONO DAS MIL FACES", "{boss}, em arena aberta"],
+    ["JARDIM DOS ESCARAVELHOS", "areia, ossos e o canto esquecido"]],
+  bounds: ["MURALHA DA NECRÓPOLE", "ENCOSTA DE AREIA", "RIO DOS MORTOS", "PORTÃO DE BRONZE"],
+  strip: "#2c4a3d",
+  rests: ["Descanso das Oferendas", "Descanso da Câmara", "Descanso da Avenida", "Descanso do Trono"],
+  chests: ["Baú das Oferendas", "Baú dos Túmulos", "Baú escondido", "Baú raro da Câmara",
+    "Baú da Avenida", "Baú do Trono", "Baú do rio dos mortos", "Baú do jardim"],
+  lore: [
+    ["REGISTRO DAS OFERENDAS", "“Última oferenda: ninguém sai pelo portão de bronze. Os antigos cobram pedágio.”",
+      "“A caravana do Firmino cruza a avenida de pedra. Compra com respeito, os mortos escutam.”"],
+    ["REGISTRO DOS TÚMULOS", "“O túmulo da frente guarda relíquia boa atrás da emboscada. O de trás, só escaravelho e poeira.”",
+      "“Atrás da laje selada do fundo tem passagem que não está em planta nenhuma. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — o dono do túmulo não vai mais precisar.”",
+      "“À noite, coisa pior que ronda anda perto do rio dos mortos. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DA CÂMARA", "“O {mini} tem todas as chaves e guarda o baú raro como quem guarda o próprio nome.”",
+      "“Ele some e aparece: espera o golpe de fenda e cobra na recuperação.”"],
+    ["REGISTRO DA AVENIDA", "“Armadilha antiga dispara em círculo marcado; coluna cai e abre câmara.”",
+      "“O portão da avenida abre por dentro. Quem atravessa, volta ao pátio em segundos.”"],
+    ["REGISTRO DO TRONO", "“O {boss} julga com mil rostos e nenhum perdão.”",
+      "“Quando as faces girarem em espiral, é o Julgamento: anda entre os projéteis e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio dos mortos", secretName: "passagem atrás da laje selada",
+  shortcutName: "portão da avenida", roadName: "avenida de pedra",
+  portalPlace: "perto dos Túmulos Baixos" },
+10: { rot: 3, mir: 1, split: 0,
+  regions: [["ILHA DA ARENA", "a arena original, sobre lama firme"],
+    ["MANGUE FECHADO", "raízes em U e coisa escondida"],
+    ["PORTO DO BARQUEIRO", "região opcional — o {mini} guarda o baú raro"],
+    ["BREJO DO GÁS", "poças ácidas e os dois elites do mapa"],
+    ["LAGOA DA HIDRA", "{boss}, em arena aberta"]],
+  bounds: ["PAREDE DE CIPÓS", "ENCOSTA DE LODO", "CANAL ÁCIDO", "CERCA DE BAMBU"],
+  strip: "#3d5c1d",
+  rests: ["Descanso da Ilha", "Descanso do Porto", "Descanso do Brejo", "Descanso da Lagoa"],
+  chests: ["Baú da Ilha", "Baú do Mangue", "Baú escondido", "Baú raro do Porto",
+    "Baú do Brejo", "Baú da Lagoa", "Baú do canal ácido", "Baú do canto de lodo"],
+  lore: [
+    ["REGISTRO DA ILHA", "“Última travessia: ninguém sai pela cerca de bambu. O pântano cobra pedágio em bota.”",
+      "“A caravana do Firmino cruza a passarela de tábuas. Compra com calma, o lodo escuta.”"],
+    ["REGISTRO DO MANGUE", "“O mangue da frente guarda relíquia boa atrás da emboscada. O de trás, só sanguessuga e névoa.”",
+      "“Atrás da raiz podre do fundo tem passagem que não está em mapa nenhum. Corta com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — quem escondeu não voltou.”",
+      "“À noite, coisa pior que patrulha anda perto do canal ácido. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO PORTO", "“O {mini} cobra uma vida pela travessia e guarda o baú raro no porto.”",
+      "“Sai do cone de gás dele e cobra na recuperação. Sozinho, ele chama a matilha.”"],
+    ["REGISTRO DO BREJO", "“Poça ácida queima quem pisa e nuvem de gás deriva sem pressa.”",
+      "“A cancela de bambu abre por dentro, do lado do brejo. Quem atravessa, volta à ilha em segundos.”"],
+    ["REGISTRO DA LAGOA", "“A {boss} tem sete bocas e uma fome só. Cada fase abre poça nova.”",
+      "“Quando as bocas cuspirem em leque, são as Sete Bocas de Lodo: anda entre as ondas e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do canal ácido", secretName: "passagem atrás da raiz podre",
+  shortcutName: "cancela de bambu", roadName: "passarela de tábuas",
+  portalPlace: "perto do Mangue Fechado" },
+11: { rot: 2, mir: 0, split: 2,
+  regions: [["ILHA DA ARENA", "a arena original, suspensa sobre as nuvens"],
+    ["ILHAS PARTIDAS", "pontes em U e coisa escondida"],
+    ["ÂNCORA DO MUNDO", "região opcional — o {mini} guarda o baú raro"],
+    ["CORREDOR DAS RAJADAS", "vento vivo e os dois elites do mapa"],
+    ["TRONO DAS NUVENS", "{boss}, em arena aberta"],
+    ["ILHA DO FAROL", "sinos de vento e o canto esquecido"]],
+  bounds: ["PAREDE DE NUVENS", "ENCOSTA DE PEDRA FLUTUANTE", "ABISMO DE VENTO", "CERCA DE CORDAS"],
+  strip: "#a8c8d8",
+  rests: ["Descanso da Ilha", "Descanso da Âncora", "Descanso do Corredor", "Descanso do Trono"],
+  chests: ["Baú da Ilha", "Baú das Ilhas", "Baú escondido", "Baú raro da Âncora",
+    "Baú do Corredor", "Baú do Trono", "Baú do abismo", "Baú do farol"],
+  lore: [
+    ["REGISTRO DA ILHA", "“Último voo: ninguém sai pela cerca de cordas. O céu cobra pedágio em equilíbrio.”",
+      "“A caravana do Firmino cruza a ponte de cordas. Compra com calma, o vento escuta.”"],
+    ["REGISTRO DAS ILHAS", "“A ilha da frente guarda relíquia boa atrás da emboscada. A de trás, só falcão e nuvem.”",
+      "“Atrás da pedra-âncora do fundo tem passagem que não está em mapa nenhum. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — quem ancorou não voltou.”",
+      "“À noite, coisa pior que patrulha anda perto do abismo de vento. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DA ÂNCORA", "“O {mini} segura as ilhas no lugar e guarda o baú raro na âncora.”",
+      "“Não fica no redemoinho dele: espera a pancada e cobra na recuperação.”"],
+    ["REGISTRO DO CORREDOR", "“Rajada empurra para a beirada e zona de queda joga longe.”",
+      "“O portão de cordas abre por dentro, do lado do corredor. Quem atravessa, volta à ilha em segundos.”"],
+    ["REGISTRO DO TRONO", "“O {boss} é o dono do céu e cobra aluguel em queda.”",
+      "“Quando as zonas de mergulho marcarem o chão, é a Queda do Céu: sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do abismo de vento", secretName: "passagem atrás da pedra-âncora",
+  shortcutName: "portão de cordas", roadName: "ponte de cordas",
+  portalPlace: "perto das Ilhas Partidas" },
+12: { rot: 1, mir: 1, split: 1,
+  regions: [["PÁTIO DE CARGA", "a arena original, entre contêineres"],
+    ["GALPÕES BAIXOS", "corredores em U e coisa escondida"],
+    ["SALA DO GERENTE", "região opcional — o {mini} guarda o baú raro"],
+    ["LINHA DAS PRENSAS", "esteiras vivas e os dois elites do mapa"],
+    ["CÂMARA DO NÚCLEO", "{boss}, em arena aberta"],
+    ["DEPÓSITO DE SUCATA", "descanso, óleo e a rara da noite"]],
+  bounds: ["PAREDE DA FÁBRICA", "ENCOSTA DE SUCATA", "CANAL DE ÓLEO", "PORTÃO DE CARGA"],
+  strip: "#2c2c33",
+  rests: ["Descanso do Pátio", "Descanso da Sala", "Descanso da Linha", "Descanso da Câmara"],
+  chests: ["Baú do Pátio", "Baú dos Galpões", "Baú escondido", "Baú raro da Sala",
+    "Baú da Linha", "Baú da Câmara", "Baú do canal de óleo", "Baú da sucata"],
+  lore: [
+    ["REGISTRO DO PÁTIO", "“Último turno: ninguém sai pelo portão de carga. A fábrica cobra pedágio em hora extra.”",
+      "“A caravana do Firmino cruza a rua de serviço. Compra com calma, as máquinas escutam.”"],
+    ["REGISTRO DOS GALPÕES", "“O galpão da frente guarda relíquia boa atrás da emboscada. O de trás, só aranha rebocadora e óleo.”",
+      "“Atrás da máquina selada do fundo tem passagem que não está em planta nenhuma. Explode com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — o turno da noite não vai mais precisar.”",
+      "“À noite, coisa pior que ronda anda perto do canal de óleo. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DA SALA", "“O {mini} repete que a produção não pode parar e guarda o baú raro na sala.”",
+      "“Ele chama a linha inteira: corta os reforços e cobra na recuperação.”"],
+    ["REGISTRO DA LINHA", "“Esteira arrasta quem pisa e prensa desce em retângulo marcado.”",
+      "“O portão da linha abre por dentro. Quem atravessa, volta ao pátio em segundos.”"],
+    ["REGISTRO DA CÂMARA", "“O {boss} é a fábrica que se fabrica. Cada fase monta um problema novo.”",
+      "“Quando a linha final ligar, sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do canal de óleo", secretName: "passagem atrás da máquina selada",
+  shortcutName: "portão da linha", roadName: "rua de serviço",
+  portalPlace: "perto dos Galpões Baixos" },
+13: { rot: 0, mir: 1, split: 0,
+  regions: [["PLATAFORMA DA ARENA", "a arena original, flutuando no vazio"],
+    ["FRAGMENTOS BAIXOS", "ilhas em U e coisa escondida"],
+    ["PORTA DA FENDA", "região opcional — o {mini} guarda o baú raro"],
+    ["CAMPO DE PORTAIS", "fendas vivas e os dois elites do mapa"],
+    ["PRANCHETA DO ARQUITETO", "{boss}, em arena aberta"]],
+  bounds: ["PAREDE DO VAZIO", "ENCOSTA DE FRAGMENTOS", "RIO DE ESTRELAS", "CERCA DE LUZ"],
+  strip: "#241d38",
+  rests: ["Descanso da Plataforma", "Descanso da Porta", "Descanso do Campo", "Descanso da Prancheta"],
+  chests: ["Baú da Plataforma", "Baú dos Fragmentos", "Baú escondido", "Baú raro da Porta",
+    "Baú do Campo", "Baú da Prancheta", "Baú do rio de estrelas", "Baú do canto apagado"],
+  lore: [
+    ["REGISTRO DA PLATAFORMA", "“Último desenho: ninguém sai pela cerca de luz. A dimensão cobra pedágio em memória.”",
+      "“A caravana do Firmino cruza a ponte de fragmentos. Compra com calma, o vazio escuta.”"],
+    ["REGISTRO DOS FRAGMENTOS", "“O fragmento da frente guarda relíquia boa atrás da emboscada. O de trás, só eco faminto.”",
+      "“Atrás do cristal de fenda do fundo tem passagem que não está em mapa nenhum. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — quem desenhou apagou o resto.”",
+      "“À noite, coisa pior que patrulha anda perto do rio de estrelas. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DA PORTA", "“O {mini} decide quem atravessa e guarda o baú raro na porta.”",
+      "“Ele some e aparece: espera o golpe de fenda e cobra na recuperação.”"],
+    ["REGISTRO DO CAMPO", "“Portal liga lados opostos: pisar num sai no outro — vale para você e para os bichos.”",
+      "“O portão de luz abre por dentro, do lado do campo. Quem atravessa, volta à plataforma em segundos.”"],
+    ["REGISTRO DA PRANCHETA", "“O {boss} desenha e apaga mundos. Você é um rascunho teimoso.”",
+      "“Quando o anel de fendas fechar, é o Desenho Apagado: anda entre os projéteis e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio de estrelas", secretName: "passagem atrás do cristal de fenda",
+  shortcutName: "portão de luz", roadName: "ponte de fragmentos",
+  portalPlace: "perto dos Fragmentos Baixos" },
+14: { rot: 2, mir: 1, split: 2,
+  regions: [["CLAREIRA DA ARENA", "a arena original, entre pegadas gigantes"],
+    ["BOSQUE DOS NINHOS", "árvores em U e coisa escondida"],
+    ["NINHO DA MATRIARCA", "região opcional — a {mini} guarda o baú raro"],
+    ["ENCOSTA DAS ROCHAS", "rochas rolando e os dois elites do mapa"],
+    ["VALE DO BRONTOSSAURO", "{boss}, em arena aberta"],
+    ["CAMPO DE OSSOS", "fósseis, vento e o canto esquecido"]],
+  bounds: ["PAREDE DA ENCOSTA", "ENCOSTA DE PEDRA", "RIO DOS COLOSSOS", "CERCA DE OSSOS"],
+  strip: "#2c5c66",
+  rests: ["Descanso da Clareira", "Descanso do Ninho", "Descanso da Encosta", "Descanso do Vale"],
+  chests: ["Baú da Clareira", "Baú do Bosque", "Baú escondido", "Baú raro do Ninho",
+    "Baú da Encosta", "Baú do Vale", "Baú do rio", "Baú dos ossos"],
+  lore: [
+    ["REGISTRO DA CLAREIRA", "“Última migração: ninguém sai pela cerca de ossos. O vale cobra pedágio em pegada.”",
+      "“A caravana do Firmino cruza a trilha dos colossos. Compra com calma, o chão escuta.”"],
+    ["REGISTRO DO BOSQUE", "“O bosque da frente guarda relíquia boa atrás da emboscada. O de trás, só raptor e ninho.”",
+      "“Atrás da pedra de ninho do fundo tem passagem que não está em mapa nenhum. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — quem escondeu virou fóssil.”",
+      "“À noite, coisa pior que patrulha anda perto do rio dos colossos. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO NINHO", "“A {mini} trata montanha como filhote e guarda o baú raro no ninho.”",
+      "“Espera a pancada em anel, sai do círculo e cobra na recuperação.”"],
+    ["REGISTRO DA ENCOSTA", "“Rocha desce a encosta atravessando tudo: derruba cobertura e quem estiver no caminho.”",
+      "“A cancela de pedra abre por dentro, do lado da encosta. Quem atravessa, volta à clareira em segundos.”"],
+    ["REGISTRO DO VALE", "“O {boss} é o passo que move a terra. Cada pisada é um terremoto pequeno.”",
+      "“Quando os anéis tremerem, sai dos círculos e cobra na recuperação. O próximo mapa continua sendo pela run.”"]],
+  rarePlace: "perto do rio dos colossos", secretName: "passagem atrás da pedra de ninho",
+  shortcutName: "cancela de pedra", roadName: "trilha dos colossos",
+  portalPlace: "perto do Bosque dos Ninhos" },
+15: { rot: 0, mir: 1, split: 1,
+  regions: [["PÁTIO DA ARENA", "a arena original, diante da última muralha"],
+    ["QUARTÉIS DO FIM", "salas em U e coisa escondida"],
+    ["ESCRITÓRIO DO CHANCELER", "região opcional — o {mini} guarda o baú raro"],
+    ["CAMPO DO ANEL", "o anel que encolhe e os dois elites do mapa"],
+    ["TRONO DA ENTIDADE", "{boss}, em arena aberta"],
+    ["JARDIM DE CINZAS", "descanso, silêncio e a rara da noite"]],
+  bounds: ["ÚLTIMA MURALHA", "ENCOSTA DE CINZAS", "RIO DE FOGO", "PORTÃO DO FIM"],
+  strip: "#7a1d14",
+  rests: ["Descanso do Pátio", "Descanso do Escritório", "Descanso do Campo", "Descanso do Trono"],
+  chests: ["Baú do Pátio", "Baú dos Quartéis", "Baú escondido", "Baú raro do Escritório",
+    "Baú do Campo", "Baú do Trono", "Baú do rio de fogo", "Baú das cinzas"],
+  lore: [
+    ["REGISTRO DO PÁTIO", "“Última ordem: ninguém sai pelo portão do fim. A fortaleza cobra pedágio em nome.”",
+      "“A caravana do Firmino cruza a estrada de cinzas. Compra com calma, o fim escuta.”"],
+    ["REGISTRO DOS QUARTÉIS", "“O quartel da frente guarda relíquia boa atrás da emboscada. O de trás, só arauto e silêncio.”",
+      "“Atrás do selo de pedra do fundo tem passagem que não está em planta nenhuma. Quebra com cuidado.”"],
+    ["REGISTRO ESCONDIDO", "“Se você leu isto, achou a passagem. O baú é seu — a guarnição do fim não vai mais precisar.”",
+      "“À noite, coisa pior que patrulha anda perto do rio de fogo. Volta antes do escuro, ou volta armado.”"],
+    ["REGISTRO DO ESCRITÓRIO", "“O {mini} assina o seu nome no livro e guarda o baú raro no escritório.”",
+      "“Não deixa a maldição te arrastar: espera a invocação e cobra na recuperação.”"],
+    ["REGISTRO DO CAMPO", "“O anel seguro encolhe com o tempo e com as fases da Entidade.”",
+      "“O portão do anel abre por dentro, do lado do campo. Quem atravessa, volta ao pátio em segundos.”"],
+    ["REGISTRO DO TRONO", "“A {boss} é o fim com nome e endereço. A arena termina transformada pelo confronto.”",
+      "“Quando o anel fechar de vez, é o Fim do Anel: fica dentro, sai dos círculos e cobra na recuperação. Vencer aqui não fecha a campanha — a run de nós continua sendo o caminho.”"]],
+  rarePlace: "perto do rio de fogo", secretName: "passagem atrás do selo de pedra",
+  shortcutName: "portão do anel", roadName: "estrada de cinzas",
+  portalPlace: "perto dos Quartéis do Fim" }
+};
+function exploreRegionCount(idx) {
+  var c = EXPLORE_MAP_CONTENT[idx];
+  return c ? c.regions.length : 5;
+}
+</script>
+<script>
+"use strict";
+/* ---- transformação do molde canônico por mapa ---- */
+function exploreXformPoint(c, x, y) {
+  if (c.mir) x = EXPLORE_CANON_W - x;
+  if (c.rot === 1) return [EXPLORE_CANON_H - y, x];
+  if (c.rot === 2) return [EXPLORE_CANON_W - x, EXPLORE_CANON_H - y];
+  if (c.rot === 3) return [y, EXPLORE_CANON_W - x];
+  return [x, y];
+}
+function exploreXformInverse(c, x, y) {
+  var px, py;
+  if (c.rot === 1) { px = y; py = EXPLORE_CANON_H - x; }
+  else if (c.rot === 2) { px = EXPLORE_CANON_W - x; py = EXPLORE_CANON_H - y; }
+  else if (c.rot === 3) { px = EXPLORE_CANON_W - y; py = x; }
+  else { px = x; py = y; }
+  if (c.mir) px = EXPLORE_CANON_W - px;
+  return [px, py];
+}
+function exploreXformRect(c, r) {
+  var a = exploreXformPoint(c, r[0], r[1]);
+  var b = exploreXformPoint(c, r[0] + r[2], r[1] + r[3]);
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]),
+    Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])];
+}
+function exploreCanonRegionRole(c, x, y) {
+  if (y < 1200 && x >= 1350 && x <= 3450) return "boss";
+  if (x < 1780 && y < 1780) return "mini";
+  if (x >= 3020 && y < 2500) return (c.split === 1 && y >= 1750) ? "extra" : "elite";
+  if (x < 1780) return (c.split === 2 && y >= 2650) ? "extra" : "side";
+  return "home";
+}
+function exploreFillNames(idx, text) {
+  var m = campaignMap(idx);
+  var mini = ENEMIES[m.minibossId] ? ENEMIES[m.minibossId].name : "mini-chefe";
+  return String(text)
+    .replace(/\{mini\}/g, mini).replace(/\{boss\}/g, m.boss)
+    .replace(/\{elite0\}/g, ENEMIES[m.eliteIds[0]].name)
+    .replace(/\{elite1\}/g, ENEMIES[m.eliteIds[1]].name);
+}
+/* perigos persistentes do bioma em coordenadas canônicas:
+   [kind, x, y, r, dps, pushX, pushY] */
+function exploreCanonHazards(mech) {
+  if (mech === "lava") return [["lava", 3900, 1900, 110, 9], ["lava", 2400, 1000, 90, 9],
+    ["lava", 700, 2900, 90, 9]];
+  if (mech === "gas") return [["acid", 3900, 1900, 110, 7], ["acid", 820, 1000, 90, 7],
+    ["acid", 2400, 2900, 90, 7]];
+  if (mech === "avalanche") return [["ice", 2400, 2450, 170, 0], ["ice", 3900, 1500, 140, 0],
+    ["ice", 820, 820, 120, 0]];
+  if (mech === "current") return [["current", 3900, 1500, 190, 0, 1, 0],
+    ["current", 1500, 2550, 170, 0, -1, 0], ["current", 2400, 1000, 150, 0, 1, 0]];
+  if (mech === "conveyor") return [["conveyor", 2400, 2450, 200, 0, 1, 0],
+    ["conveyor", 3900, 1500, 180, 0, -1, 0], ["conveyor", 820, 820, 140, 0, 1, 0]];
+  if (mech === "portal") return [["portalA", 1950, 2900, 52, 0],
+    ["portalB", 2850, 900, 52, 0]];
+  return [];
+}
+function exploreMapDef(idx) {
+  if (exploreDefCache[idx]) return exploreDefCache[idx];
+  var c = EXPLORE_MAP_CONTENT[idx], m = campaignMap(idx);
+  var portrait = c.rot % 2 === 1;
+  var roles = ["home", "side", "mini", "elite", "boss"];
+  if (c.split) roles.push("extra");
+  var palette = c.regionColors || [m.accent, m.prop2, m.glow, m.accent, m.glow, m.prop2];
+  var regions = roles.map(function (role, i) {
+    var rect = EXPLORE_ROLE_RECT[role], label = EXPLORE_ROLE_LABEL[role];
+    if (role === "extra" && c.split === 1) { rect = [3020, 1750, 1780, 750]; label = [3900, 2150]; }
+    if (role === "extra" && c.split === 2) { rect = [0, 2650, 1780, 950]; label = [820, 3050]; }
+    if (role === "elite" && c.split === 1) { rect = [3020, 600, 1780, 1150]; label = [3900, 1400]; }
+    if (role === "side" && c.split === 2) { rect = [0, 1450, 1780, 1200]; label = [820, 2300]; }
+    var lp = exploreXformPoint(c, label[0], label[1]);
+    return { id: role, role: role, bit: 1 << i,
+      name: c.regions[i][0], sub: exploreFillNames(idx, c.regions[i][1]),
+      rect: exploreXformRect(c, rect), labelAt: lp, color: palette[i] };
+  });
+  function pt(x, y) { var p = exploreXformPoint(c, x, y); return { x: p[0], y: p[1] }; }
+  var def = {
+    idx: idx, content: c, map: m,
+    w: portrait ? EXPLORE_CANON_H : EXPLORE_CANON_W,
+    h: portrait ? EXPLORE_CANON_W : EXPLORE_CANON_H,
+    regions: regions,
+    chests: EXPLORE_CHEST_CANON.map(function (ch, i) {
+      var p = pt(ch.x, ch.y);
+      return { id: ch.id, x: p.x, y: p.y, kind: ch.kind, coins: ch.coins,
+        dust: ch.dust, heal: ch.heal, label: c.chests[i] };
+    }),
+    rests: EXPLORE_REST_CANON.map(function (r, i) {
+      var p = pt(r.x, r.y);
+      return { id: r.id, x: p.x, y: p.y, name: c.rests[i] };
+    }),
+    lore: EXPLORE_LORE_CANON.map(function (l, i) {
+      var p = pt(l.x, l.y);
+      return { id: l.id, x: p.x, y: p.y, title: c.lore[i][0],
+        lines: [exploreFillNames(idx, c.lore[i][1]),
+          exploreFillNames(idx, c.lore[i][2])] };
+    }),
+    roads: EXPLORE_ROAD_CANON.map(function (r) {
+      var a = pt(r[0], r[1]), b = pt(r[2], r[3]);
+      return [a.x, a.y, b.x, b.y, r[4]];
+    }),
+    hazards: exploreCanonHazards(m.mech).map(function (hz) {
+      var p = pt(hz[1], hz[2]);
+      var push = null;
+      if (hz[5] || hz[6]) {
+        var q = exploreXformPoint(c, hz[1] + hz[5] * 100, hz[2] + hz[6] * 100);
+        push = { x: (q[0] - p.x) / 100, y: (q[1] - p.y) / 100 };
+      }
+      return { kind: hz[0], x: p.x, y: p.y, r: hz[3], dps: hz[4], push: push };
+    }),
+    gatePoint: pt(3160, 2450), gateLever: pt(3152, 2422),
+    secretRoom: pt(470, 1400), entry: pt(2400, 3230),
+    portalAnchor: pt(1350, 1720), bossCenter: pt(2400, 620),
+    miniCenter: pt(820, 820), homeCenter: pt(2400, 2450),
+    shortcutId: c.shortcutId || "atalho"
+  };
+  exploreDefCache[idx] = def;
+  return def;
+}
+function exploreSave(idx) {
+  var k = idx || (EXPLORE ? EXPLORE.mapIdx : 1);
+  if (!SAVE.explore) SAVE.explore = {};
+  if (!SAVE.explore[k]) SAVE.explore[k] = { regions: 0, chests: [], shortcuts: [],
+    rests: [], lore: [], miniboss: false, boss: false, marker: null, lastRest: null };
+  return SAVE.explore[k];
+}
+function explorePersist() { if (typeof persistSave === "function") persistSave(); }
+function exploreRegionAt(x, y) {
+  var def = EXPLORE.def;
+  var cp = exploreXformInverse(def.content, x, y);
+  var role = exploreCanonRegionRole(def.content, cp[0], cp[1]);
+  for (var i = 0; i < def.regions.length; i++)
+    if (def.regions[i].role === role) return def.regions[i];
+  return def.regions[0];
+}
+function exploreRestById(id) {
+  for (var i = 0; i < EXPLORE_RESTS.length; i++)
+    if (EXPLORE_RESTS[i].id === id) return EXPLORE_RESTS[i];
+  return EXPLORE_RESTS[0];
+}
+function exploreCurrentMapName() {
+  return EXPLORE ? campaignMap(EXPLORE.mapIdx).name : "";
+}
+function exploreCaravanPos(cv) {
+  var p = exploreXformPoint(EXPLORE.def.content, cv.t, 3360);
+  var q = exploreXformPoint(EXPLORE.def.content, cv.t + cv.dir * 10, 3360);
+  cv.x = p[0]; cv.y = p[1];
+  cv.angle = Math.atan2(q[1] - p[1], q[0] - p[0]);
+}
+
+function startExplore(buildChoice, mapIdx) {
+  var idx = Math.max(1, Math.min(15, Math.floor(mapIdx || pendingCampaignMap || 1)));
+  var def = exploreMapDef(idx), m = def.map, c = def.content;
+  AudioSys.init();
+  clearTransientFx();
+  resetGame();
+  exploreActive = true;
+  exploreMapOpen = false;
+  EXPLORE_W = def.w; EXPLORE_H = def.h;
+  EXPLORE_REGIONS = def.regions;
+  EXPLORE_CHESTS = def.chests;
+  EXPLORE_RESTS = def.rests;
+  EXPLORE_LORE = def.lore;
+  WORLD.w = EXPLORE_W; WORLD.h = EXPLORE_H;
+  currentBiome = 10 + idx;
+  var sv = exploreSave(idx);
+  EXPLORE = {
+    mapIdx: idx, def: def, time: 0, tod: m.tod, todT: 0, todDur: 240,
+    region: null, regionRole: null, sessionRegions: {}, interact: null,
+    lore: null, loreIdx: 0, records: [], shellT: 3.5, shellZones: [],
+    portalT: 70, portalAnnounced: false,
+    caravan: { t: 1500, x: 0, y: 0, dir: 1, speed: 52, bellT: 4,
+      stopped: false, angle: 0 },
+    gateOpen: sv.shortcuts.indexOf(def.shortcutId) >= 0,
+    secretOpen: false, deaths: 0, killsSession: 0,
+    lastRestId: sv.lastRest || "descanso_base",
+    hudT: 0, regionBannerT: 0
+  };
+  exploreCaravanPos(EXPLORE.caravan);
+  exploreBuildWorld();
+  /* mecânica ambiental do bioma presente na exploração (o Mapa 1 mantém
+     o bombardeio do piloto, restrito ao Campo Minado) */
+  if (idx > 1) {
+    G.env = { mech: m.mech, mapIdx: idx, t: 9, zones: [], gustT: 0,
+      gustDir: 1, rock: null, shrinkR: 900, portalCd: 0, announced: true,
+      explore: true, centerX: def.bossCenter.x, centerY: def.bossCenter.y };
+  }
+  if (!exploreSavedDecor) exploreSavedDecor = decor;
+  decor = [];
+  for (var di = 0; di < 900; di++) {
+    decor.push({ x: 60 + seeded(di * 3.1 + idx * 17) * (EXPLORE_W - 120),
+      y: 60 + seeded(di * 3.7 + idx * 23) * (EXPLORE_H - 120),
+      kind: Math.floor(seeded(di * 4.3 + 3) * 4), s: 0.7 + seeded(di * 7.1) * 0.8 });
+  }
+  GRASS.tufts = null;
+  groundCache = null;
+  exploreChunks = {}; exploreChunkOrder = [];
+  explorePropsCache = null;
+  setScene("camp" + idx, m.tod, idx);
+  if (buildChoice) {
+    G.build.character = buildChoice.character || "peao";
+    G.build.weapon = buildChoice.weapon; G.build.ability = buildChoice.ability;
+  }
+  G.run = { mode: "explore", seed: idx, modifiers: [], campaignMap: idx,
+    chapters: [], chapterIndex: 0, currentId: null, available: [], completed: [],
+    optionalDone: 0, optionalTotal: 0, coinMult: 1, enemyMult: 1, healMult: 1,
+    rewardMult: 1, eliteBonus: 0, tornadoEvery: 0, flyerBoost: false, startedAt: 0 };
+  G.campaignMap = idx;
+  G.chapter = idx + 2;
+  G.node = null; G.mission = null; G.wave = 0; G.waveActive = false;
+  G.intermission = null; G.queue = [];
+  G.npc.active = false; G.npc.talked = true;
+  G.dustRun = 0; G.endRecorded = false; G.statsTimeSaved = 0; G.newAchievements = [];
+  if (typeof runMeta === "function" && runMeta("bolso")) gainCoins(40, true);
+  recomputeBuild();
+  var rest = exploreRestById(EXPLORE.lastRestId);
+  G.player.x = rest.x; G.player.y = rest.y + 90;
+  if (collides(G.player.x, G.player.y, G.player.r)) {
+    G.player.x = rest.x; G.player.y = rest.y;
+  }
+  G.player.hp = G.player.maxHp;
+  cam.x = G.player.x - view.w / 2; cam.y = G.player.y - view.h / 2;
+  clampCam(true);
+  /* registros dormentes (mini-chefe/chefe já derrotados não voltam);
+     comuns rotacionam por mapa e ganham jitter validado contra colisão */
+  var slotOff = idx === 1 ? 0 : idx % 5;
+  EXPLORE.records = EXPLORE_RECORD_CANON.map(function (r, i) {
+    var extra = r[4] || {}, role = r[0], type, bossKind = null;
+    if (role === "boss") { type = "boss"; bossKind = campaignBossKind(idx); }
+    else if (role === "m0") type = m.minibossId;
+    else if (role === "x0") type = m.eliteIds[0];
+    else if (role === "x1") type = m.eliteIds[1];
+    else if (role === "rare") type = m.eliteIds[0];
+    else type = m.commonIds[(parseInt(role.slice(1), 10) + slotOff) % 5];
+    var p = exploreXformPoint(c, r[1], r[2]);
+    var hx = p[0], hy = p[1];
+    if (idx > 1 && r[3] !== "boss" && r[3] !== "miniboss" && r[3] !== "elite") {
+      var jx = hx + (seeded(idx * 131 + i * 7.3) - 0.5) * 72;
+      var jy = hy + (seeded(idx * 197 + i * 11.1) - 0.5) * 72;
+      if (!collides(jx, jy, 26)) { hx = jx; hy = jy; }
+    }
+    var route = null;
+    if (extra.route) {
+      route = extra.route.map(function (wp) {
+        var q = exploreXformPoint(c, wp[0], wp[1]);
+        return [q[0], q[1]];
+      });
+    }
+    var rec = { idx: i, type: type, x: hx, y: hy, homeX: hx, homeY: hy,
+      mode: r[3], route: route, routeIdx: 0,
+      routePhase: extra.phase || 0, bossKind: bossKind,
+      hpMult: extra.hpMult || 0, hp: null, maxHp: null, alive: true,
+      awake: false, aggro: false, entity: null, lastSeenT: 0 };
+    if (rec.mode === "miniboss" && sv.miniboss) rec.alive = false;
+    if (rec.mode === "boss" && sv.boss) rec.alive = false;
+    return rec;
+  });
+  ui.start.classList.add("hidden");
+  ui.end.classList.add("hidden");
+  ui.pause.classList.add("hidden");
+  ui.relic.classList.add("hidden");
+  ui.build.classList.add("hidden");
+  ui.merchant.classList.add("hidden");
+  ui.map.classList.add("hidden");
+  ui.choice.classList.add("hidden");
+  ui.result.classList.add("hidden");
+  ui.dialogue.classList.add("hidden");
+  $("campaignScreen").classList.add("hidden");
+  $("exploreMapScreen").classList.add("hidden");
+  if (typeof hideMetaScreens === "function") hideMetaScreens();
+  ui.hud.classList.remove("hidden");
+  ui.bossWrap.classList.add("hidden");
+  $("exploreMapBtn").classList.remove("hidden");
+  $("desktopKeys").innerHTML = "<kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · " +
+    "<kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> interage · " +
+    "<kbd>M</kbd>/<kbd>Tab</kbd> mapa · <kbd>P</kbd>/<kbd>Esc</kbd> pausa";
+  G.state = "playing";
+  setControls(true);
+  exploreDiscoverRegion(true);
+  showBanner(m.name.toUpperCase(),
+    "Exploração livre · " + def.regions.length + " regiões · mapa 🗺/M/View · descanse no ☾");
+  if (AudioSys.setMood) AudioSys.setMood("explore");
+  updateHUD();
+  if (typeof runMeta === "function" && runMeta("reliquia_inicial")) {
+    G.afterRelic = "explore";
+    openRelics();
+  }
+}
+function exploreTeardown() {
+  if (!exploreActive && WORLD.w === 1600) return;
+  exploreActive = false;
+  exploreMapOpen = false;
+  EXPLORE = null;
+  WORLD.w = 1600; WORLD.h = 1200;
+  if (G && G.env && G.env.explore) G.env = null;
+  if (exploreSavedDecor) { decor = exploreSavedDecor; exploreSavedDecor = null; }
+  GRASS.tufts = null;
+  groundCache = null;
+  exploreChunks = {}; exploreChunkOrder = [];
+  explorePropsCache = null;
+  var btn = $("exploreMapBtn"); if (btn) btn.classList.add("hidden");
+  var scr = $("exploreMapScreen"); if (scr) scr.classList.add("hidden");
+  var info = $("explorePauseInfo"); if (info) info.classList.add("hidden");
+  var menuBtn = $("pauseMenuBtn");
+  if (menuBtn) menuBtn.textContent = "Voltar ao menu (run salva no mapa)";
+  var rst = $("restartBtn");
+  if (rst) rst.textContent = "Recomeçar a partida";
+  var dk = $("desktopKeys");
+  if (dk) dk.innerHTML = "<kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · " +
+    "<kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala · " +
+    "<kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> som";
+  ui.bossWrap.classList.add("hidden");
+}
+function explorePauseSync() {
+  var info = $("explorePauseInfo");
+  if (!exploreActive || !EXPLORE) { if (info) info.classList.add("hidden"); return; }
+  var sv = exploreSave(), def = EXPLORE.def, m = def.map;
+  var found = EXPLORE_REGIONS.filter(function (r) { return sv.regions & r.bit; }).length;
+  info.innerHTML = "<b>🗺 Exploração do Mapa " + EXPLORE.mapIdx + " — " + m.name + "</b><br>" +
+    "Regiões descobertas: <b>" + found + "/" + EXPLORE_REGIONS.length + "</b> · baús abertos: <b>" +
+    sv.chests.length + "/" + EXPLORE_CHESTS.length + "</b> · descansos: <b>" +
+    sv.rests.length + "/" + EXPLORE_RESTS.length + "</b><br>" +
+    "Morrer devolve ao último descanso e perde as moedas da sessão (" +
+    G.coins + " agora). Descobertas, Poeira e campanha ficam. " +
+    "Derrotar " + m.boss + " aqui <b>não desbloqueia o próximo mapa</b>.<br>" +
+    "Mapa: botão 🗺, <b>M</b>/<b>Tab</b> ou <b>View</b> do controle. " +
+    "Sair para o menu é sempre possível e não apaga a run salva.";
+  info.classList.remove("hidden");
+  $("pauseMenuBtn").textContent = "Voltar ao menu (descobertas salvas)";
+  $("restartBtn").textContent = "Recomeçar a exploração (nova build)";
+}
+
+/* ---- geometria do mundo a partir do molde + bioma ---- */
+function explorePropType(m, kind) {
+  if (kind === "wall") {
+    return { struct: "struct", rock: "rock", root: "root", pillar: "pillar",
+      iceblock: "iceblock", tree: "root", machine: "machine",
+      crystal: "crystal" }[m.propType] || "struct";
+  }
+  if (kind === "pillar") {
+    return { depot: "struct", crystal: "crystal", pillar: "pillar",
+      rock: "rock", tree: "root", barrel: "struct", machine: "machine",
+      struct: "struct" }[m.propType2] || "pillar";
+  }
+  if (kind === "cover") return explorePropType(m, "wall");
+  if (kind === "boom" || kind === "secret") {
+    if (m.propType2 === "crystal") return "crystal";
+    if (kind === "secret") {
+      if (m.propType === "iceblock") return "iceblock";
+      if (m.propType === "root" || m.propType === "tree") return "root";
+      if (m.propType === "rock") return "rock";
+    }
+    return "depot";
+  }
+  return kind; /* rock, water, crate, barrel */
+}
+function exploreBuildWorld() {
+  var def = EXPLORE.def, m = def.map, c = def.content;
+  obstacles = [];
+  var C1 = m.prop, C2 = m.prop2, C3 = m.accent;
+  var geo = exploreCanonGeometry();
+  if (def.idx > 1) geo = geo.concat(EXPLORE_DRESSING[def.idx % 3]);
+  geo.forEach(function (g) {
+    var r = exploreXformRect(c, [g[2], g[3], g[4], g[5]]);
+    var type = explorePropType(m, g[1]);
+    var extra = { c1: C1, c2: C2, c3: C3 };
+    if (g[0]) { extra.destructible = false; extra.maxHp = 0; extra.hp = 0; }
+    if (g[1] === "secret") { extra.exploreSecret = true; extra.hpMult = 0.5; }
+    var o = addOb(type, r[0], r[1], r[2], r[3], extra);
+    if (g[6] === "gate") {
+      EXPLORE.gate = o; o.exploreGate = true;
+      if (EXPLORE.gateOpen) o.dead = true;
+    }
+    if (g[6] === "secret") EXPLORE.secretDepot = o;
+  });
+  buildObstacleGrid();
+  /* perigos persistentes do bioma (lava, gelo, corrente, esteira, portais) */
+  G.hazards = [];
+  def.hazards.forEach(function (hz) {
+    var h = addHazard(hz.x, hz.y, hz.r, hz.kind, 9999, hz.dps);
+    if (h && hz.push) { h.pushX = hz.push.x; h.pushY = hz.push.y; }
+  });
+  /* props destrutíveis espalhados (semente do mapa), só onde há folga:
+     longe de paredes, POIs e postos — nunca selam rota nem nascem em cima */
+  if (def.idx > 1) {
+    var pois = def.chests.concat(def.rests).concat(def.lore)
+      .concat([{ x: def.gatePoint.x, y: def.gatePoint.y },
+        { x: def.secretRoom.x, y: def.secretRoom.y },
+        { x: def.entry.x, y: def.entry.y }]);
+    EXPLORE_RECORD_CANON.forEach(function (r) {
+      var p = exploreXformPoint(c, r[1], r[2]);
+      pois.push({ x: p[0], y: p[1] });
+    });
+    var scatterTypes = ["crate", "barrel", explorePropType(m, "pillar"),
+      explorePropType(m, "boom")];
+    var placed = 0;
+    for (var si = 0; si < 220 && placed < 26; si++) {
+      var sx = 180 + seeded(def.idx * 977 + si * 13.7) * (EXPLORE_W - 360);
+      var sy = 180 + seeded(def.idx * 613 + si * 17.3) * (EXPLORE_H - 360);
+      if (collides(sx, sy, 64)) continue;
+      var nearPoi = pois.some(function (p) {
+        return Math.hypot(p.x - sx, p.y - sy) < 150;
+      });
+      if (nearPoi) continue;
+      var st = scatterTypes[si % scatterTypes.length];
+      var sz = st === "barrel" ? 34 : st === "crate" ? 44 : 56;
+      addOb(st, sx - sz / 2, sy - sz / 2, sz, sz, { c1: C1, c2: C2, c3: C3 });
+      placed++;
+    }
+    buildObstacleGrid();
+  }
+}
+</script>
+<script>
+"use strict";
+/* ---- exploração: update (dormentes, patrulha, ciclo, eventos) ---- */
+function exploreDiscoverRegion(silent) {
+  if (!EXPLORE) return;
+  var p = G.player, reg = exploreRegionAt(p.x, p.y);
+  if (EXPLORE.region === reg.id) return;
+  EXPLORE.region = reg.id;
+  EXPLORE.regionRole = reg.role;
+  var sv = exploreSave(), first = !(sv.regions & reg.bit);
+  if (first) {
+    sv.regions |= reg.bit;
+    explorePersist();
+    var found = EXPLORE_REGIONS.filter(function (r) { return sv.regions & r.bit; }).length;
+    if (found >= EXPLORE_REGIONS.length) {
+      unlockAchievement("explorar_regioes");
+      if (EXPLORE.mapIdx === 1) unlockAchievement("explorar_regioes1");
+    }
+    if (!silent) {
+      showBanner("🗺 " + reg.name,
+        reg.sub + " · região " + found + "/" + EXPLORE_REGIONS.length + " descoberta");
+      AudioSys.objective();
+    }
+  } else if (!silent && !EXPLORE.sessionRegions[reg.id]) {
+    floater(p.x, p.y - 64, "🗺 " + reg.name, "#ffd166", 16);
+  }
+  EXPLORE.sessionRegions[reg.id] = true;
+}
+function exploreWake(rec) {
+  if (!rec.alive || rec.awake) return;
+  if (G.enemies.length >= HORDE.maxAlive) return;
+  var p = G.player;
+  var d = Math.hypot(rec.x - p.x, rec.y - p.y);
+  var sx = rec.x, sy = rec.y;
+  if (d < 260) {
+    var ang = Math.atan2(rec.y - p.y, rec.x - p.x);
+    if (d < 1) ang = Math.random() * Math.PI * 2;
+    for (var tr = 0; tr < 8; tr++) {
+      var ta = ang + tr * 0.8;
+      var tx = clampWorld(p.x + Math.cos(ta) * 320, 30);
+      var ty = clampWorldY(p.y + Math.sin(ta) * 320, 30);
+      if (!collides(tx, ty, 24)) { sx = tx; sy = ty; break; }
+    }
+  }
+  var opts = { x: sx, y: sy };
+  if (rec.bossKind) opts.bossKind = rec.bossKind;
+  if (rec.hpMult) opts.hpMult = rec.hpMult;
+  var e = spawnEnemy(rec.type, opts);
+  if (!e) return;
+  rec.awake = true; rec.entity = e; e.exploreRec = rec;
+  e.ecoAnchorX = rec.homeX; e.ecoAnchorY = rec.homeY;
+  if (rec.hp !== null && rec.maxHp) {
+    e.maxHp = rec.maxHp;
+    e.hp = Math.max(1, Math.min(rec.maxHp, rec.hp));
+  } else { rec.maxHp = e.maxHp; rec.hp = e.hp; }
+  e.state = "recover"; e.stateT = 0.6; e.atkCd = Math.max(e.atkCd, 0.8);
+  if (rec.mode === "ambush") e.ecoHidden = true;
+  if (rec.mode === "boss" || rec.mode === "miniboss") {
+    ui.bossWrap.classList.add("hidden");
+    if (rec.mode === "boss") { e.mode = "stunned"; e.modeT = 0.5; }
+  }
+  if (rec.mode === "rare")
+    floater(e.x, e.y - e.r - 52, "☾ Criatura rara noturna!", "#b8c8ff", 16);
+}
+function exploreSleep(rec) {
+  var e = rec.entity;
+  if (!e) { rec.awake = false; return; }
+  rec.x = e.x; rec.y = e.y; rec.hp = e.hp; rec.maxHp = e.maxHp;
+  var i = G.enemies.indexOf(e);
+  if (i >= 0) { G.enemies.splice(i, 1); enemyPool.push(e); }
+  if (G.boss === e) { G.boss = null; ui.bossWrap.classList.add("hidden"); }
+  rec.awake = false; rec.entity = null; rec.aggro = false;
+}
+function exploreAggro(rec, why) {
+  if (rec.aggro || !rec.entity) return;
+  rec.aggro = true;
+  var e = rec.entity, m = EXPLORE.def.map;
+  if (rec.mode === "boss") {
+    e.mode = "chase"; e.state = "chase";
+    e.arenaCd = Math.max(e.arenaCd || 0, 6);
+    e.specialCd = Math.max(e.specialCd || 0, 2.5);
+    e.ecoSupremeCd = Math.max(e.ecoSupremeCd || 0, 6);
+    G.boss = e; ecoSetBossBar(e);
+    ui.bossWrap.classList.remove("hidden", "miniboss");
+    var bd = BOSSES[rec.bossKind];
+    showBanner("♛ " + m.boss.toUpperCase(),
+      (bd && bd.title ? bd.title + " — " : "") + "arena aberta");
+    AudioSys.roar();
+    if (typeof padRumble === "function") padRumble("boss");
+  } else if (rec.mode === "miniboss") {
+    e.state = "chase";
+    G.boss = e; ecoSetBossBar(e);
+    ui.bossWrap.classList.remove("hidden");
+    ui.bossWrap.classList.add("miniboss");
+    var md = ENEMIES[m.minibossId];
+    showBanner("♟ " + md.name.toUpperCase(),
+      (md.title ? md.title + " — " : "") + "guarda o baú raro");
+    AudioSys.roar();
+  } else {
+    if (e.state === "recover") e.state = "chase";
+    if (rec.mode === "elite")
+      floater(e.x, e.y - e.r - 48, "★ " + (e.def.name || "Elite"), "#ffd166", 15);
+  }
+}
+function exploreDeaggro(rec) {
+  rec.aggro = false;
+  var e = rec.entity;
+  if (!e) return;
+  if (rec.mode === "boss" || rec.mode === "miniboss") {
+    if (G.boss === e) { G.boss = null; ui.bossWrap.classList.add("hidden"); }
+  }
+}
+function explorePreUpdate(dt) {
+  if (!exploreActive || !EXPLORE || G.state !== "playing") return;
+  var p = G.player, night = EXPLORE.tod === "noite";
+  for (var si = G.enemies.length - 1; si >= 0; si--) {
+    var se = G.enemies[si];
+    if (!se.exploreRec && !se.dynamicEventId && !se.dead &&
+        Math.hypot(se.x - p.x, se.y - p.y) > 1400) {
+      G.enemies.splice(si, 1); enemyPool.push(se);
+    }
+  }
+  EXPLORE.records.forEach(function (rec) {
+    if (!rec.alive) return;
+    var dx = rec.x - p.x, dy = rec.y - p.y;
+    var dist = Math.hypot(dx, dy);
+    var nightOnly = rec.mode === "night" || rec.mode === "rare";
+    if (!rec.awake) {
+      if (nightOnly && !night) return;
+      if (dist < 900) exploreWake(rec);
+      return;
+    }
+    var e = rec.entity;
+    if (!e || e.dead) return;
+    rec.x = e.x; rec.y = e.y;
+    dist = Math.hypot(e.x - p.x, e.y - p.y);
+    if (!rec.aggro && e.hp < rec.maxHp - 0.5) exploreAggro(rec, "dano");
+    var aggroR = rec.mode === "boss" ? 620 : rec.mode === "miniboss" ? 560
+      : rec.mode === "elite" || rec.mode === "rare" ? 540
+      : rec.mode === "ambush" ? 300 : 460;
+    if (!rec.aggro && dist < aggroR && !e.ecoHidden) exploreAggro(rec, "perto");
+    if (rec.aggro) {
+      rec.lastSeenT = 0;
+      var leash = rec.mode === "boss" || rec.mode === "miniboss" ? 1050 : 900;
+      if (dist > leash) {
+        exploreDeaggro(rec);
+        if (rec.mode !== "patrol" && rec.mode !== "territory" &&
+            rec.mode !== "ambush" && rec.mode !== "solitary" &&
+            rec.mode !== "night") {
+          e.hp = e.maxHp; rec.hp = e.hp;
+        }
+      }
+    }
+    if (!rec.aggro) {
+      if (rec.mode === "boss") {
+        e.mode = "stunned"; e.modeT = 0.5; e.state = "chase";
+        e.arenaCd = Math.max(e.arenaCd || 0, 2);
+        e.specialCd = Math.max(e.specialCd || 0, 2);
+        e.ecoSupremeCd = Math.max(e.ecoSupremeCd || 0, 2);
+        e.facing = Math.atan2(p.y - e.y, p.x - e.x);
+      } else {
+        e.state = "recover"; e.stateT = Math.max(e.stateT, 0.4);
+        e.atkCd = Math.max(e.atkCd, 0.5);
+        if (rec.route && (rec.mode === "patrol" || rec.mode === "solitary")) {
+          var wp = rec.route[rec.routeIdx % rec.route.length];
+          var wx = wp[0] - e.x, wy = wp[1] - e.y, wd = Math.hypot(wx, wy);
+          if (wd < 36) rec.routeIdx++;
+          else {
+            var sp = (e.speed || 90) * 0.42;
+            moveEntity(e, wx / wd * sp * dt, wy / wd * sp * dt);
+            e.facing = Math.atan2(wy, wx);
+            e.walk += dt * 8;
+            rec.x = e.x; rec.y = e.y;
+          }
+        } else if (rec.mode !== "ambush") {
+          var hx = rec.homeX - e.x, hy = rec.homeY - e.y, hd = Math.hypot(hx, hy);
+          if (hd > 90) {
+            var sp2 = (e.speed || 90) * 0.55;
+            moveEntity(e, hx / hd * sp2 * dt, hy / hd * sp2 * dt);
+            e.facing = Math.atan2(hy, hx);
+            e.walk += dt * 8;
+            rec.x = e.x; rec.y = e.y;
+          }
+        }
+      }
+    }
+    var sleepR = rec.aggro ? 1500 : 1200;
+    if (dist > sleepR) exploreSleep(rec);
+    else if (nightOnly && !night && !rec.aggro && dist > 700) exploreSleep(rec);
+  });
+}
+function explorePostUpdate(dt) {
+  if (!exploreActive || !EXPLORE || G.state !== "playing") return;
+  var p = G.player, def = EXPLORE.def, m = def.map, c = def.content;
+  EXPLORE.time += dt;
+  exploreDiscoverRegion(false);
+  /* passagem secreta aberta (bloqueador destruído) */
+  if (!EXPLORE.secretOpen && EXPLORE.secretDepot && EXPLORE.secretDepot.dead) {
+    EXPLORE.secretOpen = true;
+    toast("✸ <b>Passagem secreta aberta:</b> " + c.secretName + ".");
+    AudioSys.objective();
+  }
+  /* raízes temporárias da mecânica ambiental não selam rota para sempre */
+  obstacles.forEach(function (o) {
+    if (o.exploreTempT && !o.dead) {
+      o.exploreTempT -= dt;
+      if (o.exploreTempT <= 0) o.dead = true;
+    }
+  });
+  /* ciclo dia → entardecer → noite (~4 min por fase) */
+  EXPLORE.todT += dt;
+  if (EXPLORE.todT >= EXPLORE.todDur) {
+    EXPLORE.todT = 0;
+    var order = ["dia", "entardecer", "noite"];
+    var next = order[(order.indexOf(EXPLORE.tod) + 1) % 3];
+    EXPLORE.tod = next;
+    setScene("camp" + EXPLORE.mapIdx, next, EXPLORE.mapIdx);
+    var label = next === "noite" ? "☾ A noite caiu em " + m.short
+      : next === "dia" ? "☀ Amanheceu em " + m.short
+      : "🌇 Entardecer em " + m.short;
+    floater(p.x, p.y - 84, label, next === "noite" ? "#b8c8ff" : "#ffd166", 16);
+    if (next === "noite") {
+      AudioSys.wind(true);
+      toast("☾ <b>Noite:</b> patrulhas extras acordam e algo raro anda " +
+        c.rarePlace + ".");
+    } else AudioSys.tone(523, 0.3, "sine", 0.05, 784);
+    updateHUD();
+  }
+  /* bombardeio ambiental do Mapa 1 (piloto, só no Campo Minado) */
+  if (EXPLORE.mapIdx === 1 && EXPLORE.regionRole === "elite" && !p.dead) {
+    EXPLORE.shellT -= dt;
+    if (EXPLORE.shellT <= 0) {
+      EXPLORE.shellT = 2.6 + Math.random() * 1.6;
+      var a = Math.random() * Math.PI * 2, rr = 60 + Math.random() * 260;
+      EXPLORE.shellZones.push({ x: clampWorld(p.x + Math.cos(a) * rr, 60),
+        y: clampWorldY(p.y + Math.sin(a) * rr, 60), r: 92, t: 1.15, maxT: 1.15 });
+      AudioSys.tone(180, 0.35, "sawtooth", 0.05, 90);
+    }
+  }
+  for (var zi = EXPLORE.shellZones.length - 1; zi >= 0; zi--) {
+    var z = EXPLORE.shellZones[zi];
+    z.t -= dt;
+    if (z.t <= 0) {
+      EXPLORE.shellZones.splice(zi, 1);
+      burst(z.x, z.y, SETTINGS.reducedFx ? 14 : 30,
+        ["#ff8a3d", "#ffd166", "#e2c491", "#5b3a22"], 220, 0.7, 6);
+      AudioSys.explosion();
+      if (Math.hypot(p.x - z.x, p.y - z.y) < z.r + p.r * 0.4)
+        damagePlayer(13, Math.atan2(p.y - z.y, p.x - z.x), null);
+      G.enemies.slice().forEach(function (e) {
+        if (!e.dead && Math.hypot(e.x - z.x, e.y - z.y) < z.r + e.r * 0.4)
+          damageEnemy(e, 46, Math.atan2(e.y - z.y, e.x - z.x), 0, "ambiente");
+      });
+      if (typeof damageObstaclesInRadius === "function")
+        damageObstaclesInRadius(z.x, z.y, z.r, 120, null);
+      addShake(4);
+    }
+  }
+  /* caravana do Seu Firmino cruzando a estrada do mapa */
+  var cv = EXPLORE.caravan;
+  var cvDist = Math.hypot(cv.x - p.x, cv.y - p.y);
+  cv.stopped = cvDist < 270;
+  if (!cv.stopped) {
+    cv.t += cv.dir * cv.speed * dt;
+    if (cv.t > 4150) { cv.t = 4150; cv.dir = -1; }
+    if (cv.t < 650) { cv.t = 650; cv.dir = 1; }
+    exploreCaravanPos(cv);
+  }
+  cv.bellT -= dt;
+  if (cv.bellT <= 0) {
+    cv.bellT = 5;
+    if (cvDist < 950) AudioSys.tone(1318, 0.22, "sine", 0.045, 1174);
+  }
+  /* portal dimensional: coluna de luz visível de longe, evento real */
+  var dyn = G.eventDirector && G.eventDirector.active;
+  if (!dyn) {
+    EXPLORE.portalT -= dt;
+    if (EXPLORE.portalT <= 0) {
+      var anchor = def.portalAnchor;
+      var aDist = Math.hypot(anchor.x - p.x, anchor.y - p.y);
+      var bossAwake = EXPLORE.records.some(function (r) {
+        return r.aggro && (r.mode === "boss" || r.mode === "miniboss"); });
+      if (aDist > 520 && !bossAwake && !p.dead) {
+        var ev = startDynamicEvent("portal_dimensional",
+          { force: true, anchor: anchor,
+            anchorSeed: EXPLORE.mapIdx * 100000 + 13501720 });
+        if (ev) {
+          EXPLORE.portalT = 260;
+          toast("◉ <b>Coluna de luz roxa</b> " + c.portalPlace +
+            " — um portal abriu. Destruir o núcleo paga recompensa maior.");
+        } else EXPLORE.portalT = 20;
+      } else EXPLORE.portalT = 15;
+    }
+  }
+  exploreUpdateInteract();
+}
+function exploreNearestInteract() {
+  if (!EXPLORE) return null;
+  var p = G.player, best = null, bestD = 104;
+  function consider(kind, ref, x, y, label) {
+    var d = Math.hypot(x - p.x, y - p.y);
+    if (d < bestD) { bestD = d; best = { kind: kind, ref: ref, x: x, y: y, label: label }; }
+  }
+  var sv = exploreSave();
+  EXPLORE_CHESTS.forEach(function (ch) {
+    if (sv.chests.indexOf(ch.id) < 0) consider("chest", ch, ch.x, ch.y, "ABRIR");
+  });
+  EXPLORE_RESTS.forEach(function (r) { consider("rest", r, r.x, r.y, "DESCANSAR"); });
+  EXPLORE_LORE.forEach(function (l) { consider("lore", l, l.x, l.y, "LER"); });
+  var cv = EXPLORE.caravan;
+  consider("caravan", cv, cv.x, cv.y, "COMPRAR");
+  if (!EXPLORE.gateOpen) {
+    /* alavanca só do lado de dentro (coordenada canônica do molde) */
+    var cp = exploreXformInverse(EXPLORE.def.content, p.x, p.y);
+    if (cp[0] > 3132)
+      consider("gate", null, EXPLORE.def.gatePoint.x, EXPLORE.def.gatePoint.y,
+        "ABRIR ATALHO");
+  }
+  return best;
+}
+function exploreUpdateInteract() {
+  EXPLORE.interact = exploreNearestInteract();
+}
+function exploreTalkVis() {
+  if (!exploreActive || !EXPLORE) return false;
+  var it = EXPLORE.interact;
+  if (it) {
+    var lbl = ui.btnTalk.querySelector(".tbtn-label");
+    if (lbl && lbl.textContent !== it.label) lbl.textContent = it.label;
+    ui.btnTalk.setAttribute("aria-label", it.label.toLowerCase());
+  }
+  return !!it && G.state === "playing";
+}
+function exploreInteract() {
+  if (!exploreActive || !EXPLORE || G.state !== "playing") return;
+  var it = EXPLORE.interact || exploreNearestInteract();
+  if (!it) return;
+  var p = G.player, sv = exploreSave(), def = EXPLORE.def, c = def.content;
+  if (it.kind === "chest") {
+    var ch = it.ref;
+    if (sv.chests.indexOf(ch.id) >= 0) return;
+    sv.chests.push(ch.id);
+    explorePersist();
+    AudioSys.relic();
+    burst(ch.x, ch.y - 10, 26, ["#ffd166", "#57c7b8", "#fff3dd"], 150, 0.8, 5);
+    var parts = [];
+    if (ch.coins) { gainCoins(ch.coins); parts.push("+" + ch.coins + " moedas"); }
+    if (ch.dust) { awardDust(ch.dust, "exploracao"); parts.push("+" + ch.dust + " de Poeira"); }
+    if (ch.heal) {
+      p.hp = Math.min(p.maxHp, p.hp + ch.heal);
+      parts.push("+" + ch.heal + " de vida");
+      if (typeof fxHealWave === "function") fxHealWave();
+    }
+    showBanner("▣ " + ch.label.toUpperCase(),
+      parts.length ? parts.join(" · ") : "relíquia à escolha");
+    if (ch.kind === "relic" || ch.kind === "relicDust") {
+      G.afterRelic = "explore";
+      openRelics();
+    }
+    updateHUD();
+    return;
+  }
+  if (it.kind === "rest") {
+    var r = it.ref;
+    var first = sv.rests.indexOf(r.id) < 0;
+    if (first) sv.rests.push(r.id);
+    sv.lastRest = r.id;
+    EXPLORE.lastRestId = r.id;
+    explorePersist();
+    p.hp = p.maxHp;
+    p.shield = Math.max(p.shield, 20);
+    AudioSys.bless();
+    if (typeof fxHealWave === "function") fxHealWave();
+    burst(r.x, r.y - 16, 24, ["#ffb37a", "#ffd166", "#fff3dd"], 120, 0.8, 5);
+    showBanner("☾ " + r.name.toUpperCase(),
+      "Vida restaurada · se morrer, volta aqui" +
+      (first ? " · descanso marcado no mapa" : ""));
+    updateHUD();
+    return;
+  }
+  if (it.kind === "lore") {
+    var l = it.ref;
+    if (sv.lore.indexOf(l.id) < 0) { sv.lore.push(l.id); explorePersist(); }
+    EXPLORE.lore = l; EXPLORE.loreIdx = 0;
+    G.state = "dialogue";
+    document.getElementById("dlgName").textContent = l.title;
+    ui.dlgText.textContent = l.lines[0];
+    ui.dialogue.classList.remove("hidden");
+    setControls(false);
+    AudioSys.talk();
+    return;
+  }
+  if (it.kind === "caravan") {
+    G.afterMerchant = "explore";
+    openMerchant(4);
+    return;
+  }
+  if (it.kind === "gate") {
+    EXPLORE.gateOpen = true;
+    if (EXPLORE.gate) EXPLORE.gate.dead = true;
+    if (sv.shortcuts.indexOf(def.shortcutId) < 0) sv.shortcuts.push(def.shortcutId);
+    explorePersist();
+    unlockAchievement("explorar_atalho");
+    if (EXPLORE.mapIdx === 1) unlockAchievement("explorar_atalho1");
+    AudioSys.slam(); addShake(5);
+    burst(def.gatePoint.x, def.gatePoint.y, 30,
+      ["#e2c491", def.map.accent, "#ffd166"], 170, 0.8, 6);
+    showBanner("⚿ ATALHO ABERTO",
+      "O " + c.shortcutName + " liga direto de volta — fica aberto");
+    updateHUD();
+    return;
+  }
+}
+function exploreAdvanceLore() {
+  if (!EXPLORE || !EXPLORE.lore) return false;
+  EXPLORE.loreIdx++;
+  AudioSys.talk();
+  if (EXPLORE.loreIdx >= EXPLORE.lore.lines.length) {
+    EXPLORE.lore = null;
+    ui.dialogue.classList.add("hidden");
+    document.getElementById("dlgName").textContent = "DONA CIDA";
+    G.state = "playing";
+    setControls(true);
+  } else {
+    ui.dlgText.textContent = EXPLORE.lore.lines[EXPLORE.loreIdx];
+  }
+  return true;
+}
+function exploreOnEnemyDeath(e) {
+  if (!exploreActive || !EXPLORE) return;
+  EXPLORE.killsSession++;
+  var rec = e.exploreRec;
+  if (rec) {
+    rec.alive = false; rec.awake = false; rec.entity = null; rec.aggro = false;
+    var sv = exploreSave(), m = EXPLORE.def.map, c = EXPLORE.def.content;
+    if (rec.mode === "miniboss") {
+      sv.miniboss = true; explorePersist();
+      toast("♟ <b>" + ENEMIES[m.minibossId].name + " derrotado.</b> " +
+        "O baú raro está livre — e ele não volta nesta exploração.");
+    }
+    if (rec.mode === "boss") {
+      var first = !sv.boss;
+      sv.boss = true; explorePersist();
+      var dust = awardDust(first ? 10 : 4, "exploracao-chefe");
+      gainCoins(80);
+      addPickup("heal", e.x, e.y, 45);
+      unlockAchievement("explorar_chefe");
+      if (EXPLORE.mapIdx === 1) unlockAchievement("explorar_general1");
+      showBanner("♛ " + m.boss.toUpperCase() + " DERROTADO",
+        "+" + dust + " de Poeira · +80 moedas · o território é seu. " +
+        (EXPLORE.mapIdx < 15
+          ? "Mapa " + (EXPLORE.mapIdx + 1) + " continua sendo pela run de nós."
+          : "A campanha continua sendo pela run de nós."));
+      AudioSys.win();
+      if (typeof fxVictory === "function") fxVictory();
+    }
+    if (rec.mode === "rare") {
+      var rd = awardDust(4, "exploracao-raro");
+      gainCoins(60);
+      addPickup("heal", e.x, e.y, 35);
+      unlockAchievement("explorar_raro");
+      if (EXPLORE.mapIdx === 1) unlockAchievement("explorar_raro1");
+      showBanner("☾ CRIATURA RARA DERROTADA",
+        "+" + rd + " de Poeira · +60 moedas · a noite fica mais quieta " +
+        c.rarePlace);
+    }
+    if (G.boss === e) { G.boss = null; ui.bossWrap.classList.add("hidden"); }
+  }
+}
+function exploreOnDeath() {
+  if (!exploreActive || !EXPLORE) return;
+  var p = G.player;
+  EXPLORE.deaths++;
+  var lost = G.coins;
+  G.coins = 0;
+  cancelDynamicEvent("morte na exploração", true);
+  EXPLORE.shellZones = [];
+  EXPLORE.records.forEach(function (rec) {
+    if (!rec.alive) return;
+    exploreDeaggro(rec);
+    if (rec.entity && (rec.mode === "boss" || rec.mode === "miniboss" ||
+        rec.mode === "elite" || rec.mode === "rare")) {
+      rec.entity.hp = rec.entity.maxHp;
+      rec.hp = rec.entity.hp;
+    }
+    if (rec.awake && rec.entity &&
+        Math.hypot(rec.entity.x - p.x, rec.entity.y - p.y) < 700)
+      exploreSleep(rec);
+  });
+  var rest = exploreRestById(EXPLORE.lastRestId);
+  p.dead = false;
+  p.hp = p.maxHp;
+  p.x = rest.x; p.y = rest.y + 90;
+  if (collides(p.x, p.y, p.r)) { p.x = rest.x; p.y = rest.y; }
+  p.kx = 0; p.ky = 0; p.iframes = 2;
+  p.shield = Math.max(p.shield, 20);
+  G.projectiles = [];
+  ui.pause.classList.add("hidden");
+  $("exploreMapScreen").classList.add("hidden");
+  exploreMapOpen = false;
+  G.state = "playing";
+  setControls(true);
+  cam.x = p.x - view.w / 2; cam.y = p.y - view.h / 2;
+  clampCam(true);
+  exploreDiscoverRegion(true);
+  showBanner("☾ VOCÊ ACORDA NO DESCANSO",
+    "Perdeu " + lost + " moedas da sessão · descobertas, Poeira e campanha intactas");
+  AudioSys.bless();
+  updateHUD();
+}
+function exploreHudText(narrow) {
+  var sv = exploreSave(), def = EXPLORE.def, m = def.map, c = def.content;
+  var reg = EXPLORE_REGIONS.filter(function (r) { return r.id === EXPLORE.region; })[0] ||
+    EXPLORE_REGIONS[0];
+  var found = EXPLORE_REGIONS.filter(function (r) { return sv.regions & r.bit; }).length;
+  var total = EXPLORE_REGIONS.length;
+  var todIcon = EXPLORE.tod === "noite" ? "☾" : EXPLORE.tod === "dia" ? "☀" : "🌇";
+  var it = EXPLORE.interact;
+  var objective;
+  if (it) objective = it.kind === "chest" ? "E / botão: abrir o baú"
+    : it.kind === "rest" ? "E / botão: descansar (cura e vira retorno)"
+    : it.kind === "lore" ? "E / botão: ler o registro"
+    : it.kind === "caravan" ? "E / botão: comprar com Seu Firmino"
+    : "E / botão: abrir o atalho";
+  else if (EXPLORE.mapIdx === 1 && EXPLORE.regionRole === "elite")
+    objective = "Campo Minado: saia dos círculos da artilharia";
+  else if (EXPLORE.tod === "noite")
+    objective = "Noite em " + m.short + " — patrulhas extras e a rara " + c.rarePlace;
+  else objective = narrow ? "Explore · 🗺 mapa"
+    : "Explore livre · mapa no 🗺 / M / View · descanse no ☾";
+  return {
+    pill: narrow
+      ? "🗺 " + (reg.name.length > 17 ? reg.name.slice(0, 16) + "…" : reg.name) +
+        " " + todIcon + " " + found + "/" + total
+      : "🗺 EXPLORAÇÃO · " + reg.name + " " + todIcon + " · REGIÕES " + found + "/" + total,
+    objective: objective
+  };
+}
+function exploreIndicatorSkip(e) {
+  if (!exploreActive || !EXPLORE) return false;
+  var rec = e.exploreRec;
+  if (!rec) return false;
+  if (rec.aggro) return false;
+  var d = Math.hypot(e.x - G.player.x, e.y - G.player.y);
+  return d > 620;
+}
+function exploreKey(k, ev) {
+  if (!exploreActive) return false;
+  if (k === "m" || k === "tab") {
+    ev.preventDefault();
+    if (exploreMapOpen) exploreCloseMap();
+    else if (G.state === "playing") exploreOpenMap();
+    return true;
+  }
+  if (exploreMapOpen && (k === "escape" || k === "p")) {
+    ev.preventDefault();
+    exploreCloseMap();
+    return true;
+  }
+  return false;
+}
+</script>
+<script>
+"use strict";
+/* ---- exploração: chão em chunks LRU + desenho próprio ---- */
+var EXPLORE_CHUNK_W = 800, EXPLORE_CHUNK_H = 600, EXPLORE_CHUNK_MAX = 8;
+function exploreChunkCanvas(cx, cy) {
+  var key = EXPLORE.mapIdx + "|" + cx + "," + cy + "|" + sceneState().timeOfDay;
+  var hit = exploreChunks[key];
+  if (hit) {
+    var oi = exploreChunkOrder.indexOf(key);
+    if (oi >= 0) { exploreChunkOrder.splice(oi, 1); exploreChunkOrder.push(key); }
+    return hit;
+  }
+  var c = document.createElement("canvas");
+  c.width = EXPLORE_CHUNK_W; c.height = EXPLORE_CHUNK_H;
+  var mainCtx = ctx, mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
+  ctx = c.getContext("2d");
+  RC.x = cx; RC.y = cy; view.w = EXPLORE_CHUNK_W; view.h = EXPLORE_CHUNK_H;
+  ctx.save();
+  ctx.translate(-cx, -cy);
+  drawGround();
+  exploreDrawChunkOverlay(cx, cy);
+  ctx.restore();
+  ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  exploreChunks[key] = c;
+  exploreChunkOrder.push(key);
+  while (exploreChunkOrder.length > EXPLORE_CHUNK_MAX) {
+    var old = exploreChunkOrder.shift();
+    delete exploreChunks[old];
+  }
+  return c;
+}
+function exploreDrawGroundChunks() {
+  var x0 = Math.max(0, Math.floor(RC.x / EXPLORE_CHUNK_W) * EXPLORE_CHUNK_W);
+  var y0 = Math.max(0, Math.floor(RC.y / EXPLORE_CHUNK_H) * EXPLORE_CHUNK_H);
+  ctx.imageSmoothingEnabled = false;
+  for (var cx = x0; cx < RC.x + view.w && cx < EXPLORE_W; cx += EXPLORE_CHUNK_W) {
+    for (var cy = y0; cy < RC.y + view.h && cy < EXPLORE_H; cy += EXPLORE_CHUNK_H) {
+      ctx.drawImage(exploreChunkCanvas(cx, cy), cx, cy);
+    }
+  }
+}
+function exploreHexA(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," +
+    (n & 255) + "," + a + ")";
+}
+/* estradas, tints de região e limites naturais assados no chunk */
+function exploreDrawChunkOverlay(cx, cy) {
+  var def = EXPLORE.def, m = def.map, c = def.content;
+  var x1 = cx + EXPLORE_CHUNK_W, y1 = cy + EXPLORE_CHUNK_H;
+  function clipRect(r, color) {
+    var ix = Math.max(r[0], cx), iy = Math.max(r[1], cy);
+    var iw = Math.min(r[0] + r[2], x1) - ix, ih = Math.min(r[1] + r[3], y1) - iy;
+    if (iw > 0 && ih > 0) R(ix, iy, iw, ih, color);
+  }
+  /* tints por região (identidade do bioma sem trocar o chão base) */
+  def.regions.forEach(function (reg) {
+    if (reg.role === "home") return;
+    clipRect(reg.rect, exploreHexA(reg.color, reg.role === "boss" ? 0.16 : 0.24));
+  });
+  /* placas/juntas nas regiões side e boss */
+  function slabs(r, step, color) {
+    ctx.strokeStyle = color; ctx.lineWidth = 3;
+    for (var gx = Math.max(r[0], Math.floor(cx / step) * step);
+         gx < Math.min(r[0] + r[2], x1); gx += step) {
+      ctx.beginPath(); ctx.moveTo(gx, Math.max(r[1], cy));
+      ctx.lineTo(gx, Math.min(r[1] + r[3], y1)); ctx.stroke();
+    }
+    for (var gy = Math.max(r[1], Math.floor(cy / step) * step);
+         gy < Math.min(r[1] + r[3], y1); gy += step) {
+      ctx.beginPath(); ctx.moveTo(Math.max(r[0], cx), gy);
+      ctx.lineTo(Math.min(r[0] + r[2], x1), gy); ctx.stroke();
+    }
+  }
+  def.regions.forEach(function (reg) {
+    if (reg.role === "side" || reg.role === "extra")
+      slabs(reg.rect, 190, "rgba(20,14,8,.28)");
+    if (reg.role === "boss") slabs(reg.rect, 220, "rgba(20,14,8,.24)");
+  });
+  /* círculo da arena original no centro da região home */
+  var hc = def.homeCenter;
+  if (hc.x > cx - 260 && hc.x < x1 + 260 && hc.y > cy - 260 && hc.y < y1 + 260) {
+    ctx.fillStyle = m.ground2; ctx.globalAlpha = 0.65;
+    ctx.beginPath(); ctx.arc(hc.x, hc.y, 215, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = m.accent; ctx.lineWidth = 4; ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.arc(hc.x, hc.y, 215, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  /* estradas que ligam as regiões (leitura de viagem) */
+  def.roads.forEach(function (r) {
+    var horiz = r[1] === r[3], w = r[4];
+    var rx = horiz ? Math.min(r[0], r[2]) : r[0] - w / 2;
+    var ry = horiz ? r[1] - w / 2 : Math.min(r[1], r[3]);
+    var rw = horiz ? Math.abs(r[2] - r[0]) : w;
+    var rh = horiz ? w : Math.abs(r[3] - r[1]);
+    clipRect([rx, ry, rw, rh], exploreHexA(m.prop2, 0.5));
+    if (horiz) {
+      clipRect([rx, ry, rw, 5], exploreHexA(m.accent, 0.4));
+      clipRect([rx, ry + rh - 5, rw, 5], exploreHexA(m.accent, 0.4));
+    } else {
+      clipRect([rx, ry, 5, rh], exploreHexA(m.accent, 0.4));
+      clipRect([rx + rw - 5, ry, 5, rh], exploreHexA(m.accent, 0.4));
+    }
+  });
+  /* faixa intransponível do leste canônico (vala/rio/abismo do bioma) */
+  var strip = exploreXformRect(c, [4520, 0, 280, EXPLORE_CANON_H]);
+  clipRect(strip, c.strip);
+  var stripEdge = exploreXformRect(c, [4496, 0, 24, EXPLORE_CANON_H]);
+  clipRect(stripEdge, m.ground2);
+  for (var wi = 0; wi < 60; wi++) {
+    var wp = exploreXformPoint(c, 4560 + seeded(wi * 7.1 + def.idx) * 170,
+      wi * 60 + 20);
+    if (wp[0] < cx - 50 || wp[0] > x1 + 50 || wp[1] < cy - 50 || wp[1] > y1 + 50)
+      continue;
+    R(wp[0], wp[1], 42, 6, exploreHexA(m.glow, 0.35));
+  }
+  /* encosta do oeste canônico: blocos do bioma */
+  for (var ei = 0; ei < 40; ei++) {
+    var ep = exploreXformPoint(c, 60 + seeded(ei * 3.7 + def.idx) * 90, ei * 90 + 30);
+    if (ep[0] < cx - 90 || ep[0] > x1 + 90 || ep[1] < cy - 90 || ep[1] > y1 + 90)
+      continue;
+    R(ep[0], ep[1], 70, 34, m.prop);
+    R(ep[0] + 10, ep[1] - 14, 46, 18, m.prop2);
+    R(ep[0] + 18, ep[1] + 6, 18, 8, m.accent);
+  }
+  /* marcas do território elite (crateras/pegadas/cinza conforme o bioma) */
+  var elite = def.regions.filter(function (r) { return r.role === "elite"; })[0];
+  if (elite) {
+    for (var ci = 0; ci < 26; ci++) {
+      var mx = elite.rect[0] + 130 + seeded(ci * 13.7 + def.idx * 3) *
+        Math.max(100, elite.rect[2] - 260);
+      var my = elite.rect[1] + 130 + seeded(ci * 7.9 + def.idx * 5) *
+        Math.max(100, elite.rect[3] - 260);
+      if (mx < cx - 90 || mx > x1 + 90 || my < cy - 90 || my > y1 + 90) continue;
+      ctx.fillStyle = "rgba(20,14,8,.32)";
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 52 + seeded(ci) * 40, 26 + seeded(ci * 2) * 18,
+        0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  /* cerca do sul canônico + muralha do norte canônico (detalhe) */
+  var south = exploreXformRect(c, [0, 3440, EXPLORE_CANON_W, 60]);
+  clipRect(south, "rgba(20,14,8,.22)");
+  var north = exploreXformRect(c, [0, 0, EXPLORE_CANON_W, 60]);
+  clipRect(north, "rgba(20,14,8,.26)");
+}
+function exploreDrawGroundFx() {
+  if (!exploreActive || !EXPLORE) return;
+  var p = G.player, t = G.time, def = EXPLORE.def;
+  EXPLORE.shellZones.forEach(function (z) {
+    var frac = 1 - z.t / z.maxT;
+    ctx.strokeStyle = "rgba(255,59,47,.9)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r, z.r * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(255,59,47,.16)";
+    ctx.beginPath(); ctx.ellipse(z.x, z.y, z.r * frac, z.r * 0.55 * frac, 0, 0, Math.PI * 2); ctx.fill();
+    label(z.x, z.y - z.r * 0.55 - 12, "⚠ ARTILHARIA");
+  });
+  EXPLORE_RESTS.forEach(function (r) {
+    if (r.x < RC.x - 160 || r.x > RC.x + view.w + 160 ||
+        r.y < RC.y - 160 || r.y > RC.y + view.h + 160) return;
+    var pulse = 0.65 + Math.sin(t * 3 + r.x * 0.01) * 0.25;
+    ctx.strokeStyle = "rgba(255,179,122," + pulse + ")"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(r.x, r.y + 14, 58, 30, 0, 0, Math.PI * 2); ctx.stroke();
+  });
+  var sv = exploreSave();
+  EXPLORE_CHESTS.forEach(function (ch) {
+    if (sv.chests.indexOf(ch.id) >= 0) return;
+    if (ch.x < RC.x - 120 || ch.x > RC.x + view.w + 120 ||
+        ch.y < RC.y - 120 || ch.y > RC.y + view.h + 120) return;
+    var tw = 0.5 + Math.sin(t * 4 + ch.x * 0.02) * 0.5;
+    ctx.globalAlpha = 0.35 + tw * 0.5;
+    R(ch.x - 3, ch.y - 52 - tw * 8, 6, 14, "#ffd166");
+    R(ch.x - 8, ch.y - 46 - tw * 8, 16, 4, "#ffd166");
+    ctx.globalAlpha = 1;
+  });
+  if (sv.marker) {
+    var mk = sv.marker;
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(mk.x, mk.y + 8, 30, 16, 0, 0, Math.PI * 2); ctx.stroke();
+    R(mk.x - 2, mk.y - 44, 4, 44, "#ffd166");
+    R(mk.x + 2, mk.y - 44, 20, 12, "#c93a2b");
+  }
+  if (!EXPLORE.gateOpen) {
+    var lv = def.gateLever;
+    R(lv.x - 5, lv.y - 6, 10, 34, "#5b3a22");
+    R(lv.x - 11, lv.y - 18, 22, 14, "#ffd166");
+    if (Math.hypot(p.x - def.gatePoint.x, p.y - def.gatePoint.y) < 340)
+      label(def.gatePoint.x, def.gatePoint.y - 58, "⚿ ALAVANCA DO ATALHO");
+  }
+}
+function explorePushDrawItems() {
+  if (!exploreActive || !EXPLORE) return;
+  function vis(x, y) {
+    return x >= RC.x - 180 && x <= RC.x + view.w + 180 &&
+      y >= RC.y - 220 && y <= RC.y + view.h + 140;
+  }
+  var sv = exploreSave();
+  EXPLORE_CHESTS.forEach(function (ch) {
+    if (vis(ch.x, ch.y)) pushDrawItem(ch.y + 14, "explore",
+      { kind: "chest", ref: ch, opened: sv.chests.indexOf(ch.id) >= 0 });
+  });
+  EXPLORE_RESTS.forEach(function (r) {
+    if (vis(r.x, r.y)) pushDrawItem(r.y + 16, "explore", { kind: "rest", ref: r });
+  });
+  EXPLORE_LORE.forEach(function (l) {
+    if (vis(l.x, l.y)) pushDrawItem(l.y + 12, "explore",
+      { kind: "lore", ref: l, read: sv.lore.indexOf(l.id) >= 0 });
+  });
+  var cv = EXPLORE.caravan;
+  if (vis(cv.x, cv.y)) pushDrawItem(cv.y + 20, "explore", { kind: "caravan", ref: cv });
+}
+function exploreDrawItem(it) {
+  var t = G.time;
+  if (it.kind === "chest") {
+    var ch = it.ref;
+    shadow(ch.x, ch.y + 16, 34);
+    R(ch.x - 26, ch.y - 12, 52, 28, it.opened ? "#5c4a3a" : "#7a4f2c");
+    R(ch.x - 26, ch.y - 22, 52, 12, it.opened ? "#4a3a2c" : "#96693b");
+    R(ch.x - 4, ch.y - 16, 8, 16, it.opened ? "#8d8478" : "#ffd166");
+    R(ch.x - 26, ch.y - 2, 52, 4, "#3a2415");
+    if (!it.opened && Math.hypot(G.player.x - ch.x, G.player.y - ch.y) < 300)
+      label(ch.x, ch.y - 40, "▣ " + ch.label.toUpperCase());
+    return;
+  }
+  if (it.kind === "rest") {
+    var r = it.ref;
+    shadow(r.x, r.y + 16, 40);
+    for (var i = 0; i < 7; i++) {
+      var a = i / 7 * Math.PI * 2;
+      R(r.x + Math.cos(a) * 30 - 6, r.y + 10 + Math.sin(a) * 13 - 5, 12, 9, "#7d7468");
+    }
+    R(r.x - 16, r.y + 6, 32, 7, "#5b3a22");
+    R(r.x - 4, r.y - 2, 8, 12, "#6b4426");
+    var fl = Math.sin(t * 9 + r.x) * 3;
+    R(r.x - 11, r.y - 26 + fl * 0.4, 22, 26, "#ff8a3d");
+    R(r.x - 7, r.y - 34 + fl, 14, 22, "#ffb37a");
+    R(r.x - 4, r.y - 26 + fl * 0.6, 8, 14, "#fff3dd");
+    if (Math.hypot(G.player.x - r.x, G.player.y - r.y) < 320)
+      label(r.x, r.y - 58, "☾ " + r.name.toUpperCase());
+    return;
+  }
+  if (it.kind === "lore") {
+    var l = it.ref;
+    shadow(l.x, l.y + 14, 26);
+    R(l.x - 4, l.y - 6, 8, 22, "#5b3a22");
+    R(l.x - 24, l.y - 34, 48, 30, it.read ? "#8d8478" : "#e8d3ae");
+    R(l.x - 24, l.y - 34, 48, 6, "#7a4f2c");
+    R(l.x - 17, l.y - 22, 34, 4, "#5c4a3a");
+    R(l.x - 17, l.y - 14, 26, 4, "#5c4a3a");
+    if (!it.read) R(l.x + 14, l.y - 44, 8, 8, "#ffd166");
+    if (Math.hypot(G.player.x - l.x, G.player.y - l.y) < 300)
+      label(l.x, l.y - 54, "✎ " + l.title);
+    return;
+  }
+  if (it.kind === "caravan") {
+    var cv = it.ref;
+    shadow(cv.x, cv.y + 24, 78);
+    ctx.save();
+    ctx.translate(cv.x, cv.y);
+    ctx.rotate(cv.angle || 0);
+    /* carroça do Seu Firmino (frente = +x local, gira com a estrada) */
+    R(-62, -34, 124, 52, "#7a4f2c");
+    R(-62, -34, 124, 10, "#96693b");
+    R(-54, -72, 108, 42, "#e8d3ae");
+    R(-54, -72, 108, 10, "#c93a2b");
+    for (var s = 0; s < 5; s++)
+      R(-44 + s * 22, -62, 12, 30, s % 2 ? "#d9c49c" : "#e8d3ae");
+    var goods = ["#d63a2f", "#e8a13a", "#6d9a3e", "#57c7b8", "#ffd166"];
+    for (var g = 0; g < 5; g++) R(-48 + g * 22, -24, 14, 14, goods[g]);
+    var wr = cv.stopped ? 0 : (t * 6) % (Math.PI * 2);
+    [-42, 42].forEach(function (ox) {
+      ctx.fillStyle = "#3a2415";
+      ctx.beginPath(); ctx.arc(ox, 22, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#a97744"; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ox + Math.cos(wr) * 14, 22 + Math.sin(wr) * 14);
+      ctx.lineTo(ox - Math.cos(wr) * 14, 22 - Math.sin(wr) * 14);
+      ctx.stroke();
+    });
+    R(66, -58, 6, 30, "#5b3a22");
+    R(60, -72, 18, 16, "#3a2415");
+    R(63, -69, 12, 10, "#ffd166");
+    R(25, -62, 18, 26, "#1f6f66");
+    R(27, -78, 14, 16, "#c98a5a");
+    R(21, -84, 26, 7, "#5b3a22");
+    R(26, -92, 16, 9, "#7a4f2c");
+    ctx.restore();
+    label(cv.x, cv.y - 108, "🛒 CARAVANA DO SEU FIRMINO");
+    return;
+  }
+}
+function exploreDrawScreenFx() {
+  if (!exploreActive || !EXPLORE) return;
+  if (G.state !== "playing" && G.state !== "dialogue") return;
+  var dyn = G.eventDirector && G.eventDirector.active;
+  if (dyn && dyn.id === "portal_dimensional") {
+    var sx = dyn.x - RC.x, pulse = 0.75 + Math.sin(G.time * 5) * 0.25;
+    var grad = ctx.createLinearGradient(sx - 34, 0, sx + 34, 0);
+    grad.addColorStop(0, "rgba(179,136,255,0)");
+    grad.addColorStop(0.5, "rgba(200,165,255," + (0.5 * pulse) + ")");
+    grad.addColorStop(1, "rgba(179,136,255,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(sx - 34, 0, 68, view.h);
+    ctx.fillStyle = "rgba(240,230,255," + (0.65 * pulse) + ")";
+    ctx.fillRect(sx - 3, 0, 6, view.h);
+  }
+  var sv = exploreSave();
+  function arrowTo(x, y, color, text) {
+    var pos = offscreenPos(x, y);
+    if (pos) drawArrow(pos.cx, pos.cy, pos.a, color, 1, text, "diamond");
+  }
+  if (sv.marker) arrowTo(sv.marker.x, sv.marker.y, "#ffd166", "✕ MARCADOR");
+  var rest = exploreRestById(EXPLORE.lastRestId);
+  if (Math.hypot(rest.x - G.player.x, rest.y - G.player.y) > 700)
+    arrowTo(rest.x, rest.y, "#ffb37a", "☾ DESCANSO");
+  var cv = EXPLORE.caravan;
+  if (Math.hypot(cv.x - G.player.x, cv.y - G.player.y) < 1600)
+    arrowTo(cv.x, cv.y, "#57c7b8", "🛒 CARAVANA");
+}
+function exploreAddLights(add) {
+  if (!exploreActive || !EXPLORE) return;
+  EXPLORE_RESTS.forEach(function (r, i) {
+    add(r.x, r.y - 24, 190, "255,160,80", 0.95, 120 + i);
+  });
+  var cv = EXPLORE.caravan;
+  add(cv.x, cv.y - 64, 170, "255,190,90", 0.85, 130);
+  var sv = exploreSave();
+  EXPLORE_CHESTS.forEach(function (ch, i) {
+    if (sv.chests.indexOf(ch.id) < 0) add(ch.x, ch.y - 18, 90, "255,209,102", 0.5, 140 + i);
+  });
+}
+function exploreProps() {
+  if (explorePropsCache) return explorePropsCache;
+  var def = EXPLORE.def, c = def.content;
+  var spots = [[2100, 2050], [2750, 2850], [700, 1900], [1250, 2900],
+    [700, 1000], [1150, 600], [3700, 1400], [4200, 1800], [2050, 450],
+    [2800, 450], [2400, 3200], [900, 3300], [3900, 3100], [1500, 1500]];
+  var list = spots.map(function (s, i) {
+    var p = exploreXformPoint(c, s[0], s[1]);
+    return { kind: "bioma_glow", mapIdx: def.idx, x: p[0], y: p[1],
+      s: 0.8 + seeded(i * 7 + def.idx) * 0.7 };
+  });
+  explorePropsCache = list;
+  return list;
+}
+</script>
+<script>
+"use strict";
+/* ---- exploração: mapa com névoa de descoberta + marcador pessoal ---- */
+function exploreOpenMap() {
+  if (!exploreActive || !EXPLORE || exploreMapOpen) return;
+  if (G.state !== "playing" && G.state !== "paused") return;
+  exploreMapOpen = true;
+  G.state = "paused";
+  setControls(false);
+  ui.pause.classList.add("hidden");
+  exploreRenderMap();
+  $("exploreMapScreen").classList.remove("hidden");
+  AudioSys.talk();
+  if (typeof padRefreshPrompts === "function") padRefreshPrompts(true);
+}
+function exploreCloseMap() {
+  if (!exploreMapOpen) return;
+  exploreMapOpen = false;
+  $("exploreMapScreen").classList.add("hidden");
+  if (exploreActive && G.state === "paused") {
+    G.state = "playing";
+    setControls(true);
+  }
+  AudioSys.talk();
+  if (typeof padRefreshPrompts === "function") padRefreshPrompts(true);
+}
+function exploreRenderMap() {
+  var def = EXPLORE.def, m = def.map, c = def.content;
+  var cv = $("exploreMapCanvas");
+  var portrait = EXPLORE_H > EXPLORE_W;
+  var tw = portrait ? 720 : 960, th = portrait ? 960 : 720;
+  if (cv.width !== tw || cv.height !== th) { cv.width = tw; cv.height = th; }
+  var kicker = $("exploreMapKicker"), title = $("exploreMapTitle");
+  if (kicker) kicker.textContent = "EXPLORAÇÃO · MAPA " + EXPLORE.mapIdx + " DE 15";
+  if (title) title.textContent = m.name.toUpperCase();
+  cv.setAttribute("aria-label",
+    "Mapa de " + m.name + ": toque para marcar um ponto");
+  var g = cv.getContext("2d");
+  var W = cv.width, H = cv.height, sx = W / EXPLORE_W, sy = H / EXPLORE_H;
+  var sv = exploreSave();
+  g.fillStyle = "#14100c"; g.fillRect(0, 0, W, H);
+  var cell = 100;
+  for (var gy = 0; gy < EXPLORE_H / cell; gy++) {
+    for (var gx = 0; gx < EXPLORE_W / cell; gx++) {
+      var reg = exploreRegionAt(gx * cell + cell / 2, gy * cell + cell / 2);
+      if (sv.regions & reg.bit) {
+        g.fillStyle = reg.color; g.globalAlpha = 0.55;
+      } else {
+        g.fillStyle = "#241a10"; g.globalAlpha = 1;
+      }
+      g.fillRect(gx * cell * sx, gy * cell * sy, cell * sx + 1, cell * sy + 1);
+    }
+  }
+  g.globalAlpha = 1;
+  EXPLORE_REGIONS.forEach(function (r) {
+    var lx = r.labelAt[0] * sx, ly = r.labelAt[1] * sy;
+    g.textAlign = "center";
+    if (sv.regions & r.bit) {
+      g.font = "800 19px Sora, sans-serif";
+      var twd = g.measureText(r.name).width + 22;
+      g.fillStyle = "rgba(20,12,6,.78)";
+      g.fillRect(lx - twd / 2, ly - 22, twd, 32);
+      g.strokeStyle = "rgba(255,209,102,.7)"; g.lineWidth = 2;
+      g.strokeRect(lx - twd / 2, ly - 22, twd, 32);
+      g.fillStyle = "#fff3dd";
+      g.fillText(r.name, lx, ly);
+    } else {
+      g.fillStyle = "rgba(232,211,174,.4)";
+      g.font = "800 26px Sora, sans-serif";
+      g.fillText("?", lx, ly);
+    }
+  });
+  /* estradas só onde já pisou */
+  g.strokeStyle = "rgba(255,243,221,.5)"; g.lineWidth = 4;
+  def.roads.forEach(function (r) {
+    var mid = exploreRegionAt((r[0] + r[2]) / 2, (r[1] + r[3]) / 2);
+    if (!(sv.regions & mid.bit)) return;
+    g.beginPath(); g.moveTo(r[0] * sx, r[1] * sy);
+    g.lineTo(r[2] * sx, r[3] * sy); g.stroke();
+  });
+  /* limites naturais nomeados (lados canônicos transformados) */
+  var strip = exploreXformRect(c, [4520, 0, 280, EXPLORE_CANON_H]);
+  g.fillStyle = exploreHexA(c.strip, 0.9);
+  g.fillRect(strip[0] * sx, strip[1] * sy, strip[2] * sx, strip[3] * sy);
+  g.fillStyle = "rgba(255,243,221,.8)";
+  g.font = "700 13px Sora, sans-serif"; g.textAlign = "center";
+  function boundLabel(canonRect, text) {
+    var r = exploreXformRect(c, canonRect);
+    var cxp = (r[0] + r[2] / 2) * sx, cyp = (r[1] + r[3] / 2) * sy;
+    var vertical = r[3] > r[2];
+    g.save(); g.translate(cxp, cyp);
+    if (vertical) g.rotate(-Math.PI / 2);
+    g.fillText(text, 0, 4);
+    g.restore();
+  }
+  boundLabel([0, 0, EXPLORE_CANON_W, 70], c.bounds[0]);
+  boundLabel([0, 0, 130, EXPLORE_CANON_H], c.bounds[1]);
+  boundLabel([4520, 0, 280, EXPLORE_CANON_H], c.bounds[2]);
+  boundLabel([0, EXPLORE_CANON_H - 70, EXPLORE_CANON_W, 70], c.bounds[3]);
+  g.font = "800 19px Sora, sans-serif";
+  EXPLORE_RESTS.forEach(function (r) {
+    if (sv.rests.indexOf(r.id) < 0) return;
+    g.fillStyle = "#ffb37a";
+    g.fillText("☾", r.x * sx, r.y * sy + 7);
+  });
+  EXPLORE_CHESTS.forEach(function (ch) {
+    if (sv.chests.indexOf(ch.id) < 0) return;
+    g.fillStyle = "#ffd166"; g.font = "800 15px Sora, sans-serif";
+    g.fillText("▣", ch.x * sx, ch.y * sy + 5);
+    g.font = "800 19px Sora, sans-serif";
+  });
+  if (sv.shortcuts.indexOf(def.shortcutId) >= 0) {
+    g.fillStyle = "#7dd87d";
+    g.fillText("⚿", def.gatePoint.x * sx, def.gatePoint.y * sy + 7);
+  }
+  if (sv.miniboss) {
+    g.fillStyle = "#ff8a7a";
+    g.fillText("♟✓", def.miniCenter.x * sx, def.miniCenter.y * sy);
+  }
+  if (sv.boss) {
+    g.fillStyle = "#ff8a7a";
+    g.fillText("♛✓", def.bossCenter.x * sx, def.bossCenter.y * sy);
+  }
+  var cvv = EXPLORE.caravan;
+  g.fillStyle = "#57c7b8"; g.fillText("🛒", cvv.x * sx, cvv.y * sy + 7);
+  var dyn = G.eventDirector && G.eventDirector.active;
+  if (dyn && dyn.id === "portal_dimensional") {
+    g.fillStyle = "#d9c2ff"; g.fillText("◉", dyn.x * sx, dyn.y * sy + 7);
+  }
+  if (sv.marker) {
+    g.strokeStyle = "#ffd166"; g.lineWidth = 3.5;
+    var mx = sv.marker.x * sx, my = sv.marker.y * sy;
+    g.beginPath();
+    g.moveTo(mx - 11, my - 11); g.lineTo(mx + 11, my + 11);
+    g.moveTo(mx + 11, my - 11); g.lineTo(mx - 11, my + 11);
+    g.stroke();
+  }
+  var px = G.player.x * sx, py = G.player.y * sy;
+  g.fillStyle = "#fff3dd";
+  g.beginPath(); g.arc(px, py, 9, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "#c93a2b"; g.lineWidth = 3.5;
+  g.beginPath(); g.arc(px, py, 13, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = "#fff3dd"; g.font = "800 14px Sora, sans-serif";
+  g.fillText("VOCÊ", px, py - 20);
+  var found = EXPLORE_REGIONS.filter(function (r) { return sv.regions & r.bit; }).length;
+  var todName = EXPLORE.tod === "noite" ? "☾ noite"
+    : EXPLORE.tod === "dia" ? "☀ dia" : "🌇 entardecer";
+  $("exploreMapMeta").innerHTML =
+    "Regiões <b>" + found + "/" + EXPLORE_REGIONS.length + "</b> · baús <b>" +
+    sv.chests.length + "/" + EXPLORE_CHESTS.length + "</b> · descansos <b>" +
+    sv.rests.length + "/" + EXPLORE_RESTS.length + "</b><br>" + todName +
+    " · moedas da sessão: <b>" + G.coins + "</b>" +
+    (sv.boss ? " · " + m.boss + " derrotado ✓" : "");
+}
+function exploreMapTap(clientX, clientY) {
+  var cv = $("exploreMapCanvas"), r = cv.getBoundingClientRect();
+  var wx = (clientX - r.left) / r.width * EXPLORE_W;
+  var wy = (clientY - r.top) / r.height * EXPLORE_H;
+  var sv = exploreSave();
+  if (sv.marker && Math.hypot(sv.marker.x - wx, sv.marker.y - wy) < 260) {
+    sv.marker = null;
+    toast("✕ Marcador removido.");
+  } else {
+    sv.marker = { x: Math.round(wx), y: Math.round(wy) };
+    toast("✕ Marcador colocado — a seta dourada aponta o caminho.");
+  }
+  explorePersist();
+  AudioSys.mapPick();
+  exploreRenderMap();
+}
+$("exploreMapCanvas").addEventListener("pointerdown", function (ev) {
+  ev.preventDefault();
+  exploreMapTap(ev.clientX, ev.clientY);
+});
+$("exploreMapCloseBtn").addEventListener("click", function () { exploreCloseMap(); });
+$("exploreMarkerClearBtn").addEventListener("click", function () {
+  var sv = exploreSave();
+  sv.marker = null;
+  explorePersist();
+  exploreRenderMap();
+  toast("✕ Marcador removido.");
+});
+$("exploreMapMenuBtn").addEventListener("click", function () {
+  exploreMapOpen = false;
+  $("exploreMapScreen").classList.add("hidden");
+  goToMenu();
+});
+$("exploreMapBtn").addEventListener("click", function () {
+  AudioSys.init();
+  if (exploreMapOpen) exploreCloseMap(); else exploreOpenMap();
+});
+/* ---- debug + hooks de teste (sem atalho visível ao jogador comum) ---- */
+function exploreDebugEnter(idx) {
+  var k = Math.max(1, Math.min(15, Math.floor(idx || 1)));
+  pendingMode = "explore"; pendingCampaignMap = k;
+  startExplore({ character: SAVE.settings.character,
+    weapon: SAVE.settings.weapon, ability: SAVE.settings.ability }, k);
+}
+function exploreDebugNight() {
+  if (!exploreActive || !EXPLORE) { exploreDebugEnter(1); }
+  EXPLORE.tod = "noite"; EXPLORE.todT = 0;
+  setScene("camp" + EXPLORE.mapIdx, "noite", EXPLORE.mapIdx);
+  updateHUD();
+}
+function exploreDebugPortal() {
+  if (!exploreActive || !EXPLORE) exploreDebugEnter(1);
+  EXPLORE.portalT = 0;
+  G.player.x = EXPLORE.def.homeCenter.x;
+  G.player.y = EXPLORE.def.homeCenter.y;
+  clampCam(true);
+}
+if (window.__game) {
+  window.__game.explore = {
+    get active() { return exploreActive; },
+    get mapOpen() { return exploreMapOpen; },
+    enter: function (idx) { exploreDebugEnter(idx || 1); return exploreActive; },
+    data: function (idx) {
+      var def = exploreMapDef(idx);
+      return { idx: idx, w: def.w, h: def.h, rot: def.content.rot,
+        mir: def.content.mir, split: def.content.split,
+        regions: def.regions.map(function (r) { return r.name; }),
+        rests: def.rests.map(function (r) { return r.name; }),
+        chests: def.chests.length, lore: def.lore.length,
+        bounds: def.content.bounds, mech: def.map.mech,
+        hazards: def.hazards.map(function (hz) { return hz.kind; }) };
+    },
+    snapshot: function () {
+      if (!exploreActive || !EXPLORE) return { active: false };
+      var sv = exploreSave();
+      return { active: true, mapIdx: EXPLORE.mapIdx,
+        world: [WORLD.w, WORLD.h], region: EXPLORE.region,
+        regionRole: EXPLORE.regionRole,
+        regionsTotal: EXPLORE_REGIONS.length,
+        tod: EXPLORE.tod, player: [Math.round(G.player.x), Math.round(G.player.y)],
+        hp: Math.ceil(G.player.hp), coins: G.coins, state: G.state,
+        records: EXPLORE.records.length,
+        aliveRecords: EXPLORE.records.filter(function (r) { return r.alive; }).length,
+        awake: EXPLORE.records.filter(function (r) { return r.awake; }).length,
+        aggro: EXPLORE.records.filter(function (r) { return r.aggro; }).length,
+        enemiesAlive: G.enemies.filter(function (e) { return !e.dead; }).length,
+        chunks: exploreChunkOrder.length, gateOpen: EXPLORE.gateOpen,
+        env: G.env ? G.env.mech : null,
+        hazards: (G.hazards || []).length,
+        caravan: [Math.round(EXPLORE.caravan.x), Math.round(EXPLORE.caravan.y)],
+        save: JSON.parse(JSON.stringify(sv)) };
+    },
+    teleport: function (x, y) {
+      G.player.x = x; G.player.y = y; clampCam(true);
+      exploreDiscoverRegion(true);
+      return [G.player.x, G.player.y];
+    },
+    teleportRole: function (role) {
+      var def = EXPLORE.def;
+      var pts = { home: def.homeCenter, mini: def.miniCenter,
+        boss: def.bossCenter, gate: def.gatePoint, secret: def.secretRoom,
+        entry: def.entry, portal: def.portalAnchor };
+      var reg = def.regions.filter(function (r) { return r.role === role; })[0];
+      var p = pts[role] || (reg ? { x: reg.labelAt[0], y: reg.labelAt[1] } : def.entry);
+      G.player.x = p.x; G.player.y = p.y; clampCam(true);
+      exploreDiscoverRegion(true);
+      return [Math.round(p.x), Math.round(p.y), EXPLORE.region];
+    },
+    setTod: function (tod) {
+      EXPLORE.tod = tod; EXPLORE.todT = 0;
+      setScene("camp" + EXPLORE.mapIdx, tod, EXPLORE.mapIdx);
+      return EXPLORE.tod;
+    },
+    interact: function () { exploreUpdateInteract(); exploreInteract(); },
+    openMap: function () { exploreOpenMap(); return exploreMapOpen; },
+    closeMap: function () { exploreCloseMap(); return exploreMapOpen; },
+    killPlayer: function () { G.player.hp = 1; G.player.iframes = 0; G.player.shield = 0; damagePlayer(999, 0, null); },
+    damageRecord: function (mode, dmg) {
+      var rec = EXPLORE.records.filter(function (r) { return r.mode === mode && r.alive; })[0];
+      if (!rec) return null;
+      if (!rec.awake) exploreWake(rec);
+      if (rec.entity) damageEnemy(rec.entity, dmg || 99999, 0, 0, "player");
+      return rec.alive;
+    },
+    aggroRecord: function (mode) {
+      var rec = EXPLORE.records.filter(function (r) { return r.mode === mode && r.alive; })[0];
+      if (!rec) return null;
+      G.player.x = rec.homeX + 200; G.player.y = rec.homeY;
+      clampCam(true);
+      if (!rec.awake) exploreWake(rec);
+      exploreAggro(rec, "teste");
+      return { type: rec.type, aggro: rec.aggro,
+        bossBar: !ui.bossWrap.classList.contains("hidden") };
+    },
+    floodFill: function () {
+      var def = EXPLORE.def;
+      var cell = 40, gw = Math.floor(EXPLORE_W / cell), gh = Math.floor(EXPLORE_H / cell);
+      var seen = new Uint8Array(gw * gh), queue = [];
+      function passable(gx, gy) {
+        var x = gx * cell + cell / 2, y = gy * cell + cell / 2;
+        return !collides(x, y, 16);
+      }
+      var sx = Math.floor(def.entry.x / cell), sy = Math.floor(def.entry.y / cell);
+      queue.push([sx, sy]); seen[sy * gw + sx] = 1;
+      while (queue.length) {
+        var cur = queue.pop(), cx = cur[0], cy = cur[1];
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
+          var nx = cx + d[0], ny = cy + d[1];
+          if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) return;
+          if (seen[ny * gw + nx] || !passable(nx, ny)) return;
+          seen[ny * gw + nx] = 1; queue.push([nx, ny]);
+        });
+      }
+      function reach(x, y) {
+        var gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+        for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+          var nx = gx + dx, ny = gy + dy;
+          if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && seen[ny * gw + nx])
+            return true;
+        }
+        return false;
+      }
+      var gateEastPt = exploreXformPoint(def.content, 3220, 2450);
+      var out = { mapIdx: EXPLORE.mapIdx, regions: {}, chests: {}, rests: {},
+        lore: {}, records: {}, gateEast: reach(gateEastPt[0], gateEastPt[1]),
+        secretRoom: reach(def.secretRoom.x, def.secretRoom.y),
+        spawnInObstacle: [] };
+      EXPLORE_REGIONS.forEach(function (r) {
+        out.regions[r.id] = reach(r.labelAt[0], r.labelAt[1]);
+      });
+      EXPLORE_CHESTS.forEach(function (ch) { out.chests[ch.id] = reach(ch.x, ch.y); });
+      EXPLORE_RESTS.forEach(function (r) { out.rests[r.id] = reach(r.x, r.y); });
+      EXPLORE_LORE.forEach(function (l) { out.lore[l.id] = reach(l.x, l.y); });
+      EXPLORE.records.forEach(function (rec) {
+        out.records[rec.idx + ":" + rec.type + ":" + rec.mode] =
+          reach(rec.homeX, rec.homeY);
+        if (collides(rec.homeX, rec.homeY, 16))
+          out.spawnInObstacle.push(rec.idx + ":" + rec.type + ":" + rec.mode);
+      });
+      var total = 0;
+      for (var i = 0; i < seen.length; i++) total += seen[i];
+      out.reachableCells = total; out.totalCells = gw * gh;
+      return out;
+    }
+  };
+}
 </script>
 </body>
 </html>
