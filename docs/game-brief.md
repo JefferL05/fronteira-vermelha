@@ -5,7 +5,7 @@ Donchitos/Claude-Code-Game-Studios (MIT)._
 
 ## O jogo em uma frase
 
-Roguelike de ação top-down em pixel art na fronteira Ponta Porã ↔ Pedro Juan:
+Roguelike de ação top-down em pixel art na fronteira:
 hordas, tornados que pegam os inimigos também, e builds de relíquias de
 família — jogável no celular, em português, sem instalar nada.
 

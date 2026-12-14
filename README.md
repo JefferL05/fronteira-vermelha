@@ -5,7 +5,7 @@ no desktop direto do navegador — sem instalar nada.
 
 **Jogue online:** https://jefferl05.github.io/fronteira-vermelha/
 
-Na fronteira entre Ponta Porã e Pedro Juan, hordas de bichos e lendas tomam
+Na fronteira, hordas de bichos e lendas tomam
 a praça e a mata — e o céu, de vez em quando, desce em redemoinho. O tornado
 não escolhe lado: machuca você, mas também pega a horda. Atrair os bichos
 para dentro do vento é tática de verdade.
