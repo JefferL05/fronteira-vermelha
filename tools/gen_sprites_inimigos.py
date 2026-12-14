@@ -345,7 +345,7 @@ def trim(d, pal, feats, x, y, w):
         d.e(x+w//2-3, y-1, 6, 6, pal['glow'])
 
 def motion(anim, ph):
-    if anim == 'walk': return abs(math.sin(ph*math.pi*2))*2.2, math.sin(ph*math.pi*2)
+    if anim == 'walk': return abs(math.sin(ph*math.pi*2))*3.4, math.sin(ph*math.pi*2)
     if anim == 'atk': return (2.0 if ph == 0 else -1.0), 0
     return math.sin(ph*math.pi*2)*1.0, 0
 
@@ -357,8 +357,8 @@ def draw_biped(d, en, pal, feats, dirn, anim, ph, sd):
     if dirn == 'E':
         cx = 26 + (4 if atk == 2 else -2 if atk == 1 else 0)
         for s, c in [(1, pal['dark']), (-1, pal['darker'])]:
-            lx = cx + int(sw*6*s) - 3
-            lift = max(0, int(sw*3*s)) if anim == 'walk' else 0
+            lx = cx + int(sw*8*s) - 3
+            lift = max(0, int(sw*5*s)) if anim == 'walk' else 0
             d.r(lx, 36-bob, 7, 12-lift, c); d.r(lx-1, 47-lift, 10, 4, pal['darker'])
         if 'cape' in feats:
             d.p([(cx-8,16-bob),(cx-20,44),(cx-4,46),(cx-2,20-bob)], shade(pal['accent'], 0.7))
@@ -383,8 +383,8 @@ def draw_biped(d, en, pal, feats, dirn, anim, ph, sd):
         return
     back = dirn == 'N'; cx = 28
     for s in (-1, 1):
-        lx = cx + s*7 - 4 + int(sw*3*s)
-        lift = max(0, int(sw*3*s)) if anim == 'walk' else 0
+        lx = cx + s*7 - 4 + int(sw*5*s)
+        lift = max(0, int(sw*5*s)) if anim == 'walk' else 0
         d.r(lx, 36-bob, 8, 12-lift, pal['dark'] if s < 0 else pal['darker'])
         d.r(lx-1, 47-lift, 11, 4, pal['darker'])
     if 'cape' in feats:
@@ -394,7 +394,7 @@ def draw_biped(d, en, pal, feats, dirn, anim, ph, sd):
         d.p([(cx-10,20-bob),(cx-26,10-bob-flap),(cx-22,28-bob),(cx-10,30-bob)], pal['dark'])
         d.p([(cx+10,20-bob),(cx+26,10-bob-flap),(cx+22,28-bob),(cx+10,30-bob)], pal['dark'])
     for s in (-1, 1):
-        ay = 21-bob+int(sw*3*s) - (7 if atk and s > 0 else 0)
+        ay = 21-bob+int(sw*5*s) - (7 if atk and s > 0 else 0)
         d.r(cx+s*14-3, ay, 7, 16, pal['dark'] if s < 0 else pal['body'])
         d.e(cx+s*14-3, ay+14, 8, 8, pal['belly'])
     d.rr(cx-13-bulk//2, 18-bob, 26+bulk, 20, pal['body'], 6)
@@ -430,7 +430,7 @@ def draw_quad(d, en, pal, feats, dirn, anim, ph, sd, dino=False):
         back = dirn == 'N'; cx = 28
         for s in (-1, 1):
             lx = cx+s*10-4
-            lift = max(0, int(sw*3*s)) if anim == 'walk' else 0
+            lift = max(0, int(sw*5*s)) if anim == 'walk' else 0
             d.r(lx, 34-bob, 8, 13-lift, pal['dark']); d.r(lx-1, 46-lift, 11, 4, pal['darker'])
         d.rr(cx-16, 20-bob, 32, 18, pal['body'], 7); d.r(cx-16, 20-bob, 32, 6, pal['light'])
         pattern(d, pal, feats, cx-13, 27-bob, 26, 9, sd)
@@ -457,7 +457,7 @@ def draw_quad(d, en, pal, feats, dirn, anim, ph, sd, dino=False):
     cx = 26 + (5 if atk == 2 else -2 if atk == 1 else 0)
     for i, (dx, s) in enumerate([(-13,1),(-6,-1),(8,-1),(15,1)]):
         lx = cx+dx+int(sw*5*s)
-        lift = max(0, int(sw*3*s)) if anim == 'walk' else 0
+        lift = max(0, int(sw*5*s)) if anim == 'walk' else 0
         d.r(lx, 34-bob, 7, 13-lift, pal['dark'] if i % 2 else pal['darker'])
         d.r(lx-1, 46-lift, 10, 4, pal['darker'])
     wag = int(math.sin(ph*math.pi*4)*3)
@@ -648,8 +648,8 @@ def draw_machine(d, en, pal, feats, dirn, anim, ph, sd):
             d.e(cx-13+i*10, 44-bob, 3, 3, pal['accent'])
     else:
         for s in (-1, 1):
-            lx = cx+s*8-4+int(sw*3*s)
-            lift = max(0, int(sw*3*s)) if anim == 'walk' else 0
+            lx = cx+s*8-4+int(sw*5*s)
+            lift = max(0, int(sw*5*s)) if anim == 'walk' else 0
             d.r(lx, 36-bob, 8, 11-lift, pal['dark'])
             d.r(lx-2, 46-lift, 12, 4, pal['darker'])
             d.e(lx+1, 38-bob, 5, 5, pal['accent'])
@@ -694,14 +694,14 @@ def draw_plant(d, en, pal, feats, dirn, anim, ph, sd):
     atk = 1 if anim == 'atk' and ph == 0 else 2 if anim == 'atk' else 0
     back = dirn == 'N'; cx = 28
     for s in (-1, 1):
-        lx = cx+s*7-3+int(sw*3*s)
-        lift = max(0, int(sw*3*s)) if anim == 'walk' else 0
+        lx = cx+s*7-3+int(sw*5*s)
+        lift = max(0, int(sw*5*s)) if anim == 'walk' else 0
         d.p([(lx,34-bob),(lx+7,34-bob),(lx+5,FOOT-lift),(lx+1,FOOT-lift)], pal['dark'])
         d.l([(lx+3,FOOT-lift),(lx-2,FOOT-lift)], pal['dark'], 3)
         d.l([(lx+3,FOOT-lift),(lx+9,FOOT-lift)], pal['dark'], 3)
     for s in (-1, 1):
         ay = 24-bob - (9 if atk and s > 0 else 0) + \
-            (int(sw*3*s) if anim == 'walk' else 0)
+            (int(sw*5*s) if anim == 'walk' else 0)
         d.p([(cx+s*10,ay),(cx+s*24,ay-6),(cx+s*22,ay+9),(cx+s*11,ay+8)],
             shade(pal['accent'], 0.8))
         d.l([(cx+s*11,ay+2),(cx+s*22,ay)], pal['glow'], 2)

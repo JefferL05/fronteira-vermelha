@@ -53,8 +53,8 @@ def outline(im):
 def legs_front(d, c, ph, amp, bob, skirt=False):
     s = math.sin(ph)
     for side, sg in [(-1, s), (1, -s)]:
-        lift = max(0.0, sg) * amp * 0.45
-        x = 32 + side * 6 - 3 + int(round(sg * amp * 0.35))
+        lift = max(0.0, sg) * amp * 0.62
+        x = 32 + side * 6 - 3 + int(round(sg * amp * 0.55))
         top = 40 - bob
         if skirt:
             R(d, x, 50 - int(lift), 6, 6, c['pantsD'])
@@ -68,7 +68,7 @@ def legs_front(d, c, ph, amp, bob, skirt=False):
 def arms_front(d, c, ph, amp, bob, back=False):
     s = math.sin(ph)
     for side in (-1, 1):
-        sw = int(round(-s * amp * 0.5)) * (1 if side < 0 else -1)
+        sw = int(round(-s * amp * 0.78)) * (1 if side < 0 else -1)
         x = 32 + side * 13 - (3 if side < 0 else 3)
         y = 27 - bob + sw
         P(d, [(x, y), (x + 6, y + 1), (x + 6 + side, y + 13), (x + side, y + 13)], shade(c['arm'], 0.82))
@@ -189,7 +189,7 @@ def frame_side(c, name, ph, amp, bob, run=False):
     skirt = c['kind'] in ('skirt', 'dress')
     # perna de tras / frente (passada horizontal)
     for sg, col, boot in [(-s, c['pantsD'], shade(c['boot'], 0.8)), (s, c['pants'], c['boot'])]:
-        fx = 32 + int(round(sg * amp * 1.15)); lift = max(0.0, -sg) * amp * 0.35
+        fx = 32 + int(round(sg * amp * 1.32)); lift = max(0.0, -sg) * amp * 0.52
         fy = 55 - int(lift)
         if skirt:
             R(d, fx - 3, fy, 8, 3, boot)
@@ -197,7 +197,7 @@ def frame_side(c, name, ph, amp, bob, run=False):
             L(d, [(31, 42 - bob), (fx, fy - 2)], col, 7)
             R(d, fx - 2, fy, 10, 4, boot); R(d, fx - 2, fy, 10, 2, shade(boot, 1.5))
     # braco de tras
-    ax = 30 + lean + int(round(s * amp * 0.8))
+    ax = 30 + lean + int(round(s * amp * 1.02))
     L(d, [(30 + lean, 29 - bob), (ax, 40 - bob)], shade(c['arm'], 0.75), 6)
     R(d, ax - 2, 39 - bob, 6, 5, shade(c['skin'], 0.85))
     # torso perfil
@@ -222,7 +222,7 @@ def frame_side(c, name, ph, amp, bob, run=False):
             fl = int(round(math.sin(ph * 2) * 2))
             P(d, [(26 + lean, y + 1), (12, y + 4 + fl), (13, y + 9 + fl), (26 + lean, y + 6)], c['scarf'])
     # braco da frente (oposito a perna da frente)
-    ax2 = 33 + lean + int(round(-s * amp * 0.85))
+    ax2 = 33 + lean + int(round(-s * amp * 1.05))
     L(d, [(34 + lean, 29 - bob), (ax2, 41 - bob)], c['arm'], 6)
     R(d, ax2 - 2, 40 - bob, 6, 5, c['skin'])
     # pescoco/lenco + cabeca perfil
@@ -251,7 +251,7 @@ def frame_side(c, name, ph, amp, bob, run=False):
 def make_frames(name):
     c = CHARS[name]; rows = []
     for direction in ('S', 'E', 'N'):
-        for anim, n, amp in (('idle', 4, 0), ('walk', 8, 5), ('run', 8, 8)):
+        for anim, n, amp in (('idle', 4, 0), ('walk', 8, 8.5), ('run', 8, 11)):
             frames = []
             for i in range(n):
                 if anim == 'idle':
@@ -259,7 +259,7 @@ def make_frames(name):
                     bob = [0, 1, 1, 0][i]; a = 0
                 else:
                     ph = i / n * math.pi * 2
-                    bob = int(round(abs(math.cos(ph)) * (2 if anim == 'walk' else 3)))
+                    bob = int(round(abs(math.cos(ph)) * (3 if anim == 'walk' else 4)))
                     a = amp
                 if direction == 'S': f = frame_front(c, name, ph, a, bob)
                 elif direction == 'N': f = frame_front(c, name, ph, a, bob, back=True)
