@@ -572,7 +572,13 @@
   .map-node.avail { background:var(--terra); }
   .map-node.done { background:var(--mata); }
   .merchant-portrait { width:72px; height:80px; display:block; margin:2px auto 0;
-    filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5)); }
+    filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5));
+    transform-origin:50% 92%; animation:firminoIdle 3.4s ease-in-out infinite; }
+  @keyframes firminoIdle { /* respiração + balanço sutil do Seu Firmino */
+    0%,100% { transform:translateY(0) rotate(-0.6deg) scaleY(1); }
+    50% { transform:translateY(-2px) rotate(0.6deg) scaleY(1.018); } }
+  @media (prefers-reduced-motion: reduce) { .merchant-portrait { animation:none; } }
+  body.reduced-fx .merchant-portrait { animation:none; }
   .vol-row { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin-top:12px; }
   .vol-row .lab { flex:1 1 150px; font-size:13.5px; line-height:1.45; color:#e8d3ae; text-align:left; }
   .vol-row input[type="range"] { flex:1 1 160px; min-height:44px; accent-color:var(--terra); }
@@ -1289,7 +1295,13 @@ function flashColor() { return SETTINGS.reducedFx ? "#ffd9c9" : "#ffffff"; }
 
 var QUALITY = { tier: 0, dprCap: 2, particleCap: 420, checkT: 0 };
 function resize() {
-  var dpr = Math.min(window.devicePixelRatio || 1, QUALITY.dprCap);
+  /* pixel nítido (adaptação do shader de upscale ao Canvas 2D, sem
+     shader): escala inteira quando couber sem cortar o HUD — dpr
+     arredonda para inteiro se estiver perto ou acima do teto; posições
+     de sprite já são arredondadas no desenho (menos shimmer). */
+  var rawDpr = Math.min(window.devicePixelRatio || 1, QUALITY.dprCap);
+  var intDpr = Math.max(1, Math.round(rawDpr));
+  var dpr = (Math.abs(rawDpr - intDpr) < 0.14 || rawDpr >= 2) ? intDpr : rawDpr;
   view.w = window.innerWidth; view.h = window.innerHeight;
   canvas.width = Math.round(view.w * dpr);
   canvas.height = Math.round(view.h * dpr);
@@ -1299,6 +1311,345 @@ function resize() {
 window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
 resize();
+
+/* ===== Animação procedural (método dos vídeos do t3ssel8r) =====
+   Só movimento visual: nenhum número de gameplay (dano/vida/velocidade/
+   cooldown/preço/save) muda aqui. Personalidade = parâmetros de um
+   sistema de 2ª ordem por canal: f (frequência, Hz), ζ (amortecimento:
+   <1 passa do ponto e oscila, ≈1 assenta sem passar) e r (resposta
+   inicial: >1 avança demais, <0 recua antes — antecipação).
+   Integração semi-implícita com subpassos e clamp de dt: frame lento
+   nunca explode nem gera NaN. Estado mora na entidade (pool reaproveita,
+   zero alocação por quadro nos canais). */
+function SecondOrder(f, zeta, r, x0) {
+  this.set(f, zeta, r);
+  this.y = x0 || 0; this.yd = 0; this.xPrev = x0 || 0;
+}
+SecondOrder.prototype.set = function (f, zeta, r) {
+  this.f = Math.max(0.05, f || 1);
+  this.zeta = Math.max(0.01, zeta === undefined ? 1 : zeta);
+  this.r = r || 0;
+  var w = 2 * Math.PI * this.f;
+  this.k1 = this.zeta / (Math.PI * this.f);
+  this.k2 = 1 / (w * w);
+  this.k3 = this.r * this.zeta / w;
+  return this;
+};
+SecondOrder.prototype.reset = function (v) {
+  this.y = v || 0; this.yd = 0; this.xPrev = v || 0; return this;
+};
+SecondOrder.prototype.impulse = function (v) { this.yd += v || 0; return this; };
+SecondOrder.prototype.update = function (x, dt) {
+  if (!isFinite(x)) x = this.y;
+  if (!isFinite(dt) || dt <= 0) { this.xPrev = x; return this.y; }
+  dt = Math.min(dt, 0.25); /* clamp de estabilidade: engasgo não explode */
+  var xd = (x - this.xPrev) / dt;
+  if (xd > 4000) xd = 4000; else if (xd < -4000) xd = -4000;
+  var maxStep = Math.min(1 / 60, 0.35 / (Math.PI * this.f));
+  var n = Math.ceil(dt / maxStep);
+  if (n > 24) n = 24;
+  var h = dt / n;
+  for (var i = 0; i < n; i++) {
+    this.y += h * this.yd;
+    this.yd += h * (x + this.k3 * xd - this.y - this.k1 * this.yd) / this.k2;
+    if (!isFinite(this.y) || !isFinite(this.yd) ||
+        Math.abs(this.y) > 10000 || Math.abs(this.yd) > 100000) {
+      this.y = x; this.yd = 0; break; /* rede de segurança, nunca NaN */
+    }
+  }
+  this.xPrev = x;
+  return this.y;
+};
+
+/* Personalidades em tabela: f/ζ/r + amplitudes por canal.
+   lean = inclinação, bob = sobe-e-desce da caminhada (px),
+   squash = achata/estica, app = atraso de apêndice (chapéu/cauda/asa),
+   breath = respiração idle, anticip = recuo do preparo, feet = pivô. */
+var ANIM_PERSONALITIES = {
+  peao:      { f: 3.2, zeta: 0.55, r: 1.25, lean: 1.0, bob: 2.0, squash: 1.0, app: 1.0, breath: 0.012, anticip: 1.0, feet: 16 },
+  benzedeira:{ f: 2.4, zeta: 0.70, r: 0.8,  lean: 0.8, bob: 1.5, squash: 0.8, app: 1.15, breath: 0.016, anticip: 0.8, feet: 16 },
+  cacador:   { f: 4.0, zeta: 0.45, r: 1.5,  lean: 1.2, bob: 2.6, squash: 1.15, app: 1.3, breath: 0.010, anticip: 1.1, feet: 16 },
+  npc_cida:  { f: 1.8, zeta: 0.80, r: 0.5,  lean: 0.5, bob: 0.6, squash: 0.5, app: 0.8, breath: 0.020, anticip: 0.4, feet: 16 },
+  ally_dog:  { f: 3.8, zeta: 0.50, r: 1.3,  lean: 1.0, bob: 3.2, squash: 1.0, app: 1.4, breath: 0.014, anticip: 1.0, feet: 10 },
+  dog:       { f: 3.8, zeta: 0.48, r: 1.35, lean: 1.0, bob: 3.4, squash: 1.05, app: 1.4, breath: 0.012, anticip: 1.15, feet: 12 },
+  wasp:      { f: 7.5, zeta: 0.38, r: 1.6,  lean: 1.3, bob: 2.2, squash: 0.8, app: 1.5, breath: 0.008, anticip: 1.2, feet: 0, float: 1 },
+  boar:      { f: 2.6, zeta: 0.62, r: -0.4, lean: 1.0, bob: 2.4, squash: 1.0, app: 1.0, breath: 0.014, anticip: 1.5, feet: 13 },
+  slinger:   { f: 3.0, zeta: 0.60, r: 1.0,  lean: 0.9, bob: 1.9, squash: 0.9, app: 1.1, breath: 0.012, anticip: 1.0, feet: 15 },
+  carcara:   { f: 3.4, zeta: 0.55, r: 1.1,  lean: 1.15, bob: 2.6, squash: 0.85, app: 1.35, breath: 0.008, anticip: 1.25, feet: 0, float: 1 },
+  brute:     { f: 1.5, zeta: 0.85, r: 0.4,  lean: 0.75, bob: 1.1, squash: 0.75, app: 0.6, breath: 0.016, anticip: 1.2, feet: 21 },
+  fire:      { f: 3.6, zeta: 0.50, r: 1.3,  lean: 1.05, bob: 3.0, squash: 1.05, app: 1.3, breath: 0.010, anticip: 1.1, feet: 12 },
+  horn:      { f: 2.7, zeta: 0.65, r: 0.8,  lean: 0.85, bob: 1.8, squash: 0.85, app: 1.1, breath: 0.018, anticip: 1.0, feet: 15 },
+  alien:     { f: 2.2, zeta: 0.75, r: 0.7,  lean: 0.85, bob: 2.4, squash: 0.8, app: 1.0, breath: 0.016, anticip: 0.9, feet: 14, float: 1 },
+  alien_fast:{ f: 3.6, zeta: 0.55, r: 1.2,  lean: 1.1, bob: 3.0, squash: 0.95, app: 1.2, breath: 0.012, anticip: 1.1, feet: 13, float: 1 },
+  alien_heavy:{ f: 1.4, zeta: 0.90, r: 0.3, lean: 0.7, bob: 1.2, squash: 0.7, app: 0.6, breath: 0.014, anticip: 1.15, feet: 20 },
+  robot:     { f: 2.0, zeta: 1.0,  r: 1.0,  lean: 0.55, bob: 0.9, squash: 0.5, app: 0.45, breath: 0.004, anticip: 0.7, feet: 17 },
+  zombie:    { f: 1.9, zeta: 1.0,  r: 1.0,  lean: 0.5, bob: 0.8, squash: 0.45, app: 0.4, breath: 0.003, anticip: 0.65, feet: 15 },
+  zombie_fast:{ f: 3.0, zeta: 0.95, r: 1.0, lean: 0.7, bob: 1.6, squash: 0.6, app: 0.55, breath: 0.004, anticip: 0.8, feet: 13 },
+  zombie_heavy:{ f: 1.2, zeta: 1.0, r: 0.9, lean: 0.45, bob: 0.6, squash: 0.4, app: 0.35, breath: 0.003, anticip: 0.8, feet: 20 },
+  bull:      { f: 2.0, zeta: 0.70, r: -0.8, lean: 1.0, bob: 2.2, squash: 0.95, app: 0.9, breath: 0.014, anticip: 1.7, feet: 34 },
+  boss_bull: { f: 1.6, zeta: 0.80, r: -0.7, lean: 0.9, bob: 1.8, squash: 0.85, app: 0.8, breath: 0.016, anticip: 1.7, feet: 38 },
+  boss_king: { f: 2.4, zeta: 0.60, r: 1.0,  lean: 1.1, bob: 3.0, squash: 0.9, app: 1.3, breath: 0.010, anticip: 1.4, feet: 0, float: 1 },
+  boss_boitata:{ f: 1.9, zeta: 0.65, r: 0.8, lean: 1.0, bob: 2.2, squash: 1.0, app: 1.2, breath: 0.018, anticip: 1.3, feet: 16, float: 1 },
+  boss_tita: { f: 1.25, zeta: 1.0, r: 0.9,  lean: 0.5, bob: 0.8, squash: 0.5, app: 0.4, breath: 0.004, anticip: 1.0, feet: 36 },
+  boss_alfa: { f: 1.8, zeta: 0.75, r: -0.8, lean: 1.0, bob: 2.0, squash: 0.95, app: 0.85, breath: 0.015, anticip: 1.8, feet: 38 },
+  boss_emperor:{ f: 2.0, zeta: 0.70, r: 0.6, lean: 0.85, bob: 2.4, squash: 0.8, app: 1.1, breath: 0.018, anticip: 1.1, feet: 20, float: 1 },
+  boss_commander:{ f: 2.1, zeta: 0.72, r: 0.7, lean: 0.85, bob: 2.0, squash: 0.8, app: 1.0, breath: 0.014, anticip: 1.1, feet: 18, float: 1 }
+};
+function animKeyForEnemy(e) {
+  if (e.type === "boss") return e.bossKind === "carcRei" ? "boss_king"
+    : e.bossKind === "boitata" ? "boss_boitata" : "boss_bull";
+  if (e.type === "boss_tita") return "boss_tita";
+  if (e.type === "boss_touro_alfa") return "boss_alfa";
+  if (e.type === "boss_imperador") return "boss_emperor";
+  if (e.type === "mut_bull") return "bull";
+  if (e.type === "combat_robot") return "robot";
+  if (e.type === "alien_commander") return "boss_commander";
+  if (e.type === "alien_tank") return "alien_heavy";
+  if (e.type === "alien_scout") return "alien_fast";
+  if (e.type.indexOf("alien_") === 0) return "alien";
+  if (e.type === "zombie_fast" || e.type === "zombie_crawler") return "zombie_fast";
+  if (e.type === "zombie_armored" || e.type === "zombie_colossus") return "zombie_heavy";
+  if (e.type.indexOf("zombie_") === 0) return "zombie";
+  return ANIM_PERSONALITIES[e.type] ? e.type : "dog";
+}
+function animAmp() { /* reduced-motion/toggle e qualidade reduzem o exagero */
+  if (SETTINGS.reducedFx) return 0.32;
+  return QUALITY.tier >= 2 ? 0.55 : QUALITY.tier === 1 ? 0.8 : 1;
+}
+function animEnsure(ent, key) {
+  var pers = ANIM_PERSONALITIES[key] || ANIM_PERSONALITIES.peao;
+  var eliteKey = ent.elite || "";
+  if (!ent.anim) {
+    ent.anim = {
+      key: "", elite: "", pers: pers, clock: Math.random() * 10,
+      lean: new SecondOrder(pers.f, pers.zeta, pers.r, 0),
+      squash: new SecondOrder(pers.f * 1.3, Math.max(0.3, pers.zeta * 0.9), pers.r, 0),
+      bob: new SecondOrder(pers.f * 1.15, Math.max(0.35, pers.zeta * 0.95), pers.r * 0.7, 0),
+      appX: new SecondOrder(pers.f * 0.72, Math.max(0.3, pers.zeta * 0.8), pers.r * 0.5, 0),
+      appY: new SecondOrder(pers.f * 0.72, Math.max(0.3, pers.zeta * 0.8), pers.r * 0.5, 0),
+      breath: new SecondOrder(0.9, 0.9, 0, 0),
+      pop: new SecondOrder(pers.f * 1.1, Math.min(pers.zeta, 0.55), pers.r, 1),
+      weapon: new SecondOrder(7, 0.5, -0.7, 0),
+      prevX: null, prevY: 0, velX: 0, velY: 0, prevVelX: 0, prevVelY: 0,
+      speed: 0, bobPhase: Math.random() * 6.28,
+      squashTarget: 0, squashT: 0, leanKick: 0, tumble: 0,
+      dying: false, weaponInit: false
+    };
+  }
+  var a = ent.anim;
+  if (a.key !== key || a.elite !== eliteKey) {
+    a.key = key; a.elite = eliteKey; a.pers = pers;
+    var ef = eliteKey ? 0.92 : 1; /* elite: um pouco mais pesado */
+    a.lean.set(pers.f * ef, pers.zeta, pers.r);
+    a.squash.set(pers.f * 1.3 * ef, Math.max(0.3, pers.zeta * 0.9), pers.r);
+    a.bob.set(pers.f * 1.15 * ef, Math.max(0.35, pers.zeta * 0.95), pers.r * 0.7);
+    a.appX.set(pers.f * 0.72, Math.max(0.3, pers.zeta * 0.8), pers.r * 0.5);
+    a.appY.set(pers.f * 0.72, Math.max(0.3, pers.zeta * 0.8), pers.r * 0.5);
+    /* zumbi/robô (ζ≈1) surge sem overshoot: pop também mecânico */
+    a.pop.set(pers.f * 1.1, pers.zeta >= 0.95 ? 1 : Math.min(pers.zeta, 0.55), pers.r);
+  }
+  return a;
+}
+function animSpawnPop(ent, key) {
+  var a = animEnsure(ent, key);
+  a.dying = false; a.tumble = 0;
+  a.pop.reset(0.22); a.squash.reset(-0.18); a.lean.reset(0);
+  a.appX.reset(0); a.appY.reset(0); a.bob.reset(0);
+  a.prevX = ent.x; a.prevY = ent.y;
+  a.velX = a.velY = a.prevVelX = a.prevVelY = 0;
+  return a;
+}
+function animSquashHold(ent, value, time) {
+  if (!ent.anim) return;
+  ent.anim.squashTarget = value;
+  ent.anim.squashT = Math.max(ent.anim.squashT, time || 0.08);
+}
+function animHurt(ent, angle, strength) {
+  if (!ent.anim) return;
+  var s = (strength || 1) * animAmp();
+  animSquashHold(ent, -0.17 * s, 0.07);       /* achata e volta passando do ponto */
+  ent.anim.lean.impulse(Math.cos(angle || 0) * 1.5 * s);
+  ent.anim.appX.impulse(Math.cos(angle || 0) * 26 * s);
+  ent.anim.appY.impulse(Math.sin(angle || 0) * 12 * s);
+}
+function animWindupProg(ent) {
+  if (ent.state === "windup" && ent.windupMax)
+    return Math.max(0, Math.min(1, 1 - Math.max(0, ent.stateT) / ent.windupMax));
+  if (ent.mode === "telegraph")
+    return Math.max(0, Math.min(1, 1 - Math.max(0, ent.modeT || 0) / 0.8));
+  return 0;
+}
+function updateAnim(ent, key, dt) {
+  var a = animEnsure(ent, key), pers = a.pers;
+  if (dt <= 0) return a;
+  a.clock += dt;
+  /* velocidade/aceleração medidas da posição (só visual) */
+  if (a.prevX === null || Math.hypot(ent.x - a.prevX, ent.y - a.prevY) > 320) {
+    a.prevX = ent.x; a.prevY = ent.y; a.velX = a.velY = 0;
+  }
+  var rawVx = (ent.x - a.prevX) / dt, rawVy = (ent.y - a.prevY) / dt;
+  a.prevX = ent.x; a.prevY = ent.y;
+  a.prevVelX = a.velX; a.prevVelY = a.velY;
+  a.velX += (rawVx - a.velX) * 0.55;
+  a.velY += (rawVy - a.velY) * 0.55;
+  var accX = Math.max(-2600, Math.min(2600, (a.velX - a.prevVelX) / dt));
+  a.speed = Math.hypot(a.velX, a.velY);
+  var speedF = Math.min(1, a.speed / 185);
+  var prog = animWindupProg(ent);
+  var facing = ent.facing || 0;
+  /* inclinação: entra na aceleração, recua no preparo, avança no golpe */
+  var leanTarget = Math.max(-0.22, Math.min(0.22,
+    a.velX * 0.00042 + accX * 0.000038)) * pers.lean;
+  if (prog > 0) leanTarget += -Math.cos(facing) * 0.15 * prog * pers.anticip;
+  if (ent.state === "strike" || ent.mode === "charge")
+    leanTarget += Math.cos(facing) * 0.11 * pers.anticip;
+  leanTarget += a.leanKick;
+  a.leanKick *= Math.max(0, 1 - 7 * dt);
+  a.lean.update(leanTarget, dt);
+  /* bob de caminhada proporcional à velocidade; flutuante balança suave */
+  a.bobPhase += dt * (3.5 + a.speed * 0.055);
+  var bobTarget = pers.float
+    ? Math.sin(a.bobPhase * 0.62) * pers.bob * (0.45 + speedF * 0.55)
+    : Math.abs(Math.sin(a.bobPhase)) * pers.bob * speedF;
+  a.bob.update(bobTarget, dt);
+  /* squash & stretch: preparo achata, golpe estica, eventos seguram alvo */
+  if (a.squashT > 0) a.squashT -= dt; else a.squashTarget = 0;
+  var squashTarget = a.squashTarget;
+  if (prog > 0) squashTarget -= 0.16 * prog * pers.squash * pers.anticip;
+  if (ent.state === "strike" || ent.mode === "charge")
+    squashTarget += 0.11 * pers.squash;
+  a.squash.update(Math.max(-0.34, Math.min(0.4, squashTarget)), dt);
+  a.pop.update(a.dying ? 0 : 1, dt);
+  /* canais caros (apêndice/respiração) são os primeiros a sair:
+     qualidade reduzida ou horda cheia desliga, gameplay nunca paga */
+  var cheap = QUALITY.tier >= 2 ||
+    (typeof G !== "undefined" && G && G.enemies && G.enemies.length > 40 &&
+     ent !== G.player && ent.type !== "boss" &&
+     !(ent.type && ent.type.indexOf("boss_") === 0));
+  if (cheap) {
+    a.appX.y *= 0.85; a.appY.y *= 0.85; a.breath.y *= 0.85;
+  } else {
+    var swing = Math.sin(a.clock * (2.2 + speedF * 5.5) + a.bobPhase) *
+      1.6 * pers.app * (0.25 + speedF);
+    a.appX.update(Math.max(-8, Math.min(8,
+      -a.velX * 0.024 * pers.app + swing)), dt);
+    a.appY.update(Math.max(-6, Math.min(6,
+      -a.velY * 0.013 * pers.app - a.bob.y * 0.55)), dt);
+    a.breath.update(a.speed < 28
+      ? Math.sin(a.clock * 2.1) * pers.breath : 0, dt);
+  }
+  /* arma do jogador: canal com r<0 (recua antes) + follow-through */
+  if (typeof G !== "undefined" && G && ent === G.player) {
+    var p = ent, desired;
+    if (p.atkT > 0) {
+      var atkProg = 1 - p.atkT / Math.max(0.01, p.atkDur);
+      desired = p.facing - p.atkArc / 2 + p.atkArc * atkProg;
+    } else desired = p.facing + 0.35;
+    if (!a.weaponInit) { a.weapon.reset(desired); a.weaponInit = true; }
+    desired = a.weapon.y + angleDiff(desired, a.weapon.y);
+    a.weapon.update(desired, dt);
+  }
+  return a;
+}
+/* Aplica inclinação/bob/squash (volume preservado: achatou → alargou)
+   ao redor dos pés. Chamado logo após o translate de cada sprite,
+   antes do flip — telegrafias e sombras (desenhadas fora) não deformam. */
+function animApply(ent, feet) {
+  var a = ent.anim;
+  if (!a) return;
+  var amp = animAmp();
+  var sq = Math.max(-0.38, Math.min(0.45, a.squash.y)) * amp;
+  var pop = 1 + (Math.max(0.02, Math.min(1.35, a.pop.y)) - 1) * amp;
+  var sy = (1 + sq + a.breath.y * amp) * pop;
+  var sx = (1 / Math.max(0.55, 1 + sq)) * pop;
+  var f = feet === undefined ? (a.pers.feet || 14) : feet;
+  ctx.translate(0, f - a.bob.y * amp);
+  ctx.rotate(a.lean.y * amp + a.tumble);
+  ctx.scale(sx, sy);
+  ctx.translate(0, -f);
+}
+function animAppX(ent) { /* apêndice em espaço local (já considera o flip) */
+  if (!ent.anim) return 0;
+  var v = Math.max(-7, Math.min(7, ent.anim.appX.y));
+  return v * (Math.cos(ent.facing || 0) < 0 ? -1 : 1) * animAmp();
+}
+function animAppY(ent) {
+  if (!ent.anim) return 0;
+  return Math.max(-5, Math.min(5, ent.anim.appY.y)) * animAmp();
+}
+
+/* Mortes visuais: o corpo tomba e encolhe com overshoot por ~0,45s.
+   Sem colisão, sem dano, sem save — só desenho, com teto próprio. */
+var ANIM_CORPSES = [];
+function animCorpse(e) {
+  var cap = QUALITY.tier >= 2 ? 10 : 24;
+  if (ANIM_CORPSES.length >= cap) ANIM_CORPSES.shift();
+  var c = {};
+  for (var k in e) c[k] = e[k];
+  c.anim = null; c.dead = false; c.state = "corpse"; c.mode = "corpse";
+  c.flash = 0; c.hp = c.maxHp; c.elite = null; c.isHuntTarget = false;
+  c.featherZones = []; c.corpseT = 0; c.corpseDur = 0.45;
+  var a = animEnsure(c, animKeyForEnemy(e));
+  a.dying = true; a.pop.reset(1.12); a.squash.reset(0.12);
+  a.tumble = (Math.cos(e.facing || 0) < 0 ? -1 : 1) * 0.25 * animAmp();
+  a.prevX = c.x; a.prevY = c.y;
+  ANIM_CORPSES.push(c);
+}
+function updateCorpses(dt) {
+  for (var i = ANIM_CORPSES.length - 1; i >= 0; i--) {
+    var c = ANIM_CORPSES[i];
+    c.corpseT += dt;
+    if (c.corpseT >= c.corpseDur) { ANIM_CORPSES.splice(i, 1); continue; }
+    var a = c.anim, f = c.corpseT / c.corpseDur;
+    a.tumble += ((Math.cos(c.facing || 0) < 0 ? -1 : 1) * 1.15 * animAmp() - a.tumble) * Math.min(1, dt * 9);
+    a.pop.update(0, dt);
+    a.squash.update(-0.22 * f, dt);
+    a.lean.update(0, dt);
+  }
+}
+function drawCorpses() {
+  for (var i = 0; i < ANIM_CORPSES.length; i++) {
+    var c = ANIM_CORPSES[i];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - c.corpseT / c.corpseDur);
+    drawEnemyDispatch(c);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* ===== Mira assistida 2D transparente =====
+   Ajuda sem tirar o controle: só considera alvo dentro de um cone na
+   direção pedida (joystick ou para onde encara), nunca atrás; pontua
+   por ângulo + distância; stickiness segura o alvo atual (outro só
+   rouba se for claramente melhor); a correção de ângulo é limitada
+   (declarado em AIM_ASSIST) — sem alvo válido, o golpe vai reto na
+   direção pedida. Dano e alcance não mudam. */
+var AIM_ASSIST = {
+  meleeCone: 1.15,        /* meio-ângulo do cone corpo a corpo (rad) */
+  rangedCone: 0.78,       /* meio-ângulo do cone do estilingue */
+  meleeMaxCorrection: 0.9,
+  rangedMaxCorrection: 0.78,
+  stickiness: 0.12,       /* bônus de score do alvo atual */
+  memory: 0.9             /* segundos segurando o alvo entre golpes */
+};
+function chooseAimTarget(cands, px, py, desiredAng, maxDist, cone, stickyUid) {
+  var best = null, bestScore = Infinity;
+  for (var i = 0; i < cands.length; i++) {
+    var c = cands[i];
+    if (!c || c.dead || c.state === "spawn" || c.state === "corpse") continue;
+    var dx = c.x - px, dy = c.y - py;
+    var dist = Math.hypot(dx, dy);
+    if (dist > maxDist + (c.r || 0)) continue;
+    var diff = Math.abs(angleDiff(Math.atan2(dy, dx), desiredAng));
+    if (diff > cone) continue; /* atrás ou fora do cone: nunca mira */
+    var score = (dist / Math.max(1, maxDist)) * 0.55 + (diff / cone) * 0.75;
+    if (stickyUid !== null && stickyUid !== undefined && c.uid === stickyUid)
+      score -= AIM_ASSIST.stickiness;
+    if (score < bestScore) { bestScore = score; best = c; }
+  }
+  return best;
+}
 
 /* ---------------- Áudio (WebAudio, gerado) ---------------- */
 /* Fase 6 — áudio original por código: SFX no barramento de efeitos,
@@ -2026,6 +2377,7 @@ function resetGame() {
     reportNodes: [], damageTakenTotal: 0, endWon: null,
     dustRun: 0, endRecorded: false, statsTimeSaved: 0, newAchievements: []
   };
+  ANIM_CORPSES.length = 0;
   G.eventDirector = newEventDirectorState();
   cam.x = G.player.x - view.w / 2; cam.y = G.player.y - view.h / 2;
   clampCam(true);
@@ -2075,7 +2427,7 @@ var WEAPONS = {
     desc: "Alcance longo e dano menor. O 3º golpe laça: puxa um bicho para perto e segura ele.",
     dmg: 23, combo: [1, 1, 1.6], cd: 0.38, range: 152, arc: 1.5, speedMult: 1.04, lunge: [40, 40, 70] },
   estilingue: { id: "estilingue", name: "Estilingue", icon: "sling", kind: "ranged",
-    desc: "Pedrada à distância com mira assistida no bicho mais próximo. De perto, dói mais.",
+    desc: "Pedrada à distância com mira assistida na direção que você aponta. De perto, dói mais.",
     dmg: 28, combo: [1, 1, 1.45], cd: 0.46, range: 430, arc: 0, speedMult: 1.02, lunge: [0, 0, 0],
     projSpeed: 640, nearBonus: 1.25, farMult: 0.75 },
   enxada: { id: "enxada", name: "Enxada", icon: "hoe", kind: "melee",
@@ -2887,6 +3239,7 @@ function spawnEnemy(type, opts) {
   e.facing = Math.atan2(p.y - e.y, p.x - e.x);
   e.walk = Math.random() * 6; e.flash = 0; e.kx = 0; e.ky = 0;
   e.state = "spawn"; e.stateT = 0.45; e.atkCd = 0.6; e.hitWall = false; e.dead = false;
+  animSpawnPop(e, animKeyForEnemy(e)); /* surge com pop elástico (visual) */
   G.enemies.push(e);
   if (type === "boss") {
     G.boss = e; ui.bossWrap.classList.remove("hidden");
@@ -2933,7 +3286,7 @@ function dropWaveRewards(wave) {
 }
 function addPickup(kind, x, y, value) {
   if (G.pickups.length > 90) return;
-  G.pickups.push({ kind: kind, x: x, y: y, value: value, t: Math.random() * 6, life: 26 });
+  G.pickups.push({ kind: kind, x: x, y: y, value: value, t: Math.random() * 6, life: 26, age: 0 });
 }
 /* Escolha de relíquia (Fase 3): 3 opções com família/raridade/conjunto,
    1 troca grátis por escolha (depois 15 moedas), banir tira a relíquia da
@@ -3293,26 +3646,44 @@ function tryAttack() {
   }
   p.atkBuffer = 0;
   var W = WEAPONS[p.weapon], B = BALANCE.player;
-  /* mira assistida: facão/enxada/laço encaram o mais próximo ao alcance;
-     estilingue mira no mais próximo na direção encarada (cone largo) */
-  var best = null, bestD = W.kind === "ranged" ? W.range : 118 + (W.range - 74);
-  G.enemies.forEach(function (e) {
-    if (e.dead || e.state === "spawn") return;
-    var d = Math.hypot(e.x - p.x, e.y - p.y);
-    /* estilingue: mira assistida no bicho mais próximo ao alcance, mesmo
-       recuando — a descrição promete isso e no toque a direção do joystick
-       é a de fuga, não a do tiro */
-    if (d < bestD) { bestD = d; best = e; }
-  });
+  /* mira assistida transparente (cone + score + stickiness): direção
+     pedida = joystick se estiver empurrando, senão para onde encara.
+     Nunca mira atrás; correção limitada; sem alvo, vai reto. */
+  var iv = inputVector();
+  var desiredAng = iv.len > 0.25 ? Math.atan2(iv.y, iv.x) : p.facing;
+  var ranged = W.kind === "ranged";
+  var aimMaxDist = ranged ? W.range : 118 + (W.range - 74);
+  var aimCone = ranged ? AIM_ASSIST.rangedCone : AIM_ASSIST.meleeCone;
+  var stickyUid = (p.aimT > 0) ? p.aimUid : null;
+  var best = chooseAimTarget(G.enemies, p.x, p.y, desiredAng, aimMaxDist, aimCone, stickyUid);
   var coreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
   if (coreEv) {
-    var coreD = Math.hypot(coreEv.core.x - p.x, coreEv.core.y - p.y);
-    if (coreD < bestD && coreD < (W.kind === "ranged" ? W.range : 170)) {
-      best = null;
-      p.facing = Math.atan2(coreEv.core.y - p.y, coreEv.core.x - p.x);
-    }
+    var coreCand = { x: coreEv.core.x, y: coreEv.core.y, r: coreEv.core.r, uid: -1 };
+    var corePick = chooseAimTarget([coreCand], p.x, p.y, desiredAng,
+      ranged ? W.range : 170, aimCone, stickyUid);
+    if (corePick && (!best ||
+        Math.hypot(coreCand.x - p.x, coreCand.y - p.y) <
+        Math.hypot(best.x - p.x, best.y - p.y))) best = coreCand;
   }
-  if (best) p.facing = Math.atan2(best.y - p.y, best.x - p.x);
+  p.aimRef = best; p.aimUid = best ? best.uid : null;
+  p.aimT = best ? AIM_ASSIST.memory : 0;
+  p.aimCorrection = 0;
+  if (best) {
+    var targetAng = Math.atan2(best.y - p.y, best.x - p.x);
+    var maxCorr = ranged ? AIM_ASSIST.rangedMaxCorrection : AIM_ASSIST.meleeMaxCorrection;
+    var corr = Math.max(-maxCorr, Math.min(maxCorr, angleDiff(targetAng, desiredAng)));
+    p.aimCorrection = corr;
+    p.facing = desiredAng + corr;
+  } else {
+    p.facing = desiredAng;
+  }
+  /* antecipação visual do golpe: arma recua (r<0) e corpo estica;
+     timing/dano do golpe não mudam */
+  if (p.anim) {
+    p.anim.weapon.impulse(-2.4 * animAmp());
+    animSquashHold(p, 0.13, 0.07);
+    p.anim.leanKick = Math.cos(p.facing) * 0.07;
+  }
   var step = p.comboStep;
   p.atkStep = step;
   var dmg = p.dmg * W.combo[step];
@@ -3551,6 +3922,12 @@ function tryDodge() {
   }
   p.lungeX = 0; p.lungeY = 0;
   p.dodgeT = BALANCE.player.dodgeDur; p.dodgeCd = p.dodgeCdMax;
+  if (p.anim) { /* stretch na direção da esquiva (visual) */
+    animSquashHold(p, 0.24, 0.13);
+    p.anim.appX.impulse(-p.dodgeDx * 34 * animAmp());
+    p.anim.appY.impulse(-p.dodgeDy * 16 * animAmp());
+    p.anim.leanKick = p.dodgeDx * 0.10;
+  }
   p.afterDodgeT = 1.1;
   if (p.flags.dodgeGust || p.flags.dustDodge) {
     burst(p.x, p.y + 6, 16, p.flags.dodgeGust ? ["#bfe8e0", "#57c7b8"] : ["#e2c491", "#c9a06b"], 170, 0.5, 4);
@@ -3597,6 +3974,7 @@ function damagePlayer(amount, fromAngle, source) {
     }
   }
   p.hp -= dmg; p.flash = 0.18; p.iframes = BALANCE.player.hurtIframes;
+  animHurt(p, fromAngle, 1);
   if (G.nodeStats) G.nodeStats.damageTaken += dmg;
   G.damageTakenTotal += dmg;
   p.shieldRegenT = 5;
@@ -3635,6 +4013,7 @@ function damagePlayer(amount, fromAngle, source) {
   }
   if (p.hp <= 0) {
     p.hp = 0; p.dead = true;
+    if (p.anim) { p.anim.pop.reset(1.15); animSquashHold(p, -0.25, 0.3); }
     burst(p.x, p.y, 30, ["#c93a2b", "#ffe9c4", "#8e1f1f"], 170, 0.9, 5);
     setTimeout(function () { if (G.player.dead) endGame(false); }, 750);
   }
@@ -3664,6 +4043,7 @@ function damageEnemy(e, dmg, angle, step, source) {
   }
   if (e.armorMult && e.armorMult < 1) dmg = Math.max(1, Math.round(dmg * e.armorMult));
   e.hp -= dmg; e.flash = 0.14;
+  animHurt(e, angle, e.type === "boss" ? 0.45 : 1);
   var killed = e.hp <= 0;
   /* knockback consistente: cão voa, brutamontes recua, chefe mal se mexe;
      o 3º golpe empurra 70% mais */
@@ -3712,6 +4092,7 @@ function damageEnemy(e, dmg, angle, step, source) {
   }
   if (killed) {
     e.dead = true; G.kills++;
+    animCorpse(e); /* tomba/encolhe visualmente; gameplay já resolveu */
     if (typeof SAVE !== "undefined" && SAVE) SAVE.stats.kills++;
     if (source === "tornado") {
       G.tornadoKills++;
@@ -5117,7 +5498,14 @@ function update(dt) {
   }
   shake = Math.max(0, shake - (26 + shake * 3.2) * dt);
   if (G.state !== "paused") updateFx(dt);
-  if (G.state !== "playing") { clampCam(false); return; }
+  if (G.state !== "playing") {
+    if (G.state !== "paused") { /* idle vivo no menu/diálogo */
+      updateAnim(G.player, G.build.character, dt);
+      if (G.npc.active) updateAnim(G.npc, "npc_cida", dt);
+      updateCorpses(dt);
+    }
+    clampCam(false); return;
+  }
   G.time += dt;
 
   var p = G.player;
@@ -5319,6 +5707,14 @@ function update(dt) {
     }
   }
 
+  /* animação procedural por entidade (visual; depois do gameplay) */
+  if (p.aimT > 0) { p.aimT -= dt; if (p.aimT <= 0) { p.aimUid = null; p.aimRef = null; } }
+  updateAnim(p, G.build.character, dt);
+  if (G.npc.active) updateAnim(G.npc, "npc_cida", dt);
+  if (G.ally) updateAnim(G.ally, "ally_dog", dt);
+  for (var ai = 0; ai < G.enemies.length; ai++)
+    updateAnim(G.enemies[ai], animKeyForEnemy(G.enemies[ai]), dt);
+  updateCorpses(dt);
   clampCam(false);
   ui.btnTalk.classList.toggle("hidden", !(G.npc.active && !G.npc.talked && nearNPC()));
   updateHUD();
@@ -5450,7 +5846,7 @@ function updatePickups(dt) {
   var p = G.player;
   for (var i = G.pickups.length - 1; i >= 0; i--) {
     var pk = G.pickups[i];
-    pk.t += dt; pk.life -= dt;
+    pk.t += dt; pk.life -= dt; pk.age = (pk.age || 0) + dt;
     if (pk.life <= 0) { G.pickups.splice(i, 1); continue; }
     if (p.dead) continue;
     var dx = p.x - pk.x, dy = p.y - pk.y, d = Math.hypot(dx, dy);
@@ -5473,6 +5869,7 @@ function updatePickups(dt) {
     }
     if (d < 34) {
       G.pickups.splice(i, 1);
+      if (p.anim) { p.anim.pop.impulse(1.6 * animAmp()); animSquashHold(p, 0.10, 0.06); }
       if (pk.kind === "coin") {
         var gained = gainCoins(pk.value * (p.mods ? p.mods.coinMult : 1));
         AudioSys.coin();
@@ -8170,7 +8567,7 @@ function drawKing(e) {
     ctx.fillText("🪶", z.x, z.y - 30 + prog * 34);
   });
   var alt = e.alt || 0;
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - alt));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - alt)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.5;
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * 1.55, 1.55);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -8218,7 +8615,7 @@ function drawBoitata(e) {
     if (Math.sin(G.time * 14 + i) > 0.25) R(seg.x - 3, seg.y - r - 9, 7, 11, "#ffd166");
   }
   shadow(e.x, e.y + 18, 38);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.5;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -9764,9 +10161,12 @@ function drawPlayer(p) {
   if (blink) ctx.globalAlpha = 0.45;
   var flip = Math.cos(p.facing) < -0.15 ? -1 : 1;
   ctx.translate(Math.round(p.x), Math.round(p.y));
+  animApply(p, 16);
   ctx.scale(flip, 1);
   var C = function (c) { return p.flash > 0 ? flashColor() : c; };
   if (p.dodgeT > 0) {
+    var dstretch = p.anim ? Math.max(0, Math.min(0.35, p.anim.squash.y)) * animAmp() : 0;
+    ctx.scale(1 + dstretch, 1 / (1 + dstretch));
     ctx.rotate((0.22 - p.dodgeT) / 0.22 * Math.PI * 2);
     R(-15, -14, 30, 28, C(PAL.poncho)); R(-15, -14, 30, 8, C(PAL.ponchoDark));
     R(-6, -20, 15, 12, C(PAL.skin)); R(-13, -24, 28, 6, C(PAL.hat));
@@ -9796,34 +10196,39 @@ function drawPlayer(p) {
   // braço de trás
   R(-17, -12 - bob + (p.moving ? -legSwing * 0.4 : 0), 7, 16, C(PAL.arm));
   R(-17, 2 - bob + (p.moving ? -legSwing * 0.4 : 0), 7, 6, C(PAL.skin));
-  // cabeça e chapéu
+  // cabeça e chapéu (chapéu/lenço atrasam atrás do movimento: overlap)
+  var apx = animAppX(p) * flip, apy = animAppY(p);
   R(-8, -30 - bob, 17, 15, C(PAL.skin));
   R(4, -24 - bob, 4, 4, C("#241a10"));
-  R(-15, -34 - bob, 31, 6, C(PAL.hat));
-  R(-9, -44 - bob, 19, 11, C(PAL.hatTop));
-  R(-9, -36 - bob, 19, 4, C(PAL.hatBand));
+  R(-15 + apx, -34 - bob + apy * 0.6, 31, 6, C(PAL.hat));
+  R(-9 + apx, -44 - bob + apy * 0.6, 19, 11, C(PAL.hatTop));
+  R(-9 + apx, -36 - bob + apy * 0.6, 19, 4, C(PAL.hatBand));
   // lenço
-  R(-8, -17 - bob, 17, 5, C(PAL.scarf));
+  R(-8 + apx * 0.7, -17 - bob + apy * 0.4, 17, 5, C(PAL.scarf));
   if (G.build.character === "benzedeira") {
     R(-13, 2 - bob, 26, 15, C(PAL.pants));       /* saia */
     R(-15, 13 - bob, 30, 5, C(PAL.pantsDark));
-    R(5, -40 - bob, 11, 10, C(PAL.hair));        /* coque grisalho */
-    R(-8, -33 - bob, 17, 5, C(PAL.hair));
+    R(5 + apx, -40 - bob + apy * 0.6, 11, 10, C(PAL.hair)); /* coque com atraso */
+    R(-8 + apx * 0.6, -33 - bob, 17, 5, C(PAL.hair));
     for (var ti = 0; ti < 5; ti++)               /* terço no peito */
       R(-6 + ti * 3, -11 - bob + Math.abs(ti - 2) * -1, 3, 3, C("#f0e2c8"));
     R(-1, -6 - bob, 3, 6, C("#f0e2c8"));
   } else if (G.build.character === "cacador") {
-    R(-11, -33 - bob, 23, 5, C(PAL.hat));        /* chapéu menor, de aba curta */
-    R(-16, -14 - bob, 6, 20, C(PAL.scarf));      /* lenço longo voando atrás */
+    R(-11 + apx, -33 - bob + apy * 0.6, 23, 5, C(PAL.hat)); /* aba curta com atraso */
+    R(-16 + apx * 1.5, -14 - bob + apy, 6, 20, C(PAL.scarf)); /* lenço voando atrás */
   }
   ctx.restore();
 
   // arma na mão, desenhada por tipo (Fase 3)
   var atkProg = p.atkT > 0 ? 1 - p.atkT / p.atkDur : 0;
   var swingA = p.facing - p.atkArc / 2 + p.atkArc * atkProg;
-  var handA = p.atkT > 0 ? swingA : p.facing + 0.35;
-  var hx2 = p.x + Math.cos(handA) * (p.atkT > 0 ? 30 : 17);
-  var hy2 = p.y - 8 + Math.sin(handA) * (p.atkT > 0 ? 30 : 10);
+  /* arma segue o canal de 2ª ordem: antecipação + follow-through */
+  var handA = (p.anim && p.anim.weaponInit) ? p.anim.weapon.y
+    : (p.atkT > 0 ? swingA : p.facing + 0.35);
+  var hx2 = p.x + Math.cos(handA) * (p.atkT > 0 ? 30 : 17) +
+    (p.anim ? p.anim.appX.y * 0.55 * animAmp() : 0);
+  var hy2 = p.y - 8 + Math.sin(handA) * (p.atkT > 0 ? 30 : 10) +
+    (p.anim ? p.anim.appY.y * 0.55 * animAmp() : 0);
   R(hx2 - 4, hy2 - 4, 9, 9, PAL.skin);
   ctx.save(); ctx.translate(hx2, hy2); ctx.rotate(handA);
   if (p.weapon === "laco") {
@@ -9859,7 +10264,7 @@ function drawPlayer(p) {
 function drawNPC(n) {
   var bob = Math.sin(G.time * 2 + 1) * 1.4;
   shadow(n.x, n.y + 17, 18);
-  ctx.save(); ctx.translate(Math.round(n.x), Math.round(n.y));
+  ctx.save(); ctx.translate(Math.round(n.x), Math.round(n.y)); animApply(n, 16);
   R(-15, -16 - bob, 30, 34, "rgba(13,7,4,.8)"); /* contorno */
   R(-10, -31 - bob, 20, 19, "rgba(13,7,4,.8)");
   // vestido e avental
@@ -9871,7 +10276,8 @@ function drawNPC(n) {
   R(-18, 4 - bob, 7, 6, "#c98a5e"); R(11, 4 - bob, 7, 6, "#c98a5e");
   // cabeça, coque grisalho
   R(-8, -29 - bob, 16, 15, "#c98a5e");
-  R(-9, -33 - bob, 18, 7, "#cfcfcf"); R(4, -39 - bob, 10, 9, "#bdbdbd");
+  R(-9 + animAppX(n) * 0.5, -33 - bob, 18, 7, "#cfcfcf");
+  R(4 + animAppX(n), -39 - bob + animAppY(n) * 0.6, 10, 9, "#bdbdbd"); /* coque com atraso */
   R(-5, -22 - bob, 3, 3, "#241a10"); R(3, -22 - bob, 3, 3, "#241a10");
   R(-3, -17 - bob, 7, 2, "#8a5a3a");
   R(-14, -13 - bob, 28, 5, "#d96b8a"); /* xale */
@@ -9918,7 +10324,7 @@ function drawDog(e) {
   var crouch = e.state === "windup" ? 4 : 0;
   var bob = Math.abs(Math.sin(e.walk)) * 3;
   shadow(e.x, e.y + 13, 20);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * (e.state === "strike" ? 1.18 : 1), 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -9931,12 +10337,12 @@ function drawDog(e) {
   R(-8, -17 - bob + crouch, 16, 6, C("#6e4a2f"));
   // rabo
   var wag = Math.sin(G.time * 9 + e.walk) * 5;
-  R(-30, -18 - bob + crouch + wag * 0.4, 12, 5, C("#6e4a2f"));
+  R(-30 + animAppX(e), -18 - bob + crouch + wag * 0.4 + animAppY(e), 12, 5, C("#6e4a2f")); /* rabo com atraso */
   // cabeça
   R(17, -20 - bob + crouch, 17, 15, C("#9c6f45"));
   R(30, -13 - bob + crouch, 11, 8, C("#7d5638"));
   R(37, -15 - bob + crouch, 5, 5, C("#241a10"));
-  R(19, -29 - bob + crouch, 7, 11, C("#6e4a2f"));
+  R(19 + animAppX(e) * 0.7, -29 - bob + crouch + animAppY(e) * 0.7, 7, 11, C("#6e4a2f")); /* orelha */
   R(27, -16 - bob + crouch, 4, 4, e.state === "windup" ? "#ff3b2f" : "#241a10");
   if (e.state === "windup") { R(31, -6 - bob + crouch, 4, 5, "#ffffff"); R(37, -6 - bob + crouch, 4, 5, "#ffffff"); }
   R(14, -12 - bob + crouch, 6, 12, C("#b93a2b"));
@@ -9957,7 +10363,7 @@ function drawBrute(e) {
     ctx.beginPath(); ctx.ellipse(e.x, e.y + 18, BALANCE.brute.slamR, BALANCE.brute.slamR * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
     ctx.setLineDash([]);
   }
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -9974,7 +10380,8 @@ function drawBrute(e) {
   R(-32, armY + armH - 4, 14, 12, C("#c98a5e")); R(18, armY + armH - 4, 14, 12, C("#c98a5e"));
   // cabeça, bandana e barba
   R(-11, -42 - bob, 22, 20, C("#c98a5e"));
-  R(-12, -46 - bob, 24, 9, C("#b93a2b")); R(8, -40 - bob, 7, 13, C("#8e2a1e"));
+  R(-12 + animAppX(e) * 0.5, -46 - bob, 24, 9, C("#b93a2b"));
+  R(8 + animAppX(e), -40 - bob + animAppY(e), 7, 13, C("#8e2a1e")); /* ponta da bandana */
   R(-9, -29 - bob, 18, 8, C("#3a2a1c"));
   R(2, -35 - bob, 5, 5, wind ? "#ff3b2f" : "#241a10");
   ctx.restore();
@@ -10009,14 +10416,14 @@ function telegraphBand(e, len, wid, prog) {
 function drawWasp(e) {
   if (e.state === "windup") telegraphBand(e, 62, 20, 1 - Math.max(0, e.stateT) / e.windupMax);
   shadow(e.x, e.y + 10, 15);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
   for (var i = 0; i < 3; i++) { /* enxame: três marimbondos orbitando */
     var a = G.time * 9 + e.phase + i * 2.1;
     var ox = Math.cos(a) * 13, oy = Math.sin(a) * 8 - 16 + Math.sin(G.time * 13 + i) * 3;
     var flap = Math.sin(G.time * 40 + i * 2) > 0 ? 1 : 0;
-    R(ox - 3, oy - 9 - flap * 3, 9, 4, "rgba(240,240,255,.75)"); /* asa */
+    R(ox - 3 + animAppX(e) * 0.6, oy - 9 - flap * 3 + animAppY(e) * 0.6, 9, 4, "rgba(240,240,255,.75)"); /* asa com atraso */
     R(ox - 8, oy - 4, 16, 9, C("#e8b81e"));
     R(ox - 3, oy - 4, 4, 9, C("#241a10")); R(ox + 3, oy - 4, 3, 9, C("#241a10"));
     R(ox + 7, oy - 3, 5, 5, C("#241a10")); /* ferrão/cabeça */
@@ -10028,7 +10435,7 @@ function drawBoar(e) {
   if (e.state === "windup") telegraphBand(e, 215, 34, 1 - Math.max(0, e.stateT) / e.windupMax);
   var bob = Math.abs(Math.sin(e.walk)) * 3;
   shadow(e.x, e.y + 14, 22);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * (e.state === "strike" ? 1.12 : 1), 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10038,12 +10445,12 @@ function drawBoar(e) {
   R(-23, -15 - bob, 44, 20, C("#5f4634"));           /* corpo */
   R(-23, -15 - bob, 44, 6, C("#75573f"));
   for (var i = 0; i < 5; i++) R(-18 + i * 8, -21 - bob, 4, 7, C("#3d2c20")); /* cerdas */
-  R(-31, -16 - bob, 9, 5, C("#4a3428"));              /* rabo */
+  R(-31 + animAppX(e), -16 - bob + animAppY(e), 9, 5, C("#4a3428")); /* rabo com atraso */
   R(18, -17 - bob, 18, 17, C("#6b4e38"));             /* cabeça */
   R(32, -10 - bob, 10, 10, C("#8a6a4e"));             /* focinho */
   R(38, -8 - bob, 4, 4, C("#241a10"));
   R(30, -4 - bob, 4, 8, C("#f0e2c8"));                /* presa */
-  R(20, -24 - bob, 7, 9, C("#4a3428"));               /* orelha */
+  R(20 + animAppX(e) * 0.7, -24 - bob + animAppY(e) * 0.7, 7, 9, C("#4a3428")); /* orelha */
   R(27, -13 - bob, 4, 4, e.state === "windup" ? "#ff3b2f" : "#241a10");
   ctx.restore();
   hpBar(e, 42, -38);
@@ -10060,7 +10467,7 @@ function drawSlinger(e) {
   }
   var bob = Math.abs(Math.sin(e.walk)) * 2.6;
   shadow(e.x, e.y + 16, 17);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10082,8 +10489,8 @@ function drawSlinger(e) {
   ctx.restore();
   R(-7, -29 - bob, 15, 14, C("#c98a5e"));             /* cabeça */
   R(3, -23 - bob, 4, 4, C("#241a10"));
-  R(-13, -33 - bob, 27, 6, C("#8a5f34"));             /* chapéu */
-  R(-8, -41 - bob, 17, 9, C("#7a4f2c"));
+  R(-13 + animAppX(e), -33 - bob + animAppY(e) * 0.6, 27, 6, C("#8a5f34")); /* chapéu com atraso */
+  R(-8 + animAppX(e), -41 - bob + animAppY(e) * 0.6, 17, 9, C("#7a4f2c"));
   R(-7, -17 - bob, 15, 4, C("#b93a2b"));              /* lenço */
   ctx.restore();
   hpBar(e, 36, -52);
@@ -10103,17 +10510,20 @@ function drawCarcara(e) {
     ctx.beginPath(); ctx.ellipse(e.diveX, e.diveY + 10, 26, 12, 0, 0, Math.PI * 2); ctx.stroke();
   }
   var alt = e.alt || 0;
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - alt));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y - alt)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
   var flap = Math.sin(e.walk * 1.6) * (e.state === "strike" ? 3 : 11);
   /* asas */
-  R(-30, -14 - flap, 30, 9, C("#4a3a2c")); R(-34, -10 - flap, 12, 7, C("#3a2c20"));
-  R(2, -16 - flap * 0.7, 30, 9, C("#5a4634")); R(26, -12 - flap * 0.7, 12, 7, C("#4a3a2c"));
+  var wingLag = animAppY(e);
+  R(-30 + animAppX(e) * 0.5, -14 - flap + wingLag, 30, 9, C("#4a3a2c"));
+  R(-34 + animAppX(e) * 0.8, -10 - flap + wingLag * 1.3, 12, 7, C("#3a2c20"));
+  R(2 + animAppX(e) * 0.5, -16 - flap * 0.7 + wingLag, 30, 9, C("#5a4634"));
+  R(26 + animAppX(e) * 0.8, -12 - flap * 0.7 + wingLag * 1.3, 12, 7, C("#4a3a2c"));
   R(-16, -10, 34, 17, C("#6b5138"));                  /* corpo */
   R(-16, -10, 34, 6, C("#7d6142"));
-  R(-28, -6, 14, 8, C("#3a2c20"));                    /* cauda */
+  R(-28 + animAppX(e), -6 + animAppY(e), 14, 8, C("#3a2c20")); /* cauda com atraso */
   R(14, -16, 15, 14, C("#e8dcc4"));                   /* cabeça clara */
   R(14, -16, 15, 6, C("#241a10"));                    /* capuz preto */
   R(27, -10, 11, 6, C("#e8a13a"));                    /* bico */
@@ -10127,7 +10537,7 @@ function drawFire(e) {
   if (e.state === "windup") telegraphBand(e, 70, 26, 1 - Math.max(0, e.stateT) / e.windupMax);
   var bob = Math.abs(Math.sin(e.walk)) * 3.4;
   shadow(e.x, e.y + 13, 19);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10163,7 +10573,7 @@ function drawHorn(e) {
   }
   var bob = Math.abs(Math.sin(e.walk)) * 2.6;
   shadow(e.x, e.y + 16, 18);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.45;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10176,8 +10586,8 @@ function drawHorn(e) {
   R(-17, -12 - bob, 6, 15, C("#7a3f6b")); R(-17, 1 - bob, 6, 6, C("#8a5a3a"));
   R(-7, -30 - bob, 15, 14, C("#8a5a3a"));             /* cabeça */
   R(3, -24 - bob, 4, 4, C("#241a10"));
-  R(-14, -34 - bob, 29, 6, C("#e8c87a"));             /* chapéu */
-  R(-8, -42 - bob, 17, 9, C("#dcb968"));
+  R(-14 + animAppX(e), -34 - bob + animAppY(e) * 0.6, 29, 6, C("#e8c87a")); /* chapéu com atraso */
+  R(-8 + animAppX(e), -42 - bob + animAppY(e) * 0.6, 17, 9, C("#dcb968"));
   /* berrante: na boca soprando, ou pendurado no ombro */
   if (e.state === "windup") {
     R(6, -22 - bob, 16, 6, C("#8a5a3a"));
@@ -10254,7 +10664,7 @@ function drawAlien(e) {
   }
   var bob = Math.abs(Math.sin(e.walk)) * (big ? 2 : 3.5);
   shadow(e.x, e.y + 16 * scale, 17 * scale);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.5;
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * scale, scale);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10335,7 +10745,7 @@ function drawRobot(e) {
   }
   var bob = Math.abs(Math.sin(e.walk)) * 2;
   shadow(e.x, e.y + 18, 22);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.5;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10396,7 +10806,7 @@ function drawZombie(e) {
   var bob = Math.abs(Math.sin(e.walk)) * (kind === "zombie_crawler" ? 1.5 : 3);
   var tilt = kind === "zombie_basic" ? Math.sin(G.time * 2.1 + e.phase * 4) * 0.09 : 0;
   shadow(e.x, e.y + 16 * scale, 17 * scale);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.5;
   ctx.rotate(tilt);
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * scale, scale);
@@ -10486,7 +10896,7 @@ function drawTitan(e) {
   }
   var bob = Math.abs(Math.sin(e.walk)) * 3;
   shadow(e.x, e.y + 34, 52);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.55;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10555,7 +10965,7 @@ function drawMutBull(e) {
   var headDown = e.mode === "telegraph" || e.mode === "charge";
   var bob = Math.abs(Math.sin(e.walk)) * 4;
   shadow(e.x, e.y + 34 * scale, 52 * scale);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.55;
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * scale, scale);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10596,7 +11006,8 @@ function drawMutBull(e) {
     }
   }
   var tw = Math.sin(G.time * 6) * 7;
-  R(-66, -30 - bob, 9, 34, C("#3a2114")); R(-69, 2 - bob + tw * 0.4, 14, 13, C("#241a10"));
+  R(-66 + animAppX(e) * 0.6, -30 - bob, 9, 34, C("#3a2114"));
+  R(-69 + animAppX(e), 2 - bob + tw * 0.4 + animAppY(e), 14, 13, C("#241a10")); /* rabo com atraso */
   var hy = headDown ? 2 : -26 - bob;
   R(46, hy, 42, 38, C(bodyHi));
   R(72, hy + 18, 22, 22, C(body));
@@ -10640,7 +11051,7 @@ function drawEmperor(e) {
   }
   var bob = Math.abs(Math.sin(e.walk)) * 2.5;
   shadow(e.x, e.y + 22, 26);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.55;
   ctx.scale((Math.cos(e.facing) < 0 ? -1 : 1) * 1.45, 1.45);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10674,6 +11085,14 @@ function drawEmperor(e) {
 }
 
 function drawEnemyDispatch(e) {
+  if (typeof debugOn !== "undefined" && debugOn && G.player.aimRef === e &&
+      G.player.aimT > 0) { /* indicador sutil do alvo da mira (só debug) */
+    ctx.strokeStyle = "rgba(87,199,184,.9)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(e.x, e.y - e.r - 34); ctx.lineTo(e.x + 7, e.y - e.r - 25);
+    ctx.lineTo(e.x, e.y - e.r - 16); ctx.lineTo(e.x - 7, e.y - e.r - 25);
+    ctx.closePath(); ctx.stroke();
+  }
   if (e.state === "spawn") { /* surgindo: anel tracejado avisa onde nasce */
     ctx.strokeStyle = "rgba(255,209,102,.85)"; ctx.lineWidth = 3;
     ctx.setLineDash([8, 7]);
@@ -10744,6 +11163,12 @@ function drawPickups() {
     if (pk.life < 4 && Math.floor(G.time * 6) % 2 === 0) return; /* piscando: vai sumir */
     var bobY = Math.sin(pk.t * 4) * 3;
     shadow(pk.x, pk.y + 8, 11);
+    /* surge com pop elástico (overshoot) e assenta */
+    var popAge = Math.min(1, (pk.age || 0) / 0.28);
+    var popS = 1 + (1 - popAge) * (1 - popAge) * -0.55 +
+      Math.sin(popAge * Math.PI) * 0.22 * animAmp();
+    ctx.save(); ctx.translate(pk.x, pk.y - 4 + bobY); ctx.scale(popS, popS);
+    ctx.translate(-pk.x, -(pk.y - 4 + bobY));
     if (pk.kind === "coin") {
       var sq = Math.abs(Math.cos(pk.t * 3.2));
       ctx.fillStyle = "#8a5a10";
@@ -10769,6 +11194,7 @@ function drawPickups() {
       ctx.fillStyle = "#7dd87d"; ctx.font = "800 15px Sora, sans-serif"; ctx.textAlign = "center";
       ctx.fillText("+", pk.x, pk.y - 20 + bobY);
     }
+    ctx.restore();
   });
 }
 function drawProjectiles() {
@@ -10779,14 +11205,19 @@ function drawProjectiles() {
       ctx.beginPath();
       ctx.moveTo(pr.x - pr.vx * 0.07, pr.y - pr.vy * 0.07);
       ctx.lineTo(pr.x, pr.y); ctx.stroke();
+      ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
+      ctx.scale(1.35, 0.78);
       ctx.fillStyle = "#b388ff";
-      ctx.beginPath(); ctx.arc(pr.x, pr.y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
       ctx.fillStyle = "#eafff5";
       ctx.beginPath(); ctx.arc(pr.x, pr.y, 4, 0, Math.PI * 2); ctx.fill();
       return;
     }
-    R(pr.x - 5, pr.y - 5, 10, 10, "#7d7468");
-    R(pr.x - 5, pr.y - 5, 10, 4, "#a39a8c");
+    ctx.save(); ctx.translate(pr.x, pr.y); ctx.rotate(Math.atan2(pr.vy, pr.vx));
+    ctx.scale(1.3, 0.78); /* stretch na direção do voo */
+    R(-5, -5, 10, 10, "#7d7468"); R(-5, -5, 10, 4, "#a39a8c");
+    ctx.restore();
     ctx.strokeStyle = "rgba(255,233,196,.55)"; ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(pr.x - pr.vx * 0.05, pr.y - pr.vy * 0.05);
@@ -10796,8 +11227,10 @@ function drawProjectiles() {
 function drawShots() {
   G.shots.forEach(function (sh) {
     shadow(sh.x, sh.y + 18, 6);
-    R(sh.x - 5, sh.y - 5, 10, 10, "#8d8478");
-    R(sh.x - 5, sh.y - 5, 10, 4, "#c4b8a8");
+    ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(Math.atan2(sh.vy, sh.vx));
+    ctx.scale(1.35, 0.75); /* pedra esticada na direção do tiro */
+    R(-5, -5, 10, 10, "#8d8478"); R(-5, -5, 10, 4, "#c4b8a8");
+    ctx.restore();
     ctx.strokeStyle = "rgba(255,233,196,.6)"; ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(sh.x - sh.vx * 0.045, sh.y - sh.vy * 0.045);
@@ -10812,18 +11245,18 @@ function drawAlly() {
     var ox = i === 0 ? 0 : -34, oy = i === 0 ? 0 : 16;
     var bob = Math.abs(Math.sin(a.walk + i * 2)) * 3;
     shadow(a.x + ox, a.y + oy + 10, 15);
-    ctx.save(); ctx.translate(Math.round(a.x + ox), Math.round(a.y + oy));
+    ctx.save(); ctx.translate(Math.round(a.x + ox), Math.round(a.y + oy)); animApply(a, 10);
     if (i > 0) ctx.globalAlpha = 0.75;
     ctx.scale(Math.cos(a.facing) < 0 ? -1 : 1, 1);
     var trot = Math.sin(a.walk + i * 2) * 5;
     R(-12 + trot * 0.5, 1, 5, 10, "#a97e4c"); R(7 - trot * 0.5, 1, 5, 10, "#a97e4c");
     R(-16, -11 - bob, 32, 15, "#c98a2e");
     R(-16, -11 - bob, 32, 5, "#dda53e");
-    R(-24, -15 - bob + Math.sin(G.time * 10 + i) * 3, 10, 5, "#a97e4c");
+    R(-24 + animAppX(a), -15 - bob + Math.sin(G.time * 10 + i) * 3 + animAppY(a), 10, 5, "#a97e4c"); /* rabo */
     R(13, -17 - bob, 14, 13, "#dda53e");
     R(24, -11 - bob, 9, 7, "#c98a2e");
     R(30, -13 - bob, 4, 4, "#241a10");
-    R(15, -24 - bob, 6, 9, "#a97e4c");
+    R(15 + animAppX(a) * 0.7, -24 - bob + animAppY(a) * 0.7, 6, 9, "#a97e4c"); /* orelha */
     R(21, -13 - bob, 4, 4, "#241a10");
     R(10, -9 - bob, 5, 10, "#57c7b8");
     ctx.restore();
@@ -10938,7 +11371,7 @@ function drawBoss(e) {
   var headDown = e.mode === "telegraph" || e.mode === "charge";
   var bob = Math.abs(Math.sin(e.walk)) * 4;
   shadow(e.x, e.y + 38, 58);
-  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y));
+  ctx.save(); ctx.translate(Math.round(e.x), Math.round(e.y)); animApply(e);
   if (e.state === "spawn") ctx.globalAlpha = 0.5;
   ctx.scale(Math.cos(e.facing) < 0 ? -1 : 1, 1);
   var C = function (c) { return e.flash > 0 ? flashColor() : c; };
@@ -10956,7 +11389,8 @@ function drawBoss(e) {
   R(-40, -22 - bob, 24, 16, C("#59331f")); R(-6, -8 - bob, 18, 13, C("#7f4c2c"));
   // rabo
   var tw = Math.sin(G.time * 6) * 7;
-  R(-66, -30 - bob, 9, 34, C("#4a2c1c")); R(-69, 2 - bob + tw * 0.4, 14, 13, C("#2e1c10"));
+  R(-66 + animAppX(e) * 0.6, -30 - bob, 9, 34, C("#4a2c1c"));
+  R(-69 + animAppX(e), 2 - bob + tw * 0.4 + animAppY(e), 14, 13, C("#2e1c10")); /* rabo com atraso */
   // cabeça
   var hy = headDown ? 2 : -26 - bob;
   R(46, hy, 42, 38, C("#7f4c2c"));
@@ -11525,6 +11959,7 @@ function draw() {
     drawItemPool.push(it);
   }
   drawItems.length = 0;
+  drawCorpses();
   drawProjectiles();
   drawShots();
   drawAlly();
@@ -12280,6 +12715,25 @@ window.__game = {
     return G.build.character;
   },
   step: function (dt) { update(dt || 1 / 30); },
+  anim: {
+    SecondOrder: SecondOrder,
+    personalities: ANIM_PERSONALITIES,
+    aimAssist: AIM_ASSIST,
+    chooseAimTarget: chooseAimTarget,
+    get corpses() { return ANIM_CORPSES.length; },
+    get playerAnim() {
+      var a = G.player.anim;
+      return a ? { key: a.key, lean: a.lean.y, squash: a.squash.y,
+        bob: a.bob.y, appX: a.appX.y, pop: a.pop.y,
+        aimUid: G.player.aimUid, aimCorrection: G.player.aimCorrection || 0 } : null;
+    },
+    enemyAnim: function (i) {
+      var e = G.enemies[i || 0];
+      return e && e.anim ? { type: e.type, key: e.anim.key,
+        lean: e.anim.lean.y, squash: e.anim.squash.y, bob: e.anim.bob.y,
+        appX: e.anim.appX.y, pop: e.anim.pop.y } : null;
+    }
+  },
   setBotInput: function (x, y) {
     BOT_INPUT = (x === null || x === undefined) ? null : { x: x, y: y };
   },
