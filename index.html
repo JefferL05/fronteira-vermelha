@@ -53,6 +53,25 @@
     text-shadow: 2px 2px 0 rgba(0,0,0,.85); }
   #coinRow .coin-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%;
     background: #e8a13a; border: 2px solid #8a5a10; vertical-align: -1px; margin-right: 6px; }
+  /* mochila de consumíveis (estudo 40 Mundos): 4 slots tocáveis sob as moedas */
+  #itemLabel { margin-top: 7px; font-size: 9px; font-weight: 800; letter-spacing: 1.2px;
+    text-transform: uppercase; color: #c9ab7d; text-shadow: 1px 1px 0 rgba(0,0,0,.85); }
+  #itemBar { display: flex; gap: 4px; margin-top: 3px; pointer-events: auto; }
+  .item-slot { flex: 1 1 0; min-width: 0; min-height: 42px; padding: 2px 0; border-radius: 8px;
+    border: 2px solid rgba(255,233,196,.45); background: rgba(24,13,7,.85); color: #ffe9c4;
+    font-family: "Press Start 2P", monospace; font-size: 12px; line-height: 1.25;
+    text-shadow: 1px 1px 0 #000; }
+  .item-slot .item-ico { display: block; font-size: 15px; }
+  .item-slot.sel { border-color: #ffd166; box-shadow: 0 0 0 2px rgba(255,209,102,.35); }
+  .item-slot.empty { opacity: .42; }
+  .item-slot.active { border-color: #ff8a3d; animation: itemPulse .7s ease-in-out infinite alternate; }
+  @keyframes itemPulse { from { box-shadow: 0 0 0 0 rgba(255,138,61,.0); }
+    to { box-shadow: 0 0 10px 2px rgba(255,138,61,.75); } }
+  body.reduced-fx .item-slot.active { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .item-slot.active { animation: none; } }
+  /* trívia curta do personagem na tela de build (narrativa indireta) */
+  .char-card .trivia { margin-top: 8px; font-size: 12px; font-style: italic; line-height: 1.45;
+    color: #c9ab7d; }
   #comboBarFill { height: 100%; width: 100%; background: #ffd166; transform-origin: left; transform: scaleX(0); }
   .controls-help .wide { grid-column: 1 / -1; }
   .hud-center { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
@@ -1353,6 +1372,13 @@
       <div id="comboRow" class="off" aria-hidden="true"><span class="combo-txt" id="comboTxt">COMBO</span><span class="pip"></span><span class="pip"></span><span class="pip"></span><div id="comboBarWrap"><div id="comboBarFill"></div></div></div>
       <div id="coinRow"><span class="coin-dot"></span><span id="coinNum">0</span> moedas</div>
       <div id="abilityRow">Habilidade pronta</div>
+      <div id="itemLabel">Mochila · toque usa</div>
+      <div id="itemBar" role="group" aria-label="Consumíveis de uso único">
+        <button class="item-slot sel" type="button" data-item="bomba" aria-label="Usar bomba de pólvora"><span class="item-ico">✸</span><span class="item-n">×1</span></button>
+        <button class="item-slot empty" type="button" data-item="garrafa" aria-label="Usar garrafa de benzimento"><span class="item-ico">✚</span><span class="item-n">×0</span></button>
+        <button class="item-slot empty" type="button" data-item="pimenta" aria-label="Usar pimenta do mato"><span class="item-ico">♨</span><span class="item-n">×0</span></button>
+        <button class="item-slot empty" type="button" data-item="veu" aria-label="Usar véu de poeira"><span class="item-ico">☁</span><span class="item-n">×0</span></button>
+      </div>
     </div>
     <div class="hud-center">
       <div id="wavePill">PRAÇA DA FRONTEIRA</div>
@@ -1395,7 +1421,7 @@
   </div>
   </div>
   <div id="banner" aria-live="polite"></div>
-  <div id="desktopKeys" aria-hidden="true"><kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala · <kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> som</div>
+  <div id="desktopKeys" aria-hidden="true"><kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala · <kbd>Q</kbd> usa item · <kbd>R</kbd> troca item · <kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> som</div>
 
   <div id="touchControls">
     <div id="joyZone" aria-label="Joystick de movimento"><div id="joyBase"><div id="joyKnob"></div></div></div>
@@ -1928,6 +1954,7 @@ var ui = {
   shieldFill: $("shieldFill"), shieldNum: $("shieldNum"), hurtVignette: $("hurtVignette"),
   cdDodge: $("cdDodge"), cdAbility: $("cdAbility"),
   coinNum: $("coinNum"), abilityRow: $("abilityRow"), btnAbility: $("btnAbility"),
+  itemSlots: document.querySelectorAll("#itemBar .item-slot"),
   btnAttack: $("btnAttack"), btnDodge: $("btnDodge"), btnTalk: $("btnTalk"),
   dialogue: $("dialogue"), dlgText: $("dlgText"),
   start: $("startScreen"), relic: $("relicScreen"), relicGrid: $("relicGrid"), relicKicker: $("relicKicker"),
@@ -4340,7 +4367,7 @@ function newPlayer() {
     iframes: 0, flash: 0, kx: 0, ky: 0, armor: 0, dead: false, tornadoCd: 0, fireCd: 0,
     weapon: "facao", ability: "grito", abilityCd: 0, abilityCdMax: 18, shield: 0,
     mods: null, flags: {}, afterDodgeT: 0, fireTrailT: 0, shieldRegenT: 0, reviveUsed: false,
-    ropeT: 0, ropeX: 0, ropeY: 0, shotSeq: 0
+    ropeT: 0, ropeX: 0, ropeY: 0, shotSeq: 0, buffT: 0, veilT: 0
   };
 }
 /* Pools (Fase 1): partículas, textos de dano e inimigos são reaproveitados
@@ -4397,7 +4424,8 @@ function resetGame() {
     tornado: null, intermission: null, blackoutT: 0, specialIdx: 0,
     waveEventFired: {}, tornadoFired: false, bossTornadoFired: false,
     build: { character: "peao", weapon: "facao", ability: "grito", relics: [], fusions: [], evos: [],
-             banned: [], coinsEarned: 0, coinsSpent: 0, rerollsUsed: 0, weaponUpgrades: 0, relicUpgrades: 0 },
+             banned: [], origins: {}, coinsEarned: 0, coinsSpent: 0, rerollsUsed: 0, weaponUpgrades: 0, relicUpgrades: 0 },
+    items: { bomba: 1, garrafa: 0, pimenta: 0, veu: 0 }, itemSel: "bomba", itemCd: 0,
     shots: [], ally: null, miniTornado: null, merchantNext: 4, afterRelic: null,
     relicChoice: null, merchantOffers: [],
     run: null, chapter: 1, node: null, mission: null, defense: null,
@@ -4511,9 +4539,194 @@ var FAMILIES = {
 var RARITIES = {
   comum:    { name: "Comum",    color: "#d9c49c", price: 65,  weight: 10 },
   rara:     { name: "Rara",     color: "#57c7b8", price: 125, weight: 5 },
-  lendaria: { name: "Lendária", color: "#ffd166", price: 185, weight: 2 }
+  lendaria: { name: "Lendária", color: "#ffd166", price: 185, weight: 2 },
+  /* estudo 40 Mundos: incremento extremo raro e opcional (dá para banir/pular) */
+  maldicao: { name: "Maldição", color: "#e3a8d8", price: 140, weight: 1.1 }
 };
 var SHOP = { healPrice: 45, healAmount: 55, rerollPrice: 15, skipReward: 20, rerollRelicPrice: 15 };
+
+/* ===== Estudo 40 Mundos (TCC UnB 2019) — consumíveis de uso único =====
+   Método aproveitado, conteúdo original: item de uso único com DECISÃO
+   (a bomba vira arma OU abre passagem secreta/bloqueador). Mochila com
+   teto de carga por item; usar consome. Obtenção: baús da exploração,
+   banca/caravana do Firmino (preço real) e drop raro de elite/comum.
+   Uso: toque no slot do HUD, tecla Q (R troca o selecionado), Xbox L3
+   (R3 troca). Vale em nós, EXPLORAR e 2.5D — mesmo motor de explosão
+   telegrafada e mesmo dano de cenário. Valores = hipóteses p/ teste. */
+var CONSUMABLES = {
+  bomba:   { id: "bomba", name: "Bomba de Pólvora", icon: "✸", color: "#ff8a3d",
+    price: 55, cap: 3, fuse: 0.9, radius: 118, enemyDmg: 85, playerDmg: 14,
+    obstacleDmg: 170,
+    desc: "Explosão telegrafada em área. Derruba bloqueador e abre passagem secreta — ou vira arma. Saia do círculo: ela também machuca você." },
+  garrafa: { id: "garrafa", name: "Garrafa de Benzimento", icon: "✚", color: "#7dd87d",
+    price: 50, cap: 3, heal: 75,
+    desc: "Cura forte na hora (+75 de vida). Guardar para o chefe ou gastar agora é a decisão." },
+  pimenta: { id: "pimenta", name: "Pimenta do Mato", icon: "♨", color: "#e0382a",
+    price: 45, cap: 3, dur: 12, dmgMult: 1.35, speedMult: 1.18, atkCdMult: 0.85,
+    desc: "12s de fúria: +35% de dano, +18% de velocidade e golpes 15% mais rápidos." },
+  veu:     { id: "veu", name: "Véu de Poeira", icon: "☁", color: "#e8c87a",
+    price: 45, cap: 2, dur: 2.2,
+    desc: "2,2s invulnerável dentro da nuvem de poeira. Atravessa golpe, projétil e cerco." }
+};
+var CONSUMABLE_IDS = Object.keys(CONSUMABLES);
+function starterItems() { return { bomba: 1, garrafa: 0, pimenta: 0, veu: 0 }; }
+function sanitizeItems(raw) {
+  var out = starterItems();
+  if (!raw || typeof raw !== "object") return out;
+  CONSUMABLE_IDS.forEach(function (id) {
+    out[id] = Math.max(0, Math.min(CONSUMABLES[id].cap, Math.floor(+raw[id] || 0)));
+  });
+  return out;
+}
+function itemCount(id) { return (G && G.items && G.items[id]) || 0; }
+function syncExploreItems() {
+  if (typeof exploreActive === "undefined" || !exploreActive ||
+      typeof exploreSave !== "function") return;
+  var sv = exploreSave();
+  sv.items = { bomba: G.items.bomba, garrafa: G.items.garrafa,
+    pimenta: G.items.pimenta, veu: G.items.veu };
+  sv.itemSel = G.itemSel;
+  if (typeof explorePersist === "function") explorePersist();
+}
+/* entra na mochila respeitando o teto; devolve quantos couberam */
+function addItem(id, n) {
+  if (!CONSUMABLES[id] || !G) return 0;
+  if (!G.items) G.items = starterItems();
+  var room = CONSUMABLES[id].cap - (G.items[id] || 0);
+  var added = Math.max(0, Math.min(room, n || 1));
+  G.items[id] = (G.items[id] || 0) + added;
+  if (added > 0) { syncExploreItems(); updateHUD(); }
+  return added;
+}
+function cycleItem() {
+  if (!G) return null;
+  var i = CONSUMABLE_IDS.indexOf(G.itemSel);
+  for (var step = 1; step <= CONSUMABLE_IDS.length; step++) {
+    var id = CONSUMABLE_IDS[(i + step) % CONSUMABLE_IDS.length];
+    if (itemCount(id) > 0) { G.itemSel = id; break; }
+    if (step === CONSUMABLE_IDS.length) G.itemSel = id;
+  }
+  syncExploreItems();
+  updateHUD();
+  var d = CONSUMABLES[G.itemSel];
+  floater(G.player.x, G.player.y - 56,
+    d.icon + " " + d.name + " ×" + itemCount(G.itemSel), d.color, 14);
+  return G.itemSel;
+}
+function useItem(id) {
+  if (!G || G.state !== "playing" || G.player.dead) return false;
+  id = id || G.itemSel;
+  var def = CONSUMABLES[id];
+  if (!def) return false;
+  var p = G.player;
+  if (G.itemCd > 0) return false;
+  if (itemCount(id) <= 0) {
+    AudioSys.denied();
+    floater(p.x, p.y - 52, "Sem " + def.name + " na mochila", "#e8d3ae", 14);
+    return false;
+  }
+  /* não desperdiça por toque errado: cura cheia/buff ativo/véu ativo negam */
+  if (id === "garrafa" && p.hp >= p.maxHp - 1) {
+    AudioSys.denied();
+    floater(p.x, p.y - 52, "Vida cheia — guarde a garrafa", "#7dd87d", 14);
+    return false;
+  }
+  if (id === "pimenta" && p.buffT > 0.5) {
+    AudioSys.denied();
+    floater(p.x, p.y - 52, "Pimenta já está queimando", "#ff8a5a", 14);
+    return false;
+  }
+  if (id === "veu" && p.veilT > 0.5) {
+    AudioSys.denied();
+    floater(p.x, p.y - 52, "O véu ainda está de pé", "#e8c87a", 14);
+    return false;
+  }
+  G.items[id]--;
+  G.itemSel = id;
+  G.itemCd = 0.35;
+  if (typeof SAVE !== "undefined" && SAVE && SAVE.stats)
+    SAVE.stats.itemsUsed = (SAVE.stats.itemsUsed || 0) + 1;
+  if (id === "bomba") {
+    var bx = clampWorld(p.x + Math.cos(p.facing) * 64, 20);
+    var by = clampWorldY(p.y + Math.sin(p.facing) * 64, 20);
+    if (typeof collides === "function" && collides(bx, by, 10)) { bx = p.x; by = p.y; }
+    G.explosions.push({ x: bx, y: by, t: def.fuse, max: def.fuse, r: def.radius,
+      dmg: def.playerDmg, enemyDmg: def.enemyDmg, bomb: true });
+    AudioSys.tone(320, 0.14, "square", 0.05, 520);
+    floater(bx, by - 40, "✸ pavio aceso — sai daí!", "#ff8a3d", 15);
+    if (typeof padRumble === "function") padRumble("collect");
+  } else if (id === "garrafa") {
+    var healed = Math.min(def.heal, p.maxHp - p.hp);
+    p.hp += healed;
+    AudioSys.bless(); fxHealWave();
+    burst(p.x, p.y - 8, 18, ["#7dd87d", "#fff3dd"], 110, 0.6, 4);
+    floater(p.x, p.y - 52, "✚ +" + Math.round(healed) + " de vida", "#7dd87d", 17);
+  } else if (id === "pimenta") {
+    p.buffT = def.dur;
+    recomputeBuild();
+    AudioSys.tone(660, 0.18, "sawtooth", 0.05, 990);
+    burst(p.x, p.y - 6, 20, ["#e0382a", "#ff8a3d", "#ffd166"], 150, 0.55, 4);
+    floater(p.x, p.y - 52, "♨ PIMENTA! dano e passo a mil", "#ff8a5a", 16);
+    addShake(1.5);
+  } else if (id === "veu") {
+    p.veilT = def.dur;
+    p.iframes = Math.max(p.iframes, def.dur);
+    AudioSys.dodge();
+    burst(p.x, p.y + 8, 26, ["#e2c491", "#c9a06b", "#fff3dd"], 190, 0.8, 5);
+    floater(p.x, p.y - 52, "☁ VÉU DE POEIRA", "#e8c87a", 16);
+  }
+  syncExploreItems();
+  updateHUD();
+  return true;
+}
+/* toque/clique no slot usa direto (seleção Q/R e L3/R3 é para teclado/controle) */
+if (ui.itemSlots) ui.itemSlots.forEach(function (slot) {
+  slot.addEventListener("pointerdown", function (ev) {
+    ev.preventDefault(); AudioSys.init();
+    useItem(slot.getAttribute("data-item"));
+  });
+});
+
+/* ===== Estudo 40 Mundos — selo de origem do bioma =====
+   A relíquia carrega a identidade de onde caiu: nome/cor do bioma no
+   cartão e na build + efeito menor real (uma vez por bioma distinto na
+   build, sem empilhar o mesmo selo). Origem é gravada ao pegar e vai
+   no save da run (campo aditivo). */
+var SEAL_EFFECTS = {
+  praca: { name: "Praça e Estrada", color: "#e8a13a", desc: "+5% de moedas",
+    mods: { coinMult: 1.05 } },
+  mata:  { name: "Mata e Rio", color: "#57c7b8", desc: "regenera +0,15 de vida/s",
+    mods: { regen: 0.15 } },
+  camp1: { name: null, desc: "+5% de moedas", mods: { coinMult: 1.05 } },
+  camp2: { name: null, desc: "+3% de velocidade", mods: { speedMult: 1.03 } },
+  camp3: { name: null, desc: "regenera +0,15 de vida/s", mods: { regen: 0.15 } },
+  camp4: { name: null, desc: "regenera +0,15 de vida/s", mods: { regen: 0.15 } },
+  camp5: { name: null, desc: "+3% de armadura", mods: { armorAdd: 0.03 } },
+  camp6: { name: null, desc: "esquiva recarrega 6% mais rápido", mods: { dodgeCdMult: 0.94 } },
+  camp7: { name: null, desc: "queimadura +2/s", mods: { burnDps: 2, burnDur: 2.5 } },
+  camp8: { name: null, desc: "+3% de velocidade", mods: { speedMult: 1.03 } },
+  camp9: { name: null, desc: "+3% de crítico", mods: { crit: 0.03 } },
+  camp10:{ name: null, desc: "queimadura +2/s", mods: { burnDps: 2, burnDur: 2.5 } },
+  camp11:{ name: null, desc: "esquiva recarrega 6% mais rápido", mods: { dodgeCdMult: 0.94 } },
+  camp12:{ name: null, desc: "+5% de moedas", mods: { coinMult: 1.05 } },
+  camp13:{ name: null, desc: "+3% de crítico", mods: { crit: 0.03 } },
+  camp14:{ name: null, desc: "+3% de armadura", mods: { armorAdd: 0.03 } },
+  camp15:{ name: null, desc: "+3% de armadura", mods: { armorAdd: 0.03 } }
+};
+function currentBiomeKey() {
+  if (G && G.campaignMap) return "camp" + G.campaignMap;
+  if (G && G.chapter === 2) return "mata";
+  return "praca";
+}
+function biomeSeal(key) {
+  var fx = SEAL_EFFECTS[key] || SEAL_EFFECTS.praca;
+  var name = fx.name, color = fx.color || "#ffd166";
+  if (!name && typeof campaignMap === "function") {
+    var m = campaignMap(parseInt(String(key).replace("camp", ""), 10));
+    if (m) { name = m.short; color = m.accent; }
+  }
+  return { key: key, name: name || key, color: color, desc: fx.desc, mods: fx.mods };
+}
 
 /* 30 relíquias: 6 por família. mods multiplicativos terminam em Mult;
    os demais somam. flags ligam comportamento nos hooks. */
@@ -4556,8 +4769,21 @@ var RELICS = [
   mkRelic("garrafada", "Garrafada", "benzimento", "rara", "Cura 45 agora e regenera 0,7 de vida/s.", { regen: 0.7 }, {}, 45),
   mkRelic("vira_lata", "Vira-lata Caramelo", "benzimento", "rara", "Um cachorro fiel morde os bichos perto de você.", {}, { ally: 1 }),
   mkRelic("reza_forte", "Reza Forte", "benzimento", "rara", "Regenera 1,1 de vida/s e curas +25%.", { regen: 1.1, healMult: 1.25 }),
-  mkRelic("erva_cidreira", "Erva-Cidreira", "benzimento", "lendaria", "Uma vez por partida, em vez de cair você levanta com 40% da vida.", {}, { revive: 1 })
+  mkRelic("erva_cidreira", "Erva-Cidreira", "benzimento", "lendaria", "Uma vez por partida, em vez de cair você levanta com 40% da vida.", {}, { revive: 1 }),
+  /* Estudo 40 Mundos — 3 maldições extremas, raras e opcionais (banir/pular
+     continua valendo). Combinam com a família e com o conjunto normalmente.
+     São hipóteses de variância para sentir no teste, não balanceamento fino. */
+  mkRelic("pacto_redemoinho", "Pacto do Redemoinho", "vento", "maldicao",
+    "MALDIÇÃO: dano pela metade, mas você ataca 3× mais rápido. O vento cobra em força o que paga em giro.",
+    { dmgMult: 0.5, atkCdMult: 0.34 }),
+  mkRelic("marreta_juizo", "Marreta do Juízo", "ferro", "maldicao",
+    "MALDIÇÃO: dano ×2,5, mas passo pesado (−38% de velocidade) e golpe lento (+45% de recarga).",
+    { dmgMult: 2.5, speedMult: 0.62, atkCdMult: 1.45 }),
+  mkRelic("coracao_vidro", "Coração de Vidro", "poeira", "maldicao",
+    "MALDIÇÃO: vida máxima pela metade, mas +45% de crítico e crítico machuca ×2,3.",
+    { maxHpMult: 0.5, crit: 0.45, critMultAdd: 0.6 })
 ];
+RELICS.forEach(function (r) { if (r.rarity === "maldicao") r.curse = true; });
 var RELIC_BY_ID = {};
 RELICS.forEach(function (r) { RELIC_BY_ID[r.id] = r; });
 
@@ -4585,7 +4811,7 @@ FUSIONS.forEach(function (f) { FUSION_BY_ID[f.id] = f; });
 
 function defaultMods() {
   return { dmgMult: 1, speedMult: 1, atkCdMult: 1, dodgeCdMult: 1, coinMult: 1,
-    healMult: 1, knockMult: 1, burnMult: 1, thirdMult: 1,
+    healMult: 1, knockMult: 1, burnMult: 1, thirdMult: 1, maxHpMult: 1,
     maxHpAdd: 0, armorAdd: 0, rangeAdd: 0, crit: 0.05, critMultAdd: 0, magnetAdd: 0,
     burnDps: 0, burnDur: 0, explodeChance: 0, thorns: 0, shieldMax: 0, regen: 0,
     windResist: 0, afterDodge: 0, tornadoCoin: 0 };
@@ -4629,6 +4855,25 @@ function recomputeBuild() {
     if (counts[fam] >= 2) take({ mods: FAMILIES[fam].set2Mods, flags: FAMILIES[fam].set2Flags });
     if (counts[fam] >= 4) take({ mods: FAMILIES[fam].set4Mods, flags: FAMILIES[fam].set4Flags });
   }
+  /* selo de origem: efeito menor uma vez por bioma distinto na build
+     (relíquias fundidas mantêm o selo das duas que viraram fusão) */
+  var sealSeen = {};
+  var sealIds = G.build.relics.slice();
+  G.build.fusions.forEach(function (fid) {
+    FUSION_BY_ID[fid].pair.forEach(function (rid) { sealIds.push(rid); });
+  });
+  sealIds.forEach(function (rid) {
+    var key = G.build.origins && G.build.origins[rid];
+    if (!key || sealSeen[key]) return;
+    sealSeen[key] = 1;
+    mergeMods(mods, biomeSeal(key).mods);
+  });
+  /* pimenta do mato ativa entra nos números derivados (fonte única) */
+  if (p.buffT > 0) {
+    mods.dmgMult *= CONSUMABLES.pimenta.dmgMult;
+    mods.speedMult *= CONSUMABLES.pimenta.speedMult;
+    mods.atkCdMult *= CONSUMABLES.pimenta.atkCdMult;
+  }
   mods.healMult *= C.healMult;
   mods.dmgMult *= (C.dmgMult || 1);
   mods.crit += C.critAdd;
@@ -4640,7 +4885,8 @@ function recomputeBuild() {
   p.abilityCdMax = ABILITIES[G.build.ability].cd *
     (G.build.ability === "benzimento" ? C.blessCdMult : 1);
   var oldMax = p.maxHp;
-  p.maxHp = C.hp + mods.maxHpAdd + 12 * (G.build.relicUpgrades || 0);
+  p.maxHp = Math.max(20, Math.round((C.hp + mods.maxHpAdd +
+    12 * (G.build.relicUpgrades || 0)) * (mods.maxHpMult || 1)));
   if (p.maxHp > oldMax) p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - oldMax));
   p.hp = Math.min(p.hp, p.maxHp);
   p.dmg = Math.round(W.dmg * mods.dmgMult * (1 + 0.12 * (G.build.weaponUpgrades || 0)) * TWEAK.dmg);
@@ -4672,6 +4918,13 @@ function applyRelic(id) {
   var r = RELIC_BY_ID[id];
   if (!r || G.build.relics.indexOf(id) >= 0) return null;
   G.build.relics.push(id);
+  if (!G.build.origins) G.build.origins = {};
+  if (!G.build.origins[id]) G.build.origins[id] = currentBiomeKey();
+  if (r.curse) {
+    if (typeof SAVE !== "undefined" && SAVE && SAVE.stats)
+      SAVE.stats.cursesTaken = (SAVE.stats.cursesTaken || 0) + 1;
+    if (typeof unlockAchievement === "function") unlockAchievement("maldicao1");
+  }
   recomputeBuild();
   checkSetAchievement();
   if (r.healNow) G.player.hp = Math.min(G.player.maxHp, G.player.hp + r.healNow);
@@ -4714,9 +4967,16 @@ function relicPool() {
   });
 }
 /* Sorteio ponderado por raridade; evoluções da arma entram como opção extra. */
+function curseEligible() {
+  if (typeof exploreActive !== "undefined" && exploreActive) return true;
+  if (G.node) return G.node.layer >= 2;
+  return G.wave >= 3;
+}
 function drawRelicOptions(n) {
   var counts = familyCounts();
-  var pool = relicPool().map(function (r) {
+  var pool = relicPool().filter(function (r) {
+    return !r.curse || curseEligible();
+  }).map(function (r) {
     /* viés de sinergia (declarado): família já na build e par de fusão
        aparecem mais, para conjunto de 4 e fusão serem alcançáveis numa run */
     var w = RARITIES[r.rarity].weight;
@@ -4752,8 +5012,14 @@ function optionInfo(opt) {
     var setTxt = now + 1 >= 4 && now < 4 ? fam.name + " 4/4: " + fam.set4 + "!"
       : now + 1 >= 2 && now < 2 ? fam.name + " 2/4: " + fam.set2 + "!"
       : fam.name + " " + now + "/4 · com 2: " + fam.set2 + " · com 4: " + fam.set4;
-    return { name: r.name, desc: r.desc, icon: fam.icon, color: fam.color,
-             meta: [fam.name, RARITIES[r.rarity].name], metaColors: [fam.color, RARITIES[r.rarity].color],
+    var seal = biomeSeal(currentBiomeKey());
+    var meta = [fam.name, RARITIES[r.rarity].name, "⟡ " + seal.name];
+    var metaColors = [fam.color, RARITIES[r.rarity].color, seal.color];
+    if (r.curse) { meta.unshift("☠ MALDIÇÃO"); metaColors.unshift("#e3a8d8"); }
+    return { name: (r.curse ? "☠ " : "") + r.name,
+             desc: r.desc + " ⟡ Selo de " + seal.name + ": " + seal.desc + ".",
+             icon: fam.icon, color: r.curse ? "#e3a8d8" : fam.color,
+             meta: meta, metaColors: metaColors,
              setTxt: setTxt, price: RARITIES[r.rarity].price };
   }
   if (opt.kind === "fusion") {
@@ -4791,7 +5057,15 @@ function buildSummaryHTML() {
       " " + counts[fam] + "/4</b></span> (" + bonus + ")");
   }
   lines.push("<b>Relíquias:</b> " + (G.build.relics.length
-    ? G.build.relics.map(function (id) { return RELIC_BY_ID[id].name; }).join(" · ") : "nenhuma ainda"));
+    ? G.build.relics.map(function (id) {
+        var sealKey = G.build.origins && G.build.origins[id];
+        var seal = sealKey ? biomeSeal(sealKey) : null;
+        return (RELIC_BY_ID[id].curse ? "☠ " : "") + RELIC_BY_ID[id].name +
+          (seal ? " <span style='color:" + seal.color + "'>⟡" + seal.name + "</span>" : "");
+      }).join(" · ") : "nenhuma ainda"));
+  lines.push("<b>Mochila:</b> " + CONSUMABLE_IDS.map(function (id) {
+    return CONSUMABLES[id].icon + " " + CONSUMABLES[id].name + " ×" + itemCount(id);
+  }).join(" · "));
   if (famLines.length) lines.push(famLines.join(" · "));
   if (G.build.fusions.length)
     lines.push("<b>Fusões:</b> " + G.build.fusions.map(function (id) { return FUSION_BY_ID[id].name; }).join(" · "));
@@ -4847,6 +5121,8 @@ window.addEventListener("keydown", function (ev) {
   if (k === "k" || k === "shift") tryDodge();
   if (k === "l" || k === "u") tryAbility();
   if (k === "e") tryTalk();
+  if (k === "q") useItem();
+  if (k === "r") cycleItem();
 });
 window.addEventListener("keyup", function (ev) { keys[ev.key.toLowerCase()] = false; });
 window.addEventListener("blur", function () { keys = {}; attackHeld = false; });
@@ -5052,6 +5328,7 @@ function renderBuildScreen() {
     b.setAttribute("aria-pressed", pendingBuild.character === id ? "true" : "false");
     b.innerHTML = spritePortraitHTML(id, portraitSVG(C)) + "<h3>" + (i === 2 ? "0" : 8 + i) + " · " + C.name + "</h3>" +
       "<p>" + C.desc + "</p>" +
+      (C.trivia ? "<div class='trivia'>“" + C.trivia + "”</div>" : "") +
       "<div class='nums'>vida " + C.hp + " · vel. " + C.speed + " · esquiva " +
       String(C.dodgeCd).replace(".", ",") + "s</div>" +
       (locked ? "<div class='lock-line'>🔒 " + C.unlockText + "</div>"
@@ -5574,11 +5851,21 @@ function openMerchant(nextWave) {
     : greet + "Sobreviveu à terceira onda? Então merece ver a banca. Relíquia boa, cura " +
       "caprichada e preço de fronteira: <b>sem fiado, mas com conversa</b>.”";
   G.merchantOffers = drawRelicOptions(3).map(function (o) { return { opt: o, sold: false }; });
+  G.merchantItems = drawMerchantItems();
   renderMerchant();
   ui.merchant.classList.remove("hidden");
   if (typeof updateScrollHints === "function")
     requestAnimationFrame(updateScrollHints);
   AudioSys.talk();
+}
+/* 2 consumíveis por banca (estoque de 1 cada), sorteados sem repetir */
+function drawMerchantItems() {
+  var ids = CONSUMABLE_IDS.slice(), picks = [];
+  while (picks.length < 2 && ids.length) {
+    var id = ids.splice(Math.floor(gameRandom() * ids.length), 1)[0];
+    picks.push({ id: id, sold: false });
+  }
+  return picks;
 }
 function merchantPrice(base) {
   return (typeof runMeta === "function" && runMeta("desconto"))
@@ -5613,6 +5900,37 @@ function renderMerchant() {
     });
     ui.merchantGrid.appendChild(b);
   });
+  (G.merchantItems || []).forEach(function (offer) {
+    var def = CONSUMABLES[offer.id];
+    var price = merchantPrice(def.price);
+    var full = itemCount(offer.id) >= def.cap;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "relic-card";
+    b.style.borderColor = def.color;
+    b.disabled = offer.sold || full || G.coins < price;
+    b.innerHTML = "<div style='font-size:34px;color:" + def.color + "'>" + def.icon + "</div>" +
+      "<h3>" + def.name + "</h3><p>" + def.desc + "</p>" +
+      "<div class='relic-meta'><span style='color:" + def.color + "'>Consumível</span>" +
+      "<span>uso único</span></div>" +
+      "<div class='set-line'>Na mochila: " + itemCount(offer.id) + "/" + def.cap +
+      " · toque no slot, Q ou L3 usa</div>" +
+      "<span class='price-tag'>" + (offer.sold ? "VENDIDO"
+        : full ? "MOCHILA CHEIA"
+        : (price < def.price ? def.price + " → " + price : price) + " moedas") + "</span>";
+    b.addEventListener("click", function () {
+      if (offer.sold || itemCount(offer.id) >= def.cap ||
+          !spendCoins(price)) { AudioSys.denied(); return; }
+      offer.sold = true;
+      addItem(offer.id, 1);
+      AudioSys.buy();
+      floater(G.player.x, G.player.y - 48,
+        def.icon + " " + def.name + " na mochila", def.color, 16);
+      burst(G.player.x, G.player.y - 10, 14, [def.color, "#fff3dd"], 100, 0.55, 4);
+      renderMerchant();
+      updateHUD();
+    });
+    ui.merchantGrid.appendChild(b);
+  });
   var healBtn = $("merchantHealBtn"), rerollBtn = $("merchantRerollBtn");
   healBtn.textContent = "Cura caprichada +" + SHOP.healAmount + " (" + merchantPrice(SHOP.healPrice) + " moedas)";
   healBtn.disabled = G.coins < merchantPrice(SHOP.healPrice) || G.player.hp >= G.player.maxHp;
@@ -5632,6 +5950,7 @@ $("merchantRerollBtn").addEventListener("click", function () {
   G.build.rerollsUsed++;
   AudioSys.coin();
   G.merchantOffers = drawRelicOptions(3).map(function (o) { return { opt: o, sold: false }; });
+  G.merchantItems = drawMerchantItems();
   renderMerchant(); updateHUD();
 });
 $("merchantLeaveBtn").addEventListener("click", function () {
@@ -6402,8 +6721,15 @@ function dropFromEnemy(e) {
       addPickup("coin", clampWorld(e.x + (Math.random() * 70 - 35), 16),
         clampWorldY(e.y + (Math.random() * 70 - 35), 16), 1);
     addPickup("heal", e.x, e.y, HORDE.healAmount);
+    /* drop raro: elite tem 30% de largar um consumível de uso único */
+    if (Math.random() < 0.30)
+      addPickup("consumable", e.x + 26, e.y + 10,
+        CONSUMABLE_IDS[Math.floor(Math.random() * CONSUMABLE_IDS.length)]);
     return;
   }
+  if (Math.random() < 0.012)
+    addPickup("consumable", e.x, e.y,
+      CONSUMABLE_IDS[Math.floor(Math.random() * CONSUMABLE_IDS.length)]);
   if (Math.random() < HORDE.coinDropChance)
     addPickup("coin", e.x + (Math.random() * 36 - 18), e.y + (Math.random() * 36 - 18),
       base >= 4 ? 3 : base >= 2 ? 2 : 1);
@@ -6424,10 +6750,16 @@ function updateExplosions(dt) {
     if (!ex.friendly && !p.dead && Math.hypot(p.x - ex.x, p.y - ex.y) < ex.r + p.r * 0.4)
       damagePlayer(ex.dmg || HORDE.explosionDmg, Math.atan2(p.y - ex.y, p.x - ex.x), null);
     G.enemies.slice().forEach(function (e) {
-      if (!e.dead && e.type !== "boss" && Math.hypot(e.x - ex.x, e.y - ex.y) < ex.r + e.r * 0.4)
-        damageEnemy(e, ex.enemyDmg || HORDE.explosionEnemyDmg, Math.atan2(e.y - ex.y, e.x - ex.x), 0, "explosion");
+      if (!e.dead && (e.type !== "boss" || ex.bomb) &&
+          Math.hypot(e.x - ex.x, e.y - ex.y) < ex.r + e.r * 0.4)
+        damageEnemy(e, e.type === "boss"
+          ? Math.round((ex.enemyDmg || HORDE.explosionEnemyDmg) * 0.6)
+          : (ex.enemyDmg || HORDE.explosionEnemyDmg),
+          Math.atan2(e.y - ex.y, e.x - ex.x), 0, "explosion");
     });
-    damageObstaclesInRadius(ex.x, ex.y, ex.r, 90, "explosion");
+    /* bomba de pólvora derruba bloqueador e abre a passagem secreta */
+    damageObstaclesInRadius(ex.x, ex.y, ex.r,
+      ex.bomb ? CONSUMABLES.bomba.obstacleDmg : 90, ex.bomb ? "bomb" : "explosion");
   }
 }
 
@@ -6776,7 +7108,7 @@ function finishDynamicEvent(success, reason, rewardOverride) {
     reward: success ? { coins: reward.coins, heal: reward.heal, dust: reward.dust } : null };
   if (success) {
     dir.completed++;
-    var gained = gainCoins(reward.coins);
+    var gained = gainCoins(cappedRewardCoins(reward.coins, G.chapter));
     var dust = reward.dust && typeof awardDust === "function"
       ? awardDust(reward.dust, "evento") : 0;
     if (reward.heal)
@@ -8475,6 +8807,23 @@ function update(dt) {
     floater(p.x, p.y - 52, ABILITIES[p.ability].name + " pronta!", "#e3b8d8", 14);
   }
   p.afterDodgeT = Math.max(0, (p.afterDodgeT || 0) - dt);
+  G.itemCd = Math.max(0, (G.itemCd || 0) - dt);
+  if (p.buffT > 0) {
+    p.buffT -= dt;
+    if (Math.random() < 0.35)
+      burst(p.x + (Math.random() * 24 - 12), p.y - 10, 1,
+        ["#e0382a", "#ff8a3d"], 40, 0.35, 3);
+    if (p.buffT <= 0) {
+      p.buffT = 0; recomputeBuild();
+      floater(p.x, p.y - 52, "A pimenta acabou", "#e8d3ae", 13);
+    }
+  }
+  if (p.veilT > 0) {
+    p.veilT = Math.max(0, p.veilT - dt);
+    if (Math.random() < 0.6)
+      burst(p.x + (Math.random() * 36 - 18), p.y + 10, 1,
+        ["#e2c491", "#c9a06b"], 55, 0.5, 4);
+  }
   p.ropeT = Math.max(0, (p.ropeT || 0) - dt);
   if (!p.dead && p.mods && p.mods.regen > 0 && p.hp > 0)
     p.hp = Math.min(p.maxHp, p.hp + p.mods.regen * dt);
@@ -8864,7 +9213,21 @@ function updatePickups(dt) {
     if (d < 34) {
       G.pickups.splice(i, 1);
       if (p.anim) { p.anim.pop.impulse(1.6 * animAmp()); animSquashHold(p, 0.10, 0.06); }
-      if (pk.kind === "coin") {
+      if (pk.kind === "consumable") {
+        var cdef = CONSUMABLES[pk.value];
+        if (cdef && addItem(pk.value, 1) > 0) {
+          AudioSys.pickupHeal();
+          if (typeof padRumble === "function") padRumble("collect");
+          floater(p.x, p.y - 44, cdef.icon + " " + cdef.name + " ×" +
+            itemCount(pk.value) + " na mochila", cdef.color, 15);
+          burst(pk.x, pk.y - 8, 10, [cdef.color, "#fff3dd"], 90, 0.45, 3);
+        } else {
+          var conv = gainCoins(12);
+          AudioSys.coin();
+          floater(p.x, p.y - 44, "Mochila cheia — virou +" + conv + " moedas",
+            "#ffd166", 14);
+        }
+      } else if (pk.kind === "coin") {
         var gained = gainCoins(pk.value * (p.mods ? p.mods.coinMult : 1));
         AudioSys.coin();
         floater(p.x, p.y - 40, "+" + gained + " moeda" + (gained > 1 ? "s" : ""), "#ffd166", 14);
@@ -10176,6 +10539,27 @@ function updateHUD() {
      (a fonte pixel é larga); no chefe o objetivo some — o nome do chefe
      na barra já diz tudo e não pode ficar atrás do objetivo (Fase 0). */
   hudText(ui.coinNum, "coins", String(G.coins));
+  /* mochila: quantidade, selecionado e efeito ativo (pimenta/véu) */
+  if (ui.itemSlots) {
+    var itemKey = CONSUMABLE_IDS.map(function (id) { return itemCount(id); }).join("/") +
+      "|" + G.itemSel + "|" + (p.buffT > 0 ? Math.ceil(p.buffT) : 0) +
+      "|" + (p.veilT > 0 ? 1 : 0);
+    if (hudCache.itemKey !== itemKey) {
+      hudCache.itemKey = itemKey;
+      ui.itemSlots.forEach(function (slot) {
+        var id = slot.getAttribute("data-item"), def = CONSUMABLES[id];
+        var n = itemCount(id);
+        var active = (id === "pimenta" && p.buffT > 0) || (id === "veu" && p.veilT > 0);
+        slot.className = "item-slot" + (G.itemSel === id ? " sel" : "") +
+          (n <= 0 ? " empty" : "") + (active ? " active" : "");
+        slot.querySelector(".item-n").textContent =
+          id === "pimenta" && p.buffT > 0 ? Math.ceil(p.buffT) + "s" : "×" + n;
+        slot.setAttribute("aria-label", "Usar " + def.name + " (" + n + " na mochila" +
+          (G.itemSel === id ? ", selecionado" : "") + ")");
+        slot.title = def.name + " ×" + n + "/" + def.cap + " — " + def.desc;
+      });
+    }
+  }
   var narrow = view.w < 640;
   if (G.defense && G.mission && (G.mission.kind === "defend" || G.mission.kind === "escort")) {
     if (ui.defenseWrap.classList.contains("hidden")) ui.defenseWrap.classList.remove("hidden");
@@ -10381,6 +10765,85 @@ function refreshDailyInfo() {
     (best ? ". Melhor pontuação de hoje neste aparelho: <b>" + best + "</b>." : ". Sem ranking online: a melhor pontuação fica só neste aparelho.");
 }
 
+/* ===== Estudo 40 Mundos — geração com respiro (regras em dados) =====
+   Sala cheia não colada em outra cheia sem escolha de respiro, distância
+   mínima até o chefe e teto de recompensa por capítulo/run. O reparo é
+   determinístico (sem RNG): o Desafio do Dia continua igual para todos.
+   Exceção declarada: mini-chefe → chefe é o par de clímax; entre eles há
+   escolha de relíquia + cura do nó vencido (o respiro é a recompensa). */
+var GEN_RULES = {
+  heavyTypes: ["elite", "miniboss", "boss"],
+  breatherTypes: ["rest", "merchant", "event"],
+  minBossLayer: 7,          /* chefe só na camada 7+ (8 camadas/capítulo) */
+  breatherByLayer: 3,       /* até a camada 3, toda rota pode respirar */
+  rewardCapPerChapter: 340, /* moedas de recompensa base por capítulo (×budgetMult) */
+  rewardCapPerRun: 780,     /* teto da run de 2 capítulos (campanha: = capítulo) */
+  exploreRewardCapSession: 500 /* moedas de baú/chefe/rara por sessão de exploração */
+};
+function genIsHeavy(node) { return GEN_RULES.heavyTypes.indexOf(node.type) >= 0; }
+function genIsBreather(node) { return GEN_RULES.breatherTypes.indexOf(node.type) >= 0; }
+/* garante escolha de respiro: nó pesado nunca só aponta para outro pesado
+   havendo respiro na camada seguinte; e até a camada 3 toda rota alcança
+   um respiro. Só ADICIONA aresta — nenhuma rota existente é removida. */
+function applyBreatherRules(byLayer) {
+  for (var li = 0; li < byLayer.length - 1; li++) {
+    var nxt = byLayer[li + 1];
+    var breathers = nxt.filter(genIsBreather);
+    if (!breathers.length) continue;
+    byLayer[li].forEach(function (node) {
+      var nextNodes = node.next.map(function (id) {
+        return nxt.filter(function (n) { return n.id === id; })[0];
+      }).filter(Boolean);
+      var hasBreather = nextNodes.some(genIsBreather);
+      var allHeavy = nextNodes.length > 0 && nextNodes.every(genIsHeavy);
+      if ((genIsHeavy(node) && allHeavy) ||
+          (li <= GEN_RULES.breatherByLayer && !hasBreather)) {
+        var target = breathers[node.row % breathers.length];
+        if (node.next.indexOf(target.id) < 0) node.next.push(target.id);
+      }
+    });
+  }
+  return byLayer;
+}
+/* auditoria das regras (testes): devolve lista de violações, vazia = ok */
+function genAudit(map) {
+  var issues = [], byId = {};
+  map.nodes.forEach(function (n) { byId[n.id] = n; });
+  map.nodes.forEach(function (node) {
+    if (node.type === "boss" && node.layer < GEN_RULES.minBossLayer)
+      issues.push("chefe cedo demais: camada " + node.layer);
+    var nextNodes = node.next.map(function (id) { return byId[id]; }).filter(Boolean);
+    if (genIsHeavy(node) && nextNodes.length &&
+        nextNodes.every(genIsHeavy) &&
+        !(node.type === "miniboss" && nextNodes[0].type === "boss"))
+      issues.push("pesado só aponta para pesado: " + node.id);
+    if (node.layer <= GEN_RULES.breatherByLayer && nextNodes.length &&
+        map.layers[node.layer + 1] &&
+        map.layers[node.layer + 1].some(genIsBreather) &&
+        !nextNodes.some(genIsBreather))
+      issues.push("sem respiro alcançável: " + node.id);
+  });
+  return issues;
+}
+/* teto de recompensa: corta o excesso de moedas de nó/opcional/evento
+   (recompensa base, antes dos multiplicadores de moeda da build/dia) */
+function cappedRewardCoins(amount, chapterId) {
+  amount = Math.max(0, Math.round(amount || 0));
+  if (!G.run || G.run.mode === "explore") return amount;
+  if (!G.run.rewardLedger) G.run.rewardLedger = { total: 0, byChapter: {} };
+  var chId = chapterId || G.chapter;
+  var ch = CHAPTERS[chId - 1];
+  var capChapter = Math.round(GEN_RULES.rewardCapPerChapter *
+    (ch ? ch.budgetMult : 1));
+  var capRun = G.run.campaignMap ? capChapter : GEN_RULES.rewardCapPerRun;
+  var usedChapter = G.run.rewardLedger.byChapter[chId] || 0;
+  var allowed = Math.max(0, Math.min(amount,
+    capChapter - usedChapter, capRun - G.run.rewardLedger.total));
+  G.run.rewardLedger.byChapter[chId] = usedChapter + allowed;
+  G.run.rewardLedger.total += allowed;
+  return allowed;
+}
+
 /* ---- Geração do mapa: 8 camadas por capítulo, bifurcações de verdade ---- */
 function makeChapterMap(chapterId, rng) {
   var ch = CHAPTERS[chapterId - 1];
@@ -10422,8 +10885,10 @@ function makeChapterMap(chapterId, rng) {
       [{ type: "collect", mission: "collect" }, { type: "defend", mission: "defend" }],
       [{ type: "event", mission: null }, { type: "hunt", mission: "hunt" }],
       [{ type: "merchant", mission: null }, { type: "rest", mission: null }],
-      [{ type: "flee", mission: "flee" }, { type: "escort", mission: "escort" }],
-      [{ type: "elite", mission: "elite" }, { type: "merchant", mission: null }],
+      /* respiro (estudo 40 Mundos): elite longe do mini-chefe, com
+         fuga/Firmino entre os dois pesados */
+      [{ type: "elite", mission: "elite" }, { type: "escort", mission: "escort" }],
+      [{ type: "flee", mission: "flee" }, { type: "merchant", mission: null }],
       [{ type: "miniboss", mission: "miniboss", bossKind: "elite" }],
       [{ type: "boss", mission: "boss", bossKind: ch.boss }]
     ];
@@ -10463,6 +10928,7 @@ function makeChapterMap(chapterId, rng) {
       }
     });
   }
+  applyBreatherRules(byLayer);
   return { chapter: chapterId, nodes: nodes, layers: byLayer };
 }
 function nodeById(id) {
@@ -10508,7 +10974,8 @@ function startRun(mode, buildChoice, seedOverride) {
     chapterIndex: 0, currentId: null,
     available: [], completed: [], optionalDone: 0, optionalTotal: 0,
     coinMult: 1, enemyMult: 1, healMult: 1, rewardMult: 1, eliteBonus: 0,
-    tornadoEvery: 0, flyerBoost: false, startedAt: 0
+    tornadoEvery: 0, flyerBoost: false, startedAt: 0,
+    rewardLedger: { total: 0, byChapter: {} }
   };
   modifiers.forEach(function (m) {
     if (m.coinMult) G.run.coinMult *= m.coinMult;
@@ -13915,8 +14382,9 @@ function completeMissionNode() {
   ui.bossWrap.classList.add("hidden");
   if (G.run.completed.indexOf(node.id) < 0) G.run.completed.push(node.id);
   var opt = optionalResult(node);
-  var reward = Math.round(m.def.reward * CHAPTERS[node.chapter - 1].budgetMult *
-    (G.run.rewardMult || 1) * (G.player.nodeCoinMult || 1));
+  var reward = cappedRewardCoins(Math.round(m.def.reward *
+    CHAPTERS[node.chapter - 1].budgetMult *
+    (G.run.rewardMult || 1) * (G.player.nodeCoinMult || 1)), node.chapter);
   var gained = gainCoins(reward);
   var optLine = "";
   var extraRelic = false;
@@ -13925,7 +14393,7 @@ function completeMissionNode() {
     if (opt.ok) {
       G.run.optionalDone++;
       if (!m.def.relic) extraRelic = true;
-      else gained += gainCoins(opt.reward);
+      else gained += gainCoins(cappedRewardCoins(opt.reward, node.chapter));
       optLine = "Objetivo opcional cumprido: " + OPTIONAL_DEFS[opt.kind].text +
         (extraRelic ? " — recompensa: escolha de relíquia extra!" : " — +" + opt.reward + " moedas.");
       AudioSys.objective();
@@ -14088,7 +14556,7 @@ function openEvent(node) {
           risk: "Risco declarado: 60/40",
           pick: function () {
             if (gameRandom() < 0.6) {
-              var g = gainCoins(70); AudioSys.buy();
+              var g = gainCoins(cappedRewardCoins(70, node.chapter)); AudioSys.buy();
               choiceOutcome("Dentro havia troco de feira bem guardado: +" + g + " moedas. Ninguém viu, ninguém perdeu.");
             } else {
               ui.choice.classList.add("hidden");
@@ -14100,7 +14568,7 @@ function openEvent(node) {
         { icon: "➤", title: "Seguir viagem", desc: "Ignora a caixa e ganha +18 moedas de quem paga pela pressa.",
           risk: "Seguro · recompensa menor",
           pick: function () {
-            var g = gainCoins(18); AudioSys.coin();
+            var g = gainCoins(cappedRewardCoins(18, node.chapter)); AudioSys.coin();
             choiceOutcome("Você seguiu viagem e ainda rendeu +" + g + " moedas guiando um viajante perdido.");
           } }
       ]
@@ -14150,7 +14618,7 @@ function openEvent(node) {
         { icon: "◉", title: "Vender de volta", desc: "Seu Firmino recompra por 28 moedas, rindo.",
           risk: "Seguro · moedas certas",
           pick: function () {
-            var g = gainCoins(28); AudioSys.buy();
+            var g = gainCoins(cappedRewardCoins(28, node.chapter)); AudioSys.buy();
             choiceOutcome("Ele pagou +" + g + " moedas e disse que a próxima é por conta da casa. Não era.");
           } }
       ]
@@ -14997,6 +15465,7 @@ var CHARACTERS = {
     blessCdMult: 1, dustDodge: 0, nodeCoinMult: 1.25,
     weapon: "facao", ability: "grito", dustCost: 0, unlockText: "Liberado desde o início",
     desc: "Equilibrado, conhece cada porteira. Passiva: +10% de dano e recompensas de nó rendem +25% de moedas.",
+    trivia: "Dizem que ele já atravessou a fronteira a pé sete vezes — e voltou seis por vontade própria.",
     palette: { poncho: "#b93a2b", ponchoLight: "#d14a38", ponchoDark: "#8e2a1e", arm: "#9c3226",
       stripe: "#e8a13a", pants: "#2e4a5a", pantsDark: "#243d4b", skin: "#d99a68",
       hat: "#e8c87a", hatTop: "#dcb968", hatBand: "#b93a2b", scarf: "#1f6f66", hair: "#3a2415" },
@@ -15013,6 +15482,7 @@ var CHARACTERS = {
     weapon: "enxada", ability: "benzimento", dustCost: 90,
     unlockText: "Vença o capítulo 1 ou junte 90 de Poeira de Estrada",
     desc: "Vida menor, mão que cura. Passiva: curas +50%, escudo de 25 a cada nó e Benzimento mais forte e rápido.",
+    trivia: "A reza dela já curou febre, espinhela caída e um redemoinho teimoso. Nessa ordem.",
     palette: { poncho: "#2e6b4f", ponchoLight: "#3d8a66", ponchoDark: "#1f4d37", arm: "#2e6b4f",
       stripe: "#f0e2c8", pants: "#5a4a8a", pantsDark: "#4a3d73", skin: "#c98a5e",
       hat: "#f0e2c8", hatTop: "#e2d2ae", hatBand: "#2e6b4f", scarf: "#d96b8a", hair: "#cfcfcf" },
@@ -15029,6 +15499,7 @@ var CHARACTERS = {
     weapon: "estilingue", ability: "redemoinho", dustCost: 140,
     unlockText: "Vença uma run completa ou junte 140 de Poeira de Estrada",
     desc: "Rápido e escorregadio, vida menor. Passiva: esquiva recarrega rápido, levanta poeira que atrasa a horda e +8% de crítico.",
+    trivia: "Ele lê o vento pelo cheiro da poeira: sabe se vem chuva, horda ou só saudade.",
     palette: { poncho: "#1f5a6b", ponchoLight: "#2b7a8f", ponchoDark: "#14404d", arm: "#1f5a6b",
       stripe: "#ffd166", pants: "#4a3826", pantsDark: "#382a1c", skin: "#8a5a3a",
       hat: "#5b3a22", hatTop: "#4a2f1a", hatBand: "#ffd166", scarf: "#e8a13a", hair: "#170d06" },
@@ -15123,7 +15594,10 @@ var ACHIEVEMENTS = [
   { id: "explorar_general1", icon: "♟", name: "O pátio é seu",
     desc: "Derrotar o General Ferrugem no Pátio, em exploração livre." },
   { id: "explorar_raro1", icon: "☾", name: "O que anda à noite",
-    desc: "Derrotar a criatura rara noturna perto da vala, na exploração." }
+    desc: "Derrotar a criatura rara noturna perto da vala, na exploração." },
+  /* Estudo 40 Mundos */
+  { id: "maldicao1", icon: "☠", name: "Pacto assinado",
+    desc: "Aceitar uma relíquia de maldição pela primeira vez." }
 ];
 var ACH_BY_ID = {};
 ACHIEVEMENTS.forEach(function (a) { ACH_BY_ID[a.id] = a; });
@@ -15151,7 +15625,9 @@ function defaultSave() {
              nodes: 0, optionals: 0, bosses: 0, playTime: 0, dailyRuns: 0,
              dailyWins: 0, bestScore: 0,
              /* Fase 4 (migração aditiva no save v1: save antigo entra com 0) */
-             sideDone: 0, sideFailed: 0, sideExpired: 0, secrets: 0 },
+             sideDone: 0, sideFailed: 0, sideExpired: 0, secrets: 0,
+             /* Estudo 40 Mundos (aditivo v1) */
+             itemsUsed: 0, cursesTaken: 0 },
     dailyBest: {}, history: [], run: null,
     /* exploração livre (aditivo: save antigo entra vazio, sem perder nada) */
     explore: {},
@@ -15187,7 +15663,13 @@ function sanitizeExploreSave(raw) {
       rests: idList(e.rests, 16), lore: idList(e.lore),
       miniboss: !!e.miniboss, boss: !!e.boss, marker: marker,
       lastRest: typeof e.lastRest === "string" && e.lastRest.length <= 40
-        ? e.lastRest : null
+        ? e.lastRest : null,
+      /* Estudo 40 Mundos: mochila da exploração (save antigo = null) */
+      items: isObj(e.items) && typeof sanitizeItems === "function"
+        ? sanitizeItems(e.items) : null,
+      itemSel: typeof e.itemSel === "string" &&
+        typeof CONSUMABLES !== "undefined" && CONSUMABLES[e.itemSel]
+        ? e.itemSel : "bomba"
     };
   }
   return out;
@@ -15337,6 +15819,19 @@ function sanitizeRunSnapshot(r) {
     return WEAPON_EVOS.some(function (e) { return e.id === id; });
   });
   b.banned = (Array.isArray(b.banned) ? b.banned : []).filter(function (id) { return !!RELIC_BY_ID[id]; });
+  /* Estudo 40 Mundos (aditivo: snapshot antigo entra vazio/padrão) */
+  var rawOrigins = isObj(b.origins) ? b.origins : {};
+  b.origins = {};
+  for (var oid in rawOrigins)
+    if (RELIC_BY_ID[oid] && SEAL_EFFECTS[rawOrigins[oid]])
+      b.origins[oid] = rawOrigins[oid];
+  r.items = typeof sanitizeItems === "function" ? sanitizeItems(r.items) : null;
+  r.itemSel = typeof CONSUMABLES !== "undefined" && CONSUMABLES[r.itemSel]
+    ? r.itemSel : "bomba";
+  r.rewardLedger = isObj(r.rewardLedger)
+    ? { total: Math.max(0, Math.floor(+r.rewardLedger.total || 0)),
+        byChapter: isObj(r.rewardLedger.byChapter) ? r.rewardLedger.byChapter : {} }
+    : { total: 0, byChapter: {} };
   return r;
 }
 function persistSave() {
@@ -15581,6 +16076,7 @@ function persistRunSnapshot() {
     build: { character: G.build.character, weapon: G.build.weapon, ability: G.build.ability,
       relics: G.build.relics.slice(), fusions: G.build.fusions.slice(),
       evos: G.build.evos.slice(), banned: G.build.banned.slice(),
+      origins: Object.assign({}, G.build.origins || {}),
       coinsEarned: G.build.coinsEarned, coinsSpent: G.build.coinsSpent,
       rerollsUsed: G.build.rerollsUsed, weaponUpgrades: G.build.weaponUpgrades,
       relicUpgrades: G.build.relicUpgrades },
@@ -15589,6 +16085,11 @@ function persistRunSnapshot() {
     damageTakenTotal: G.damageTakenTotal, dustRun: G.dustRun || 0,
     reportNodes: G.reportNodes.slice(), finishedWin: finishedWin,
     missionLog: missionManager().log.slice(),
+    items: Object.assign({}, G.items), itemSel: G.itemSel,
+    rewardLedger: G.run.rewardLedger
+      ? { total: G.run.rewardLedger.total,
+          byChapter: Object.assign({}, G.run.rewardLedger.byChapter) }
+      : { total: 0, byChapter: {} },
     pendingMissionRelic: !!G.pendingMissionRelic,
     secretsDoneRun: G.secretsDoneRun.slice(),
     startRelicPending: !!G.startRelicPending
@@ -15623,6 +16124,7 @@ function continueSavedRun() {
   G.build = { character: r.build.character, weapon: r.build.weapon, ability: r.build.ability,
     relics: r.build.relics.slice(), fusions: r.build.fusions.slice(),
     evos: r.build.evos.slice(), banned: r.build.banned.slice(),
+    origins: Object.assign({}, r.build.origins || {}),
     coinsEarned: r.build.coinsEarned || 0, coinsSpent: r.build.coinsSpent || 0,
     rerollsUsed: r.build.rerollsUsed || 0, weaponUpgrades: r.build.weaponUpgrades || 0,
     relicUpgrades: r.build.relicUpgrades || 0 };
@@ -15649,7 +16151,8 @@ function continueSavedRun() {
     available: r.available.slice(), completed: r.completed.slice(),
     optionalDone: r.optionalDone || 0, optionalTotal: r.optionalTotal || 0,
     coinMult: 1, enemyMult: 1, healMult: 1, rewardMult: 1, eliteBonus: 0,
-    tornadoEvery: 0, flyerBoost: false, startedAt: 0 };
+    tornadoEvery: 0, flyerBoost: false, startedAt: 0,
+    rewardLedger: r.rewardLedger || { total: 0, byChapter: {} } };
   modifiers.forEach(function (m) {
     if (m.coinMult) G.run.coinMult *= m.coinMult;
     if (m.enemyMult) G.run.enemyMult *= m.enemyMult;
@@ -15659,6 +16162,7 @@ function continueSavedRun() {
     if (m.tornadoEvery) G.run.tornadoEvery = m.tornadoEvery;
     if (m.flyerBoost) G.run.flyerBoost = true;
   });
+  if (r.items) { G.items = sanitizeItems(r.items); G.itemSel = r.itemSel || "bomba"; }
   G.chapter = r.chapter;
   G.coins = r.coins || 0;
   G.kills = r.kills || 0; G.eliteKills = r.eliteKills || 0;
@@ -16409,6 +16913,7 @@ function padRefreshPrompts(force) {
       pp(padChip("A") + "/" + padPill("LT") + " esquiva") +
       pp(padChip("Y") + "/" + padPill("RB") + " habilidade") +
       pp(padChip("B") + (talk ? " <b>falar</b>" : " falar")) +
+      pp(padPill("L3") + " item · " + padPill("R3") + " troca") +
       pp(padPill("☰") + " pausa") +
       (G.run ? pp(padPill("⧉") + " mapa") : "");
   } else if (ov && ov.id === "mapScreen") {
@@ -16920,6 +17425,8 @@ function padPoll(dt) {
     if (padPressed(PAD_BTN.A) || padPressed(PAD_BTN.LT)) tryDodge();
     if (padPressed(PAD_BTN.Y) || padPressed(PAD_BTN.RB)) tryAbility();
     if (padPressed(PAD_BTN.B) || padPressed(PAD_BTN.LB)) tryTalk();
+    if (padPressed(PAD_BTN.L3)) useItem();
+    if (padPressed(PAD_BTN.R3)) cycleItem();
     if (padPressed(PAD_BTN.MENU)) togglePause();
     else if (padPressed(PAD_BTN.VIEW)) padOpenMapView();
   } else {
@@ -27298,6 +27805,11 @@ function drawExplosions() {
     var swell = 14 + prog * 22 + Math.sin(G.time * 30) * 3;
     R(ex.x - swell / 2, ex.y - swell, swell, swell, prog > 0.7 ? "#ffd166" : "#ff8a3d");
     R(ex.x - swell / 4, ex.y - swell * 0.8, swell / 2, swell / 2, "#fff3dd");
+    if (ex.bomb) {
+      ctx.fillStyle = "#2a1608"; ctx.font = "800 17px Sora, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✸", ex.x, ex.y - swell - 6);
+    }
   });
 }
 function drawPickups() {
@@ -27352,6 +27864,14 @@ function drawPickupOne(pk) {
       R(pk.x - 4, pk.y - 20 + bobY, 8, 28, "#57c7b8");
       ctx.fillStyle = "#ffe9c4"; ctx.font = "800 15px Sora, sans-serif"; ctx.textAlign = "center";
       ctx.fillText("▣", pk.x, pk.y - 28 + bobY);
+    } else if (pk.kind === "consumable") { /* saquinho do consumível */
+      var cdef2 = CONSUMABLES[pk.value] || CONSUMABLES.bomba;
+      ctx.strokeStyle = cdef2.color; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(pk.x, pk.y + 8, 24 + Math.sin(pk.t * 5) * 3, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      R(pk.x - 12, pk.y - 14 + bobY, 24, 22, "#3a2415");
+      R(pk.x - 12, pk.y - 14 + bobY, 24, 6, cdef2.color);
+      ctx.fillStyle = cdef2.color; ctx.font = "800 16px Sora, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(cdef2.icon, pk.x, pk.y - 20 + bobY);
     } else { /* cuia de mate da cura */
       R(pk.x - 10, pk.y - 12 + bobY, 20, 15, "#6b4426");
       R(pk.x - 10, pk.y - 12 + bobY, 20, 5, "#7dd87d");
@@ -29277,14 +29797,17 @@ function guideCards(items) {
 function guideControles() {
   return "<h3>Celular</h3>" +
     "<p>Joystick virtual à esquerda move o personagem (inclinar pouco anda devagar). " +
-    "À direita ficam <b>ATAQUE</b>, <b>ESQUIVA</b> e <b>HABIL.</b> (habilidade); o botão " +
+    "À direita ficam <b>ATAQUE</b>, <b>ESQUIVA</b> e <b>HABIL.</b> (habilidade); a " +
+    "<b>mochila</b> sob as moedas guarda consumíveis de uso único — <b>toque num slot " +
+    "para usar</b> (bomba, garrafa, pimenta, véu). O botão " +
     "<b>FALAR</b> aparece perto de quem tem conversa. O anel ao redor do botão mostra a " +
     "recarga, com os segundos no meio. Tamanho dos botões e sensibilidade do joystick " +
     "ficam nas <b>Configurações</b>.</p>" +
     "<h3>Teclado</h3>" +
     "<p><kbd>WASD</kbd> ou <kbd>setas</kbd> move · <kbd>J</kbd> ou <kbd>Espaço</kbd> ataca " +
     "(segurar repete) · <kbd>K</kbd> ou <kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · " +
-    "<kbd>E</kbd> fala e interage · <kbd>P</kbd> ou <kbd>Esc</kbd> pausa.</p>" +
+    "<kbd>E</kbd> fala e interage · <kbd>Q</kbd> usa o consumível selecionado · " +
+    "<kbd>R</kbd> troca o selecionado · <kbd>P</kbd> ou <kbd>Esc</kbd> pausa.</p>" +
     "<p>Nos menus: <kbd>setas</kbd>/<kbd>WASD</kbd> navega, <kbd>Enter</kbd> ou " +
     "<kbd>Espaço</kbd> confirma, <kbd>Esc</kbd> volta. Na tela de build, as teclas " +
     "<kbd>8</kbd>–<kbd>0</kbd> escolhem o personagem, <kbd>1</kbd>–<kbd>4</kbd> a arma e " +
@@ -29300,6 +29823,7 @@ function guideControles() {
     "(segurar repete) · <span class='xb xb-a'>A</span> ou <span class='xb-pill'>LT</span> " +
     "esquiva · <span class='xb xb-y'>Y</span> ou <span class='xb-pill'>RB</span> habilidade · " +
     "<span class='xb xb-b'>B</span> ou <span class='xb-pill'>LB</span> fala/interage · " +
+    "<span class='xb-pill'>L3</span> usa consumível · <span class='xb-pill'>R3</span> troca · " +
     "<span class='xb-pill'>☰</span> pausa · <span class='xb-pill'>⧉</span> mapa da run.</p>" +
     "<p>Nos menus: D-pad/analógico move o foco, <span class='xb xb-a'>A</span> confirma, " +
     "<span class='xb xb-b'>B</span> volta, <span class='xb-pill'>LB</span>/" +
@@ -29331,6 +29855,10 @@ function guideJornada() {
     "caminhos abertos, e nó vencido não se repete. A run salva sozinha ao chegar no mapa: " +
     "dá para fechar o jogo e <b>Continuar</b> depois, neste aparelho.</p>" +
     "<p>Tipos de nó: " + nodes + ".</p>" +
+    "<p>A rota é gerada com <b>respiro</b>: nó pesado (elite, mini-chefe) nunca aponta só " +
+    "para outro pesado havendo descanso, Firmino ou evento ao lado, o chefe fica sempre " +
+    "no fim do capítulo e as recompensas de moeda têm <b>teto por capítulo</b> — nenhuma " +
+    "run fica abundante demais nem punitiva por azar.</p>" +
     "<p>Cada nó de missão tem um <b>objetivo principal</b> (sempre no alto da tela) e, " +
     "muitas vezes, um <b>objetivo opcional</b> que paga recompensa extra — falhar no " +
     "opcional não trava nada. Combate, elite, mini-chefe e chefe pagam <b>escolha de " +
@@ -29402,6 +29930,16 @@ function guideCombate() {
     "mais que vida cheia: o preparo do inimigo (o brilho e a pausa antes do golpe) é o " +
     "sinal para rolar.</p>" +
     "<h3>Habilidades</h3>" + guideCards(abilities) +
+    "<h3>Mochila — consumíveis de uso único</h3>" +
+    "<p>Item guardado é decisão guardada: cada um tem teto de carga e some ao usar. " +
+    "Você começa com <b>1 bomba</b>; o resto vem de baús da exploração, da banca/caravana " +
+    "do Seu Firmino e de drop raro de elite. Toque no slot, <kbd>Q</kbd> ou " +
+    "<span class='xb-pill'>L3</span> usa; <kbd>R</kbd>/<span class='xb-pill'>R3</span> troca.</p>" +
+    guideCards(CONSUMABLE_IDS.map(function (id) {
+      var d = CONSUMABLES[id];
+      return [d.icon + " " + guideEsc(d.name) + " <span class='guide-note'>(máx. " +
+        d.cap + " · " + d.price + " moedas no Firmino)</span>", guideEsc(d.desc)];
+    })) +
     "<h3>Inimigos especiais</h3>" +
     "<p><b>Elites</b> (★) são versões maiores e mais bravas, com recompensa maior. " +
     "<b>Voadores</b> (carcarás, marimbondos) se leem pela sombra no chão. Quem <b>atira</b> " +
@@ -29420,7 +29958,9 @@ function guideProgressao() {
   var chars = Object.keys(CHARACTERS).map(function (id) {
     var c = CHARACTERS[id], owned = charUnlocked(id);
     return [guideEsc(c.name) + (owned ? "" : " 🔒"),
-      guideEsc(c.desc) + "<br><span class='guide-note'>Vida " + c.hp + " · velocidade " +
+      guideEsc(c.desc) +
+      (c.trivia ? "<br><i>“" + guideEsc(c.trivia) + "”</i>" : "") +
+      "<br><span class='guide-note'>Vida " + c.hp + " · velocidade " +
       c.speed + " · esquiva " + String(c.dodgeCd).replace(".", ",") + "s · sugere " +
       WEAPONS[c.weapon].name + " + " + ABILITIES[c.ability].name +
       (owned ? "." : ". Como libera: " + guideEsc(c.unlockText) + ".") + "</span>"];
@@ -29453,6 +29993,11 @@ function guideProgressao() {
     " famílias</b>, escolhidas depois de combates e elites (ou compradas do Seu Firmino). " +
     "Juntar a mesma família fecha conjunto; pares específicos viram <b>fusão</b> — as duas " +
     "se fundem numa só, mais forte, contando para as duas famílias.</p>" +
+    "<p>Toda relíquia carrega o <b>⟡ selo de origem</b> do bioma onde caiu (nome e cor " +
+    "no cartão e na build) com um efeito menor próprio — um por bioma distinto. E de vez " +
+    "em quando aparece uma <b>☠ maldição</b>: relíquia extrema e opcional que troca uma " +
+    "coisa pela outra (dano pela metade atacando 3× mais rápido, dano ×2,5 andando " +
+    "pesado, vida pela metade com crítico alto). Dá para banir ou pular — aceitar é pacto.</p>" +
     guideCards(families) +
     "<h3>Conquistas e histórico</h3>" +
     "<p>Você já abriu <b>" + achDone + " de " + ACHIEVEMENTS.length + " conquistas</b>. " +
@@ -29716,8 +30261,11 @@ window.__game = {
         kind: G.boss.bossKind, phase: G.boss.bossPhase, x: G.boss.x, y: G.boss.y, alt: G.boss.alt } : null,
       fx: fxList.length, ambientFx: ambientFx.length, particles: G.particles.length,
       relics: G.build.relics.slice(),
+      items: Object.assign({}, G.items), itemSel: G.itemSel,
+      buffT: G.player.buffT, veilT: G.player.veilT,
       build: { character: G.build.character, weapon: G.build.weapon, ability: G.build.ability,
         relics: G.build.relics.slice(), fusions: G.build.fusions.slice(),
+        origins: Object.assign({}, G.build.origins || {}),
         evos: G.build.evos.slice(), banned: G.build.banned.slice(),
         coinsEarned: G.build.coinsEarned, coinsSpent: G.build.coinsSpent,
         familyCounts: familyCounts(),
@@ -29731,6 +30279,7 @@ window.__game = {
         available: G.run.available.slice(), completed: G.run.completed.slice(),
         optionalDone: G.run.optionalDone, optionalTotal: G.run.optionalTotal,
         modifiers: G.run.modifiers.map(function(m){return m.id;}),
+        rewardLedger: G.run.rewardLedger || null,
         route: G.run.chapters.map(function(c){return c.nodes.map(function(n){
           return { id:n.id, type:n.type, mission:n.mission, bossKind:n.bossKind, next:n.next.slice() }; }); }) } : null,
       node: G.node ? { id: G.node.id, type: G.node.type, mission: G.node.mission,
@@ -29806,6 +30355,15 @@ window.__game = {
   openRelics: function () { debugEnsurePlaying(); G.npc.talked = true; openRelics(); },
   addCoins: function (n) { gainCoins(n); updateHUD(); return G.coins; },
   weaponsData: WEAPONS, abilitiesData: ABILITIES, relicsData: RELICS,
+  /* Estudo 40 Mundos */
+  consumablesData: CONSUMABLES, genRulesData: GEN_RULES,
+  sealEffectsData: SEAL_EFFECTS, biomeSeal: biomeSeal,
+  currentBiomeKey: currentBiomeKey, genAudit: genAudit,
+  cappedRewardCoins: cappedRewardCoins,
+  get items() { return Object.assign({}, G.items); },
+  get itemSel() { return G.itemSel; },
+  giveItem: function (id, n) { return addItem(id, n || 1); },
+  useItem: useItem, cycleItem: cycleItem,
   familiesData: FAMILIES, fusionsData: FUSIONS, evosData: WEAPON_EVOS, shopData: SHOP,
   heal: debugHeal,
   killPlayer: debugKillPlayer,
@@ -29991,14 +30549,14 @@ var EXPLORE_ROLE_LABEL = {
   elite: [3900, 1620], boss: [2400, 560]
 };
 var EXPLORE_CHEST_CANON = [
-  { id: "bau_base", x: 2850, y: 2980, kind: "coins", coins: 40 },
-  { id: "bau_hangar", x: 680, y: 2310, kind: "relic" },
-  { id: "bau_secreto", x: 445, y: 1395, kind: "coinsDust", coins: 60, dust: 2 },
-  { id: "bau_arsenal", x: 820, y: 470, kind: "relicDust", dust: 3 },
-  { id: "bau_campo", x: 4080, y: 1500, kind: "coinsHealDust", coins: 80, heal: 40, dust: 2 },
-  { id: "bau_patio", x: 2400, y: 300, kind: "coinsDust", coins: 70, dust: 2 },
-  { id: "bau_vala", x: 4320, y: 2720, kind: "coinsHeal", coins: 45, heal: 35 },
-  { id: "bau_oeste", x: 330, y: 3260, kind: "coinsDust", coins: 35, dust: 1 }
+  { id: "bau_base", x: 2850, y: 2980, kind: "coins", coins: 40, item: "bomba" },
+  { id: "bau_hangar", x: 680, y: 2310, kind: "relic", item: "garrafa" },
+  { id: "bau_secreto", x: 445, y: 1395, kind: "coinsDust", coins: 60, dust: 2, item: "bomba" },
+  { id: "bau_arsenal", x: 820, y: 470, kind: "relicDust", dust: 3, item: "pimenta" },
+  { id: "bau_campo", x: 4080, y: 1500, kind: "coinsHealDust", coins: 80, heal: 40, dust: 2, item: "veu" },
+  { id: "bau_patio", x: 2400, y: 300, kind: "coinsDust", coins: 70, dust: 2, item: "garrafa" },
+  { id: "bau_vala", x: 4320, y: 2720, kind: "coinsHeal", coins: 45, heal: 35, item: "pimenta" },
+  { id: "bau_oeste", x: 330, y: 3260, kind: "coinsDust", coins: 35, dust: 1, item: "bomba" }
 ];
 var EXPLORE_REST_CANON = [
   { id: "descanso_base", x: 2400, y: 3140 },
@@ -30017,6 +30575,10 @@ var EXPLORE_LORE_CANON = [
 /* registros dormentes canônicos: [papel, x, y, modo, extra]
    papel: e0..e4 (5 comuns, com rotação por mapa), x0/x1 (elites),
    m0 (mini-chefe), boss (chefe), rare (elite reforçado noturno) */
+/* respiro na exploração: regiões cheias vizinhas não acordam/agarram
+   todas ao mesmo tempo — teto de acordados e de aggro simultâneo
+   (chefe/mini-chefe/elite/rara e dano do jogador sempre agarram). */
+var EXPLORE_GEN_RULES = { maxAwake: 16, maxAggro: 10, wakeRadius: 900 };
 var EXPLORE_RECORD_CANON = [
   ["e0", 2130, 2220, "patrol", { route: [[2130, 2220], [2670, 2220], [2670, 2680], [2130, 2680]] }],
   ["e2", 2190, 2300, "patrol", { route: [[2190, 2300], [2610, 2300], [2610, 2620], [2190, 2620]], phase: 0.25 }],
@@ -30678,7 +31240,7 @@ function exploreMapDef(idx) {
     chests: EXPLORE_CHEST_CANON.map(function (ch, i) {
       var p = pt(ch.x, ch.y);
       return { id: ch.id, x: p.x, y: p.y, kind: ch.kind, coins: ch.coins,
-        dust: ch.dust, heal: ch.heal, label: c.chests[i] };
+        dust: ch.dust, heal: ch.heal, item: ch.item, label: c.chests[i] };
     }),
     rests: EXPLORE_REST_CANON.map(function (r, i) {
       var p = pt(r.x, r.y);
@@ -30719,10 +31281,29 @@ function exploreSave(idx) {
                          : (SAVE.explore || (SAVE.explore = {}));
   if (!store[k]) store[k] = { regions: 0, chests: [], shortcuts: [],
     rests: [], lore: [], miniboss: false, boss: false, marker: null, lastRest: null,
-    pos: null, cells: [], defeated: [], events: {} };
+    pos: null, cells: [], defeated: [], events: {}, items: null, itemSel: "bomba" };
   return store[k];
 }
 function explorePersist() { if (typeof persistSave === "function") persistSave(); }
+/* teto de recompensa da sessão de exploração (baú/chefe/rara) */
+function exploreCappedCoins(amount) {
+  if (!EXPLORE) return amount;
+  EXPLORE.rewardCoins = EXPLORE.rewardCoins || 0;
+  var cap = (typeof GEN_RULES !== "undefined")
+    ? GEN_RULES.exploreRewardCapSession : 500;
+  var allowed = Math.max(0, Math.min(amount, cap - EXPLORE.rewardCoins));
+  EXPLORE.rewardCoins += allowed;
+  return allowed;
+}
+/* densidade de registros por região (auditoria do respiro, testes) */
+function exploreDensityAudit() {
+  var counts = {};
+  EXPLORE_RECORD_CANON.forEach(function (r) {
+    var role = exploreCanonRegionRole(EXPLORE_MAP_CONTENT[1], r[1], r[2]);
+    counts[role] = (counts[role] || 0) + 1;
+  });
+  return counts;
+}
 function exploreRegionAt(x, y) {
   var def = EXPLORE.def;
   var cp = exploreXformInverse(def.content, x, y);
@@ -30810,6 +31391,8 @@ function startExplore(buildChoice, mapIdx) {
   G.npc.active = false; G.npc.talked = true;
   G.dustRun = 0; G.endRecorded = false; G.statsTimeSaved = 0; G.newAchievements = [];
   if (typeof runMeta === "function" && runMeta("bolso")) gainCoins(40, true);
+  if (sv.items) { G.items = sanitizeItems(sv.items); G.itemSel = sv.itemSel || "bomba"; }
+  else { G.items = starterItems(); G.itemSel = "bomba"; syncExploreItems(); }
   recomputeBuild();
   var rest = exploreRestById(EXPLORE.lastRestId);
   G.player.x = rest.x; G.player.y = rest.y + 90;
@@ -30871,6 +31454,7 @@ function startExplore(buildChoice, mapIdx) {
   $("exploreMapBtn").classList.remove("hidden");
   $("desktopKeys").innerHTML = "<kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · " +
     "<kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> interage · " +
+    "<kbd>Q</kbd> usa item · <kbd>R</kbd> troca item · " +
     "<kbd>M</kbd>/<kbd>Tab</kbd> mapa · <kbd>P</kbd>/<kbd>Esc</kbd> pausa";
   G.state = "playing";
   setControls(true);
@@ -30914,6 +31498,7 @@ function exploreTeardown() {
   var dk = $("desktopKeys");
   if (dk) dk.innerHTML = "<kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · " +
     "<kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala · " +
+    "<kbd>Q</kbd> usa item · <kbd>R</kbd> troca item · " +
     "<kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> som";
   ui.bossWrap.classList.add("hidden");
 }
@@ -31049,6 +31634,13 @@ function exploreDiscoverRegion(silent) {
 function exploreWake(rec) {
   if (!rec.alive || rec.awake) return;
   if (G.enemies.length >= HORDE.maxAlive) return;
+  /* respiro: região cheia vizinha espera — comum não acorda acima do teto */
+  if (rec.mode !== "boss" && rec.mode !== "miniboss" &&
+      rec.mode !== "elite" && rec.mode !== "rare") {
+    var awake = 0;
+    EXPLORE.records.forEach(function (r) { if (r.awake) awake++; });
+    if (awake >= EXPLORE_GEN_RULES.maxAwake) return;
+  }
   var p = G.player;
   var d = Math.hypot(rec.x - p.x, rec.y - p.y);
   var sx = rec.x, sy = rec.y;
@@ -31147,7 +31739,7 @@ function explorePreUpdate(dt) {
     var nightOnly = rec.mode === "night" || rec.mode === "rare";
     if (!rec.awake) {
       if (nightOnly && !night) return;
-      if (dist < 900) exploreWake(rec);
+      if (dist < EXPLORE_GEN_RULES.wakeRadius) exploreWake(rec);
       return;
     }
     var e = rec.entity;
@@ -31158,7 +31750,15 @@ function explorePreUpdate(dt) {
     var aggroR = rec.mode === "boss" ? 620 : rec.mode === "miniboss" ? 560
       : rec.mode === "elite" || rec.mode === "rare" ? 540
       : rec.mode === "ambush" ? 300 : 460;
-    if (!rec.aggro && dist < aggroR && !e.ecoHidden) exploreAggro(rec, "perto");
+    if (!rec.aggro && dist < aggroR && !e.ecoHidden) {
+      /* respiro: aggro por proximidade tem teto (dano sempre agarra) */
+      var aggroNow = 0;
+      EXPLORE.records.forEach(function (r) { if (r.aggro) aggroNow++; });
+      if (aggroNow < EXPLORE_GEN_RULES.maxAggro ||
+          rec.mode === "boss" || rec.mode === "miniboss" ||
+          rec.mode === "elite" || rec.mode === "rare")
+        exploreAggro(rec, "perto");
+    }
     if (rec.aggro) {
       rec.lastSeenT = 0;
       var leash = rec.mode === "boss" || rec.mode === "miniboss" ? 1050 : 900;
@@ -31365,7 +31965,15 @@ function exploreInteract() {
     AudioSys.relic();
     burst(ch.x, ch.y - 10, 26, ["#ffd166", "#57c7b8", "#fff3dd"], 150, 0.8, 5);
     var parts = [];
-    if (ch.coins) { gainCoins(ch.coins); parts.push("+" + ch.coins + " moedas"); }
+    if (ch.coins) {
+      var chestCoins = exploreCappedCoins(ch.coins);
+      gainCoins(chestCoins); parts.push("+" + chestCoins + " moedas");
+    }
+    if (ch.item && CONSUMABLES[ch.item]) {
+      if (addItem(ch.item, 1) > 0)
+        parts.push(CONSUMABLES[ch.item].icon + " " + CONSUMABLES[ch.item].name);
+      else { gainCoins(15); parts.push("+15 moedas (mochila cheia)"); }
+    }
     if (ch.dust) { awardDust(ch.dust, "exploracao"); parts.push("+" + ch.dust + " de Poeira"); }
     if (ch.heal) {
       p.hp = Math.min(p.maxHp, p.hp + ch.heal);
@@ -31470,7 +32078,7 @@ function exploreOnEnemyDeath(e) {
       var first = !sv.boss;
       sv.boss = true; explorePersist();
       var dust = awardDust(first ? 10 : 4, "exploracao-chefe");
-      gainCoins(80);
+      gainCoins(exploreCappedCoins(80));
       addPickup("heal", e.x, e.y, 45);
       unlockAchievement("explorar_chefe");
       if (EXPLORE.mapIdx === 1) unlockAchievement("explorar_general1");
@@ -31484,7 +32092,7 @@ function exploreOnEnemyDeath(e) {
     }
     if (rec.mode === "rare") {
       var rd = awardDust(4, "exploracao-raro");
-      gainCoins(60);
+      gainCoins(exploreCappedCoins(60));
       addPickup("heal", e.x, e.y, 35);
       unlockAchievement("explorar_raro");
       if (EXPLORE.mapIdx === 1) unlockAchievement("explorar_raro1");
@@ -32157,6 +32765,7 @@ if (window.__game) {
     get active() { return exploreActive; },
     get mapOpen() { return exploreMapOpen; },
     enter: function (idx) { exploreDebugEnter(idx || 1); return exploreActive; },
+    density: exploreDensityAudit, genRules: EXPLORE_GEN_RULES,
     data: function (idx) {
       var def = exploreMapDef(idx);
       return { idx: idx, w: def.w, h: def.h, rot: def.content.rot,
@@ -32182,6 +32791,8 @@ if (window.__game) {
         aggro: EXPLORE.records.filter(function (r) { return r.aggro; }).length,
         enemiesAlive: G.enemies.filter(function (e) { return !e.dead; }).length,
         chunks: exploreChunkOrder.length, gateOpen: EXPLORE.gateOpen,
+        secretOpen: EXPLORE.secretOpen, items: Object.assign({}, G.items),
+        rewardCoins: EXPLORE.rewardCoins || 0,
         env: G.env ? G.env.mech : null,
         hazards: (G.hazards || []).length,
         caravan: [Math.round(EXPLORE.caravan.x), Math.round(EXPLORE.caravan.y)],
