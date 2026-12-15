@@ -69,6 +69,33 @@
     to { box-shadow: 0 0 10px 2px rgba(255,138,61,.75); } }
   body.reduced-fx .item-slot.active { animation: none; }
   @media (prefers-reduced-motion: reduce) { .item-slot.active { animation: none; } }
+  /* armas temporárias de horda: pílula fixa (não empurra mochila/HUD) */
+  #tempWeaponHud { position:fixed; left:50%; top:calc(150px + env(safe-area-inset-top, 0px));
+    transform:translateX(-50%); z-index:26; width:min(92vw, 430px); pointer-events:none;
+    background:rgba(18,10,6,.88); border:2px solid var(--temp-color,#ffd166);
+    box-shadow:0 0 0 2px rgba(13,7,4,.65), 4px 4px 0 rgba(0,0,0,.45);
+    padding:7px 11px 8px; color:#fff3dd; text-align:center; }
+  #tempWeaponHud .temp-top { display:flex; justify-content:center; align-items:baseline;
+    gap:10px; flex-wrap:wrap; font-family:"Press Start 2P", monospace; }
+  #tempWeaponName { font-size:10px; line-height:1.5; color:var(--temp-color,#ffd166);
+    text-shadow:2px 2px 0 #000; }
+  #tempWeaponTime { font-size:13px; color:#fff3dd; text-shadow:2px 2px 0 #000; }
+  #tempWeaponMeta { font-size:11px; font-weight:800; letter-spacing:.4px; color:#e8d3ae;
+    text-shadow:1px 1px 0 #000; margin-top:2px; }
+  #tempWeaponBarWrap { height:7px; margin-top:6px; background:rgba(0,0,0,.72);
+    border:1px solid rgba(255,233,196,.55); overflow:hidden; }
+  #tempWeaponBar { height:100%; width:100%; background:var(--temp-color,#ffd166);
+    transform-origin:left; transform:scaleX(1); }
+  #tempWeaponHud.urgent { border-color:#ff6b4a; }
+  #tempWeaponHud.urgent #tempWeaponTime { color:#ffb3a3; }
+  @media (max-width:640px) {
+    #tempWeaponHud { top:calc(226px + env(safe-area-inset-top, 0px)); padding:6px 9px 7px; }
+    #tempWeaponName { font-size:9px; } #tempWeaponTime { font-size:12px; }
+    #tempWeaponMeta { font-size:10.5px; }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #tempWeaponHud { top:calc(82px + env(safe-area-inset-top, 0px)); width:min(62vw,430px); }
+  }
   /* trívia curta do personagem na tela de build (narrativa indireta) */
   .char-card .trivia { margin-top: 8px; font-size: 12px; font-style: italic; line-height: 1.45;
     color: #c9ab7d; }
@@ -1397,6 +1424,12 @@
     </div>
   </div>
 
+  <div id="tempWeaponHud" class="hidden" role="status" aria-live="polite" aria-label="Arma temporária ativa">
+    <div class="temp-top"><span id="tempWeaponName">ARMA TEMPORÁRIA</span><span id="tempWeaponTime">10,0s</span></div>
+    <div id="tempWeaponMeta">Segure o ataque</div>
+    <div id="tempWeaponBarWrap" aria-hidden="true"><div id="tempWeaponBar"></div></div>
+  </div>
+
   <canvas id="minimap25" class="hidden" width="288" height="216" aria-label="Minimapa da exploração 2.5D"></canvas>
 
   <div id="defenseWrap" class="hidden">
@@ -1429,7 +1462,7 @@
     <div class="touch-btns">
       <button class="tbtn" id="btnAbility" type="button" aria-label="Usar habilidade"><span class="tbtn-label">HABIL.</span><span class="cd-num" id="cdAbility"></span></button>
       <button class="tbtn" id="btnDodge" type="button" aria-label="Esquivar"><span class="tbtn-label">ESQUIVA</span><span class="cd-num" id="cdDodge"></span></button>
-      <button class="tbtn" id="btnAttack" type="button" aria-label="Atacar"><span class="tbtn-label">ATAQUE</span></button>
+      <button class="tbtn" id="btnAttack" type="button" aria-label="Atacar"><span class="tbtn-label" id="attackLabel">ATAQUE</span></button>
     </div>
   </div>
 
@@ -1901,6 +1934,12 @@
       <button type="button" data-dbg="ability">Usar habilidade</button>
       <button type="button" data-dbg="coins">+100 moedas</button>
       <button type="button" data-dbg="weapon">Trocar arma</button>
+      <button type="button" data-dbg="tempLaser">Arma temp.: Laser do Farol</button>
+      <button type="button" data-dbg="tempShock">Arma temp.: Choque do Cercado</button>
+      <button type="button" data-dbg="tempGrenade">Arma temp.: Lança-granada</button>
+      <button type="button" data-dbg="tempTotal">Arma temp.: Explosão Total</button>
+      <button type="button" data-dbg="tempDrop">Arma temp.: soltar no mapa</button>
+      <button type="button" data-dbg="tempHorde">Arma temp.: forçar gatilho de horda</button>
       <button type="button" data-dbg="heal">Curar</button>
       <button type="button" data-dbg="kill">Matar jogador</button>
       <button type="button" data-dbg="stress40">Teste: 40 inimigos</button>
@@ -1955,7 +1994,9 @@ var ui = {
   cdDodge: $("cdDodge"), cdAbility: $("cdAbility"),
   coinNum: $("coinNum"), abilityRow: $("abilityRow"), btnAbility: $("btnAbility"),
   itemSlots: document.querySelectorAll("#itemBar .item-slot"),
-  btnAttack: $("btnAttack"), btnDodge: $("btnDodge"), btnTalk: $("btnTalk"),
+  btnAttack: $("btnAttack"), attackLabel: $("attackLabel"), btnDodge: $("btnDodge"), btnTalk: $("btnTalk"),
+  tempHud: $("tempWeaponHud"), tempName: $("tempWeaponName"), tempTime: $("tempWeaponTime"),
+  tempMeta: $("tempWeaponMeta"), tempBar: $("tempWeaponBar"),
   dialogue: $("dialogue"), dlgText: $("dlgText"),
   start: $("startScreen"), relic: $("relicScreen"), relicGrid: $("relicGrid"), relicKicker: $("relicKicker"),
   pause: $("pauseScreen"), end: $("endScreen"), mute: $("muteBtn"),
@@ -2881,7 +2922,7 @@ function updateSmears(dt) {
   if (!G || G.state !== "playing") return;
   var p = G.player;
   p._smearT = (p._smearT || 0) - dt;
-  if (p.atkT > 0 && p.weapon !== "estilingue" && p._smearT <= 0) {
+  if (p.atkT > 0 && !G.tempWeapon && p.weapon !== "estilingue" && p._smearT <= 0) {
     p._smearT = 0.03;
     pushSmear("player", p.x, p.y, p.facing, p.curRange || 74,
       p.weapon === "enxada" ? "#c4ccd2" : "#ffe9c4", 0.15);
@@ -2970,10 +3011,14 @@ function aimThreatBonus(c) {
 function updateAimTrack(dt) {
   if (!G) return;
   var p = G.player;
-  if (G.state !== "playing" || p.dead || p.weapon !== "estilingue") {
+  var tempDef = G.tempWeapon ? TEMP_WEAPONS[G.tempWeapon.id] : null;
+  if (G.state !== "playing" || p.dead ||
+      (!tempDef && p.weapon !== "estilingue")) {
     p.aimTrackT = 0; p.aimTrackRef = null; return;
   }
-  var W = WEAPONS[p.weapon];
+  var W = tempDef ? { range: tempDef.range +
+      (p.mods ? p.mods.rangeAdd || 0 : 0), projSpeed: 900 }
+    : WEAPONS[p.weapon];
   var iv = inputVector();
   var desired = (typeof PAD !== "undefined" && PAD.aimActive) ? PAD.aimAng
     : iv.len > 0.25 ? Math.atan2(iv.y, iv.x) : p.facing;
@@ -3011,7 +3056,8 @@ function updateAimTrack(dt) {
 }
 function drawAimGuide() {
   var p = G.player;
-  if (p.weapon !== "estilingue" || !p.aimTrackRef || p.aimTrackRef.dead ||
+  if ((!G.tempWeapon && p.weapon !== "estilingue") ||
+      !p.aimTrackRef || p.aimTrackRef.dead ||
       !(p.aimTrackT > 0)) return;
   if (!(typeof attackHeld !== "undefined" && attackHeld) &&
       !(typeof PAD !== "undefined" && PAD.attackHeld) &&
@@ -4367,7 +4413,8 @@ function newPlayer() {
     iframes: 0, flash: 0, kx: 0, ky: 0, armor: 0, dead: false, tornadoCd: 0, fireCd: 0,
     weapon: "facao", ability: "grito", abilityCd: 0, abilityCdMax: 18, shield: 0,
     mods: null, flags: {}, afterDodgeT: 0, fireTrailT: 0, shieldRegenT: 0, reviveUsed: false,
-    ropeT: 0, ropeX: 0, ropeY: 0, shotSeq: 0, buffT: 0, veilT: 0
+    ropeT: 0, ropeX: 0, ropeY: 0, shotSeq: 0, buffT: 0, veilT: 0,
+    tempAimAng: -Math.PI / 2, tempAimRef: null
   };
 }
 /* Pools (Fase 1): partículas, textos de dano e inimigos são reaproveitados
@@ -4420,6 +4467,8 @@ function resetGame() {
     dlgIdx: 0, relicsTaken: [], boss: null, bannerToken: 0, hitStop: 0,
     coins: 0, tornadoKills: 0, eliteKills: 0,
     pickups: [], projectiles: [], firePatches: [], explosions: [],
+    tempWeapon: null, tempDrops: [], tempShots: [], tempFx: [],
+    tempDirector: null,
     hazards: [], debris: [], env: null, campaignMap: 0,
     tornado: null, intermission: null, blackoutT: 0, specialIdx: 0,
     waveEventFired: {}, tornadoFired: false, bossTornadoFired: false,
@@ -4443,6 +4492,7 @@ function resetGame() {
     dustRun: 0, endRecorded: false, statsTimeSaved: 0, newAchievements: []
   };
   ANIM_CORPSES.length = 0;
+  G.tempDirector = newTempWeaponDirector();
   G.eventDirector = newEventDirectorState();
   G.missionManager = newMissionManagerState();
   G.secretTrack = newSecretTrack();
@@ -4687,6 +4737,1001 @@ if (ui.itemSlots) ui.itemSlots.forEach(function (slot) {
   });
 });
 
+
+/* ===== Armas temporárias de horda =====
+   Quando a pressão da horda cruza o limiar declarado, 1–2 armas surgem
+   no mapa (feixe + ícone + seta fora da tela). Passar por cima troca a
+   arma da build por EXATOS 10s de jogo; depois ela volta sozinha.
+   Não entra na mochila, não salva, não muda relíquia/evolução: combo,
+   crítico, queimadura, empurrão e maldições continuam valendo pela
+   build (o dano escala com p.dmg, com teto declarado). Toque, teclado
+   e Xbox usam o mesmo botão de ataque segurado; mira assistida é a
+   mesma do estilingue (cone + correção limitada + analógico direito).
+   Valores = hipóteses de balanceamento para teste no aparelho. */
+var TEMP_WEAPONS = {
+  laser: { id: "laser", name: "Laser do Farol", short: "LASER", icon: "⌁",
+    color: "#ff4d6d", color2: "#ffd166", weight: 34, dur: 10,
+    range: 560, dps: 118, tick: 0.1, pulse: 0.45, width: 17,
+    bossMult: 0.55, eliteMult: 0.8, cd: 0.12,
+    desc: "Segure o ataque: feixe contínuo perfurante na mira, dano por segundo em tudo que cruzar a linha. Parede corta o feixe; chefe recebe menos." },
+  choque: { id: "choque", name: "Choque do Cercado", short: "CHOQUE", icon: "⚡",
+    color: "#7dd8ff", color2: "#fff3dd", weight: 30, dur: 10,
+    range: 450, chainRange: 198, maxTargets: 6, dmg: 56, cd: 0.62,
+    stun: 0.55, bossSlow: 0.9,
+    desc: "Arco elétrico que salta entre até 6 inimigos próximos, com dano caindo a cada salto e atordoamento breve (chefe só fica lento)." },
+  granada: { id: "granada", name: "Lança-granada do Mascate", short: "GRANADA", icon: "✸",
+    color: "#ff8a3d", color2: "#ffd166", weight: 32, dur: 10,
+    range: 520, radius: 136, dmg: 96, obstacleDmg: 160, playerDmg: 10,
+    cd: 0.78, flight: 0.62,
+    desc: "Granada em arco até o alvo mirado, com círculo telegrafado no chão e explosão em área. Fique fora do círculo: ela também machuca você um pouco." },
+  total: { id: "total", name: "Explosão Total da Fronteira", short: "TOTAL", icon: "☀",
+    color: "#ffd166", color2: "#ff6b4a", weight: 4, dur: 10,
+    range: 580, radius: 312, dmg: 248, obstacleDmg: 270, playerDmg: 0,
+    cd: 1.05, flight: 0.78, shots: 3,
+    desc: "Raríssima: só 3 tiros de explosão enorme que limpa a tela próxima. Não machuca você; a tremida respeita o ajuste de tremida e clarões." }
+};
+var TEMP_WEAPON_IDS = Object.keys(TEMP_WEAPONS);
+var TEMP_RULES = {
+  duration: 10, dropLife: 18, pickupRadius: 44, spawnGrace: 0.35,
+  cooldown: 42, initialCooldown: 5, checkEvery: 0.25,
+  maxDrops: 2, maxPerContext: 2, secondDropChance: 0.45,
+  nodeAlive: 8, nodeTotal: 12, nodeScore: 11, nodeSecondScore: 18,
+  exploreAggro: 6, exploreScore: 7.5, exploreSecondAggro: 9,
+  rearmFrac: 0.62, dmgScaleMin: 0.75, dmgScaleMax: 1.65,
+  totalWeight: 4 /* em 100: Explosão Total é ~4% dos surgimentos */
+};
+function newTempWeaponDirector() {
+  return { cooldown: TEMP_RULES.initialCooldown, checkT: 0.4, armed: true,
+    contextKey: "", contextSpawns: 0, spawned: 0, picked: 0, kills: 0,
+    expiredDrops: 0, lastId: null, lastReason: "aguardando horda",
+    lastPressure: null, seq: 0 };
+}
+function tempDirector() {
+  if (!G.tempDirector) G.tempDirector = newTempWeaponDirector();
+  return G.tempDirector;
+}
+function tempRandom() {
+  return (typeof gameRandom === "function") ? gameRandom() : Math.random();
+}
+function tempInExplore() {
+  return typeof exploreActive !== "undefined" && exploreActive &&
+    typeof EXPLORE !== "undefined" && !!EXPLORE;
+}
+function tempContextKey() {
+  if (tempInExplore())
+    return "explore" + EXPLORE.mapIdx + ":" + (EXPLORE.region || "-") +
+      (typeof proj25On === "function" && proj25On() ? ":25" : "");
+  if (G.node) return "node:" + G.node.id + ":w" + (G.nodeWave || 0);
+  if (G.wave) return "wave:" + G.wave;
+  return "arena";
+}
+function tempPressure() {
+  var alive = 0, elites = 0, bosses = 0;
+  G.enemies.forEach(function (e) {
+    if (e.dead) return;
+    alive++;
+    if (e.elite || e.ecoCat === "elite" || e.ecoCat === "miniboss") elites++;
+    if (e.type === "boss" || (e.type && e.type.indexOf("boss_") === 0) ||
+        e.dynamicEventRole === "eventBoss") bosses++;
+  });
+  var queue = G.queue ? G.queue.length : 0;
+  var special = G.queue ? G.queue.filter(function (q) { return !!q.event; }).length : 0;
+  var eventOn = typeof dynamicEventActive === "function" && dynamicEventActive();
+  if (tempInExplore()) {
+    var awake = 0, aggro = 0;
+    EXPLORE.records.forEach(function (r) {
+      if (!r.alive) return;
+      if (r.awake) awake++;
+      if (r.aggro) aggro++;
+    });
+    var exScore = aggro + awake * 0.2 + bosses * 1.5 + (eventOn ? 1.5 : 0);
+    return { mode: proj25On() ? "explore25" : "explore", alive: alive,
+      queue: queue, total: alive + queue, awake: awake, aggro: aggro,
+      elites: elites, bosses: bosses, score: exScore,
+      high: aggro >= TEMP_RULES.exploreAggro || exScore >= TEMP_RULES.exploreScore,
+      second: aggro >= TEMP_RULES.exploreSecondAggro };
+  }
+  var score = alive + queue * 0.55 + elites * 1.2 + bosses * 4 +
+    special * 2 + (eventOn ? 2.5 : 0);
+  return { mode: G.node ? "node" : "wave", alive: alive, queue: queue,
+    total: alive + queue, awake: alive, aggro: alive, elites: elites,
+    bosses: bosses, score: score,
+    high: alive >= TEMP_RULES.nodeAlive || alive + queue >= TEMP_RULES.nodeTotal ||
+      score >= TEMP_RULES.nodeScore,
+    second: score >= TEMP_RULES.nodeSecondScore || alive >= 16 };
+}
+function tempRollWeaponId(excludeId) {
+  var total = 0, id;
+  TEMP_WEAPON_IDS.forEach(function (k) {
+    if (k !== excludeId) total += TEMP_WEAPONS[k].weight;
+  });
+  var roll = tempRandom() * total;
+  for (var i = 0; i < TEMP_WEAPON_IDS.length; i++) {
+    id = TEMP_WEAPON_IDS[i];
+    if (id === excludeId) continue;
+    roll -= TEMP_WEAPONS[id].weight;
+    if (roll <= 0) return id;
+  }
+  return "laser";
+}
+function tempReachable(x, y) {
+  /* BFS local em grade de 40px a partir do jogador: o ponto precisa ser
+     alcançável a pé (parede/água/altura 2.5D contam), não só livre. */
+  var p = G.player, cell = 40, R = 760;
+  var x0 = Math.max(WORLD.margin, Math.floor((p.x - R) / cell) * cell);
+  var y0 = Math.max(WORLD.margin, Math.floor((p.y - R) / cell) * cell);
+  var x1 = Math.min(WORLD.w - WORLD.margin, p.x + R);
+  var y1 = Math.min(WORLD.h - WORLD.margin, p.y + R);
+  var gw = Math.max(1, Math.ceil((x1 - x0) / cell));
+  var gh = Math.max(1, Math.ceil((y1 - y0) / cell));
+  function gxOf(wx) { return Math.floor((wx - x0) / cell); }
+  function gyOf(wy) { return Math.floor((wy - y0) / cell); }
+  var sx = gxOf(p.x), sy = gyOf(p.y), tx = gxOf(x), ty = gyOf(y);
+  if (tx < 0 || ty < 0 || tx >= gw || ty >= gh) return false;
+  var seen = {}, queue = [[sx, sy]];
+  seen[sx + "," + sy] = 1;
+  var guard = 0;
+  while (queue.length && guard++ < 2600) {
+    var cur = queue.shift(), cx = cur[0], cy = cur[1];
+    if (Math.abs(cx - tx) <= 1 && Math.abs(cy - ty) <= 1) return true;
+    var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (var d = 0; d < 4; d++) {
+      var nx = cx + dirs[d][0], ny = cy + dirs[d][1];
+      if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+      var key = nx + "," + ny;
+      if (seen[key]) continue;
+      var wx = x0 + nx * cell + cell / 2, wy = y0 + ny * cell + cell / 2;
+      if (collides(wx, wy, 15)) { seen[key] = 1; continue; }
+      if (typeof proj25On === "function" && proj25On() &&
+          typeof height25StepOk === "function" &&
+          !height25StepOk({ x: x0 + cx * cell + 20, y: y0 + cy * cell + 20 }, wx, wy)) {
+        seen[key] = 1; continue;
+      }
+      seen[key] = 1;
+      queue.push([nx, ny]);
+    }
+  }
+  return false;
+}
+function tempPointScore(x, y, avoid) {
+  var p = G.player;
+  if (collides(x, y, 18)) return -Infinity;
+  var d = Math.hypot(x - p.x, y - p.y);
+  var minD = tempInExplore() ? 210 : 180, maxD = tempInExplore() ? 560 : 470;
+  if (d < minD || d > maxD) return -Infinity;
+  if (avoid && Math.hypot(x - avoid.x, y - avoid.y) < 230) return -Infinity;
+  for (var i = 0; i < G.tempDrops.length; i++)
+    if (Math.hypot(x - G.tempDrops[i].x, y - G.tempDrops[i].y) < 200)
+      return -Infinity;
+  var score = 100 - Math.abs(d - 300) * 0.12;
+  if (!lineBlocked(p.x, p.y, x, y, 12)) score += 34; /* visível/alcançável reto */
+  G.enemies.forEach(function (e) {
+    if (e.dead) return;
+    var ed = Math.hypot(x - e.x, y - e.y);
+    if (ed < 62) score -= 90;
+    else if (ed < 120) score -= 22;
+  });
+  (G.firePatches || []).forEach(function (fp) {
+    if (Math.hypot(x - fp.x, y - fp.y) < fp.r + 42) score -= 70;
+  });
+  (G.hazards || []).forEach(function (hz) {
+    if (Math.hypot(x - hz.x, y - hz.y) < (hz.r || 40) + 42) score -= 70;
+  });
+  (G.explosions || []).forEach(function (ex) {
+    if (Math.hypot(x - ex.x, y - ex.y) < ex.r + 50) score -= 90;
+  });
+  if (G.tornado && Math.hypot(x - G.tornado.x, y - G.tornado.y) < G.tornado.radius + 80)
+    score -= 90;
+  if (G.defense && Math.hypot(x - G.defense.x, y - G.defense.y) < G.defense.r + 56)
+    score -= 60;
+  if (G.npc && G.npc.active && Math.hypot(x - G.npc.x, y - G.npc.y) < 80)
+    score -= 60;
+  if (typeof proj25On === "function" && proj25On() &&
+      typeof height25LevelAt === "function" &&
+      height25LevelAt(x, y) !== height25LevelAt(p.x, p.y)) score -= 26;
+  return score;
+}
+function tempFindDropPoint(avoid) {
+  var p = G.player, cands = [];
+  for (var i = 0; i < 56; i++) {
+    var a = tempRandom() * Math.PI * 2;
+    var dist = 190 + tempRandom() * (tempInExplore() ? 350 : 280);
+    var x = clampWorld(p.x + Math.cos(a) * dist, 30);
+    var y = clampWorldY(p.y + Math.sin(a) * dist, 30);
+    var sc = tempPointScore(x, y, avoid);
+    if (sc > -Infinity) cands.push({ x: x, y: y, score: sc });
+  }
+  /* anéis de reserva ao redor do jogador (mapa apertado não trava o drop) */
+  [240, 320, 410, 500].forEach(function (dist) {
+    for (var k = 0; k < 12; k++) {
+      var a2 = k / 12 * Math.PI * 2 + dist * 0.01;
+      var x2 = clampWorld(p.x + Math.cos(a2) * dist, 30);
+      var y2 = clampWorldY(p.y + Math.sin(a2) * dist, 30);
+      var sc2 = tempPointScore(x2, y2, avoid);
+      if (sc2 > -Infinity) cands.push({ x: x2, y: y2, score: sc2 - 8 });
+    }
+  });
+  cands.sort(function (a, b) { return b.score - a.score; });
+  for (var j = 0; j < Math.min(10, cands.length); j++)
+    if (tempReachable(cands[j].x, cands[j].y)) return cands[j];
+  return null;
+}
+function tempSpawnDrop(id, opts) {
+  opts = opts || {};
+  if (!TEMP_WEAPONS[id] || G.tempDrops.length >= TEMP_RULES.maxDrops) return null;
+  var pt = (opts.x !== undefined) ? { x: opts.x, y: opts.y }
+    : tempFindDropPoint(opts.avoid || null);
+  if (!pt) return null;
+  var dir = tempDirector();
+  var drop = { id: id, x: pt.x, y: pt.y, t: tempRandom() * 6, age: 0,
+    life: TEMP_RULES.dropLife, grace: TEMP_RULES.spawnGrace,
+    seq: ++dir.seq, forced: !!opts.forced };
+  G.tempDrops.push(drop);
+  dir.spawned++;
+  dir.lastId = id;
+  var def = TEMP_WEAPONS[id];
+  burst(pt.x, pt.y - 10, SETTINGS.reducedFx ? 10 : 24,
+    [def.color, def.color2, "#fff3dd"], 150, 0.7, 4);
+  floater(G.player.x, G.player.y - 74,
+    def.icon + " " + def.short + " NO MAPA — 10s ao pegar", def.color, 16);
+  floater(pt.x, pt.y - 58, def.icon + " " + def.name + " · 10s", def.color, 15);
+  if (typeof AudioSys !== "undefined") {
+    AudioSys.tone(587, 0.16, "triangle", 0.06, 880);
+    setTimeout(function () { AudioSys.tone(880, 0.2, "triangle", 0.055, 1174); }, 110);
+  }
+  if (typeof padRumble === "function") padRumble("collect");
+  updateHUD();
+  return drop;
+}
+function tempTriggerHorde(force) {
+  var dir = tempDirector(), pr = tempPressure();
+  dir.lastPressure = pr;
+  if (!force) {
+    if (G.state !== "playing" || G.player.dead || G.intermission) return null;
+    if (G.npc.active && !G.npc.talked) return null;
+    if (!pr.high || dir.cooldown > 0) return null;
+    if (G.tempWeapon || G.tempDrops.length >= TEMP_RULES.maxDrops) return null;
+    var key = tempContextKey();
+    if (dir.contextKey !== key) { dir.contextKey = key; dir.contextSpawns = 0; }
+    if (dir.contextSpawns >= TEMP_RULES.maxPerContext) return null;
+  }
+  var firstId = tempRollWeaponId(null);
+  var first = tempSpawnDrop(firstId, { forced: !!force });
+  if (!first) { dir.lastReason = "sem ponto válido alcançável"; return null; }
+  dir.contextSpawns++;
+  dir.cooldown = TEMP_RULES.cooldown;
+  dir.armed = false;
+  dir.lastReason = force ? "gatilho forçado (debug)"
+    : "horda " + pr.alive + " vivos + " + pr.queue + " na fila";
+  var made = [first];
+  if ((force || pr.second) && tempRandom() < TEMP_RULES.secondDropChance &&
+      dir.contextSpawns < TEMP_RULES.maxPerContext) {
+    var second = tempSpawnDrop(tempRollWeaponId(firstId),
+      { avoid: first, forced: !!force });
+    if (second) { made.push(second); dir.contextSpawns++; }
+  }
+  updateHUD();
+  return made;
+}
+function tempDamageScale() {
+  var p = G.player;
+  return Math.max(TEMP_RULES.dmgScaleMin,
+    Math.min(TEMP_RULES.dmgScaleMax, (p.dmg || 24) / 24));
+}
+function tempComboMult(step) {
+  var W = WEAPONS[G.build.weapon] || WEAPONS.facao;
+  var m = W.combo[step] || 1;
+  if (step === 2 && G.player.mods) m *= G.player.mods.thirdMult || 1;
+  return m;
+}
+function tempAdvanceCombo() {
+  var p = G.player, step = p.comboStep;
+  p.atkStep = step;
+  p.comboShown = step + 1;
+  p.comboStep = (step + 1) % 3;
+  p.comboTimer = BALANCE.player.comboWindow * (p.flags.comboLong ? 1.5 : 1);
+  var bonus = 1;
+  if (p.afterDodgeT > 0) {
+    bonus = 1 + (p.mods ? p.mods.afterDodge : 0);
+    p.afterDodgeT = 0;
+  }
+  if (step === 2 && p.flags.miniWhirl3) {
+    burst(p.x, p.y, 16, ["#bfe8e0", "#57c7b8", "#e2c491"], 190, 0.5, 4);
+    G.enemies.slice().forEach(function (e) {
+      if (e.dead || e.state === "spawn") return;
+      var d = Math.hypot(e.x - p.x, e.y - p.y);
+      if (d < 132 + e.r) {
+        var a = Math.atan2(e.y - p.y, e.x - p.x);
+        e.kx += Math.cos(a) * 320; e.ky += Math.sin(a) * 320;
+        damageEnemy(e, 10, a, 0, "wind");
+      }
+    });
+  }
+  return { step: step, mult: tempComboMult(step) * bonus };
+}
+function equipTempWeapon(id, opts) {
+  opts = opts || {};
+  var def = TEMP_WEAPONS[id];
+  if (!def || !G || G.player.dead) return null;
+  var p = G.player;
+  G.tempWeapon = { id: id, t: def.dur, dur: def.dur, cd: 0, tickT: 0,
+    pulseT: 0, comboMult: 1, comboStep: 0, beam: null, beamGrace: 0,
+    soundT: 0, shotsLeft: def.shots || Infinity, fired: 0,
+    pickedAt: G.time, forced: !!opts.forced };
+  p.atkCd = Math.min(p.atkCd, 0.12);
+  p.atkCdMax = def.cd;
+  p.atkT = 0; p.lungeX = 0; p.lungeY = 0;
+  tempDirector().picked++;
+  burst(p.x, p.y - 14, SETTINGS.reducedFx ? 12 : 28,
+    [def.color, def.color2, "#fff3dd"], 190, 0.65, 4);
+  floater(p.x, p.y - 66, def.icon + " " + def.short + " · 10s!", def.color, 18);
+  floater(p.x, p.y - 44,
+    id === "laser" ? "Segure o ataque — feixe perfurante"
+    : id === "choque" ? "Ataque: arco que salta e atordoa"
+    : id === "granada" ? "Ataque: granada em área telegrafada"
+    : "Só 3 tiros enormes — mire na horda", "#fff3dd", 13);
+  if (typeof AudioSys !== "undefined") {
+    AudioSys.tone(440, 0.14, "square", 0.045, 880);
+    setTimeout(function () { AudioSys.tone(880, 0.18, "square", 0.04, 1320); }, 90);
+  }
+  if (typeof padRumble === "function") padRumble("collect");
+  if (p.anim) { p.anim.pop.impulse(2.2 * animAmp()); animSquashHold(p, 0.12, 0.08); }
+  updateHUD();
+  return G.tempWeapon;
+}
+function expireTempWeapon(reason, silent) {
+  if (!G || !G.tempWeapon) return false;
+  var def = TEMP_WEAPONS[G.tempWeapon.id], p = G.player;
+  G.tempWeapon = null;
+  if (typeof recomputeBuild === "function" && G.build) recomputeBuild();
+  p.atkCd = Math.min(p.atkCd, 0.18);
+  if (!silent && !p.dead) {
+    floater(p.x, p.y - 58,
+      def.icon + " acabou — voltou " + WEAPONS[G.build.weapon].name,
+      "#e8d3ae", 14);
+    burst(p.x, p.y - 12, 12, [def.color, "#e2c491"], 110, 0.45, 3);
+    if (typeof AudioSys !== "undefined")
+      AudioSys.tone(660, 0.16, "triangle", 0.045, 392);
+  }
+  updateHUD();
+  return true;
+}
+function clearTempWeapons(silent) {
+  if (!G) return;
+  if (G.tempWeapon) expireTempWeapon("limpeza", silent !== false);
+  G.tempDrops = []; G.tempShots = []; G.tempFx = [];
+  updateHUD();
+}
+function tempDesiredAngle() {
+  var p = G.player, iv = inputVector();
+  return (typeof PAD !== "undefined" && PAD.aimActive) ? PAD.aimAng
+    : iv.len > 0.25 ? Math.atan2(iv.y, iv.x) : p.facing;
+}
+function tempAim(range, cone) {
+  var p = G.player, desired = tempDesiredAngle();
+  var sticky = p.aimT > 0 ? p.aimUid : null;
+  var best = chooseAimTarget(G.enemies, p.x, p.y, desired, range, cone, sticky);
+  var coreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+  if (coreEv) {
+    var cand = { x: coreEv.core.x, y: coreEv.core.y, r: coreEv.core.r, uid: -1 };
+    var pick = chooseAimTarget([cand], p.x, p.y, desired, range, cone, sticky);
+    if (pick && (!best || Math.hypot(cand.x - p.x, cand.y - p.y) <
+        Math.hypot(best.x - p.x, best.y - p.y))) best = cand;
+  }
+  var ang = desired;
+  if (best) {
+    var targetAng = Math.atan2(best.y - p.y, best.x - p.x);
+    var corr = Math.max(-AIM_ASSIST.rangedMaxCorrection,
+      Math.min(AIM_ASSIST.rangedMaxCorrection, angleDiff(targetAng, desired)));
+    ang = desired + corr;
+    p.aimRef = best; p.aimUid = best.uid; p.aimT = AIM_ASSIST.memory;
+    p.aimCorrection = corr;
+  }
+  p.facing = ang;
+  p.tempAimAng = ang;
+  p.tempAimRef = best;
+  return { ang: ang, target: best, desired: desired };
+}
+function tempAttackHeld() {
+  return !!((typeof attackHeld !== "undefined" && attackHeld) ||
+    (typeof keys !== "undefined" && (keys["j"] || keys[" "])) ||
+    (typeof PAD !== "undefined" && PAD.attackHeld));
+}
+function tempPushFx(fx) {
+  G.tempFx.push(fx);
+  if (G.tempFx.length > 14) G.tempFx.splice(0, G.tempFx.length - 14);
+}
+function tempLaserFire(dt, combo) {
+  var tw = G.tempWeapon, def = TEMP_WEAPONS.laser, p = G.player;
+  var range = def.range + (p.mods ? p.mods.rangeAdd || 0 : 0);
+  var aim = tempAim(range, AIM_ASSIST.rangedCone);
+  var ox = p.x, oy = p.y - 14;
+  var dx = Math.cos(aim.ang), dy = Math.sin(aim.ang);
+  var endD = range, hitOb = null;
+  for (var d = 34; d <= range; d += 18) {
+    var sx = ox + dx * d, sy = oy + dy * d;
+    if (collides(sx, sy, 4, true)) { endD = Math.max(30, d - 10); hitOb = obstacleAt(sx, sy, 8); break; }
+  }
+  var hits = [];
+  G.enemies.forEach(function (e) {
+    if (e.dead || e.state === "spawn" || e.burrowed) return;
+    var ex = e.x - ox, ey = (e.y - 10) - oy;
+    var t = ex * dx + ey * dy;
+    if (t < 0 || t > endD + e.r) return;
+    var perp = Math.abs(ex * dy - ey * dx);
+    if (perp < e.r + def.width) hits.push({ e: e, t: t });
+  });
+  hits.sort(function (a, b) { return a.t - b.t; });
+  hits = hits.slice(0, 14);
+  tw.beam = { x1: ox, y1: oy, x2: ox + dx * endD, y2: oy + dy * endD,
+    t: 0.14, hits: hits.map(function (h) { return { x: h.e.x, y: h.e.y - 12 }; }) };
+  tw.beamGrace = 0.18;
+  var tick = Math.min(dt, 0.12);
+  var base = def.dps * tempDamageScale() * (combo ? combo.mult : tw.comboMult);
+  hits.forEach(function (h) {
+    var e = h.e;
+    var boss = e.type === "boss" || (e.type && e.type.indexOf("boss_") === 0);
+    var mult = boss ? def.bossMult : e.elite ? def.eliteMult : 1;
+    damageEnemy(e, Math.max(1, Math.round(base * mult * tick)),
+      aim.ang, combo ? combo.step : tw.comboStep, "tempTick");
+    if (G.particles.length < 260 && Math.random() < 0.7)
+      burst(e.x, e.y - 12, 1, [def.color, def.color2], 80, 0.28, 3);
+  });
+  var coreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+  if (coreEv) {
+    var cx = coreEv.core.x - ox, cy = coreEv.core.y - oy;
+    var ct = cx * dx + cy * dy, cp = Math.abs(cx * dy - cy * dx);
+    if (ct > 0 && ct < endD && cp < coreEv.core.r + def.width)
+      damageEventCore(coreEv, Math.max(1, Math.round(base * tick)),
+        aim.ang, combo ? combo.step : tw.comboStep, "player");
+  }
+  if (hitOb && hitOb.destructible)
+    damageObstacle(hitOb, Math.max(1, Math.round(base * 0.5 * tick)), p);
+  tw.soundT -= dt;
+  if (tw.soundT <= 0) {
+    tw.soundT = 0.19;
+    if (typeof AudioSys !== "undefined") {
+      AudioSys.tone(1180, 0.13, "sawtooth", SETTINGS.reducedFx ? 0.014 : 0.026, 1560);
+      AudioSys.noise(0.07, 0.018, 3200);
+    }
+  }
+  return hits.length;
+}
+function tempShockFire(combo) {
+  var def = TEMP_WEAPONS.choque, p = G.player;
+  var range = def.range + (p.mods ? p.mods.rangeAdd || 0 : 0);
+  var aim = tempAim(range, 1.05);
+  var chain = [], visited = {};
+  var cur = (aim.target && aim.target.uid !== -1) ? aim.target : null;
+  var from = { x: p.x, y: p.y - 14 };
+  var coreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+  if (!cur && aim.target && aim.target.uid === -1 && coreEv) {
+    damageEventCore(coreEv,
+      Math.round(def.dmg * tempDamageScale() * combo.mult),
+      aim.ang, combo.step, "player");
+    chain.push({ x: coreEv.core.x, y: coreEv.core.y });
+  }
+  while (cur && chain.length < def.maxTargets) {
+    chain.push(cur);
+    visited[cur.uid] = 1;
+    var next = null, bestD = def.chainRange;
+    G.enemies.forEach(function (e) {
+      if (e.dead || e.state === "spawn" || e.burrowed || visited[e.uid]) return;
+      var d = Math.hypot(e.x - cur.x, e.y - cur.y);
+      if (d < bestD) { bestD = d; next = e; }
+    });
+    cur = next;
+  }
+  var pts = [{ x: from.x, y: from.y }];
+  var fall = [1, 0.82, 0.68, 0.56, 0.46, 0.38];
+  chain.forEach(function (e, i) {
+    pts.push({ x: e.x, y: e.y - 14 });
+    if (e.uid === undefined) return;
+    var boss = e.type === "boss" || (e.type && e.type.indexOf("boss_") === 0);
+    var dmg = Math.round(def.dmg * tempDamageScale() * combo.mult *
+      (fall[i] || 0.38) * (boss ? 0.62 : 1));
+    damageEnemy(e, dmg, Math.atan2(e.y - p.y, e.x - p.x), combo.step, "temp");
+    if (!e.dead) {
+      if (boss) e.slowT = Math.max(e.slowT || 0, def.bossSlow);
+      else {
+        e.tempStunT = Math.max(e.tempStunT || 0, def.stun);
+        e.slowT = Math.max(e.slowT || 0, def.stun + 0.25);
+        e.state = "recover";
+        e.stateT = Math.max(e.stateT || 0, def.stun);
+        e.atkCd = Math.max(e.atkCd || 0, 0.7);
+      }
+      burst(e.x, e.y - 16, 7, [def.color, "#fff3dd"], 120, 0.35, 3);
+    }
+  });
+  if (!chain.length)
+    pts.push({ x: p.x + Math.cos(aim.ang) * 190, y: p.y - 14 + Math.sin(aim.ang) * 190 });
+  tempPushFx({ kind: "shock", pts: pts, t: 0.24, max: 0.24,
+    color: def.color, seed: Math.random() * 100 });
+  if (typeof AudioSys !== "undefined") {
+    AudioSys.noise(0.2, 0.09, 2800);
+    AudioSys.tone(1420, 0.18, "square", 0.04, 260);
+  }
+  addShake(1.6);
+  if (typeof padRumble === "function") padRumble("combo");
+  return chain.length;
+}
+function tempLaunchExplosive(id, combo) {
+  var tw = G.tempWeapon, def = TEMP_WEAPONS[id], p = G.player;
+  var range = def.range + (p.mods ? p.mods.rangeAdd || 0 : 0);
+  var aim = tempAim(range, AIM_ASSIST.rangedCone);
+  var tx, ty;
+  if (aim.target) {
+    var lead = def.flight * 0.55;
+    var vx = aim.target.anim ? Math.max(-300, Math.min(300, aim.target.anim.velX || 0)) : 0;
+    var vy = aim.target.anim ? Math.max(-300, Math.min(300, aim.target.anim.velY || 0)) : 0;
+    tx = aim.target.x + vx * lead;
+    ty = aim.target.y + vy * lead;
+    var dd = Math.hypot(tx - p.x, ty - p.y);
+    if (dd > range) {
+      tx = p.x + (tx - p.x) / dd * range;
+      ty = p.y + (ty - p.y) / dd * range;
+    }
+  } else {
+    var dist = id === "total" ? 390 : 350;
+    tx = p.x + Math.cos(aim.ang) * dist;
+    ty = p.y + Math.sin(aim.ang) * dist;
+  }
+  tx = clampWorld(tx, 24); ty = clampWorldY(ty, 24);
+  var shot = { id: id, sx: p.x, sy: p.y - 16, tx: tx, ty: ty,
+    x: p.x, y: p.y - 16, gx: p.x, gy: p.y, t: 0, dur: def.flight,
+    height: Math.min(180, 82 + Math.hypot(tx - p.x, ty - p.y) * 0.2),
+    dmg: Math.round(def.dmg * tempDamageScale() * combo.mult),
+    radius: def.radius, step: combo.step };
+  G.tempShots.push(shot);
+  if (G.tempShots.length > 6) G.tempShots.splice(0, G.tempShots.length - 6);
+  tw.fired++;
+  if (id === "total") tw.shotsLeft = Math.max(0, tw.shotsLeft - 1);
+  if (typeof AudioSys !== "undefined") {
+    AudioSys.noise(0.16, 0.07, 900);
+    AudioSys.tone(id === "total" ? 180 : 320, 0.22, "triangle", 0.07,
+      id === "total" ? 70 : 140);
+  }
+  burst(p.x + Math.cos(aim.ang) * 24, p.y - 14 + Math.sin(aim.ang) * 24,
+    8, [def.color, "#e2c491"], 90, 0.35, 3);
+  updateHUD();
+  return shot;
+}
+function tempExplodeShot(shot) {
+  var def = TEMP_WEAPONS[shot.id], p = G.player;
+  var total = shot.id === "total";
+  if (typeof AudioSys !== "undefined") {
+    AudioSys.explosion();
+    if (total) AudioSys.tone(52, 0.65, "triangle", 0.14, 28);
+  }
+  addShake(total ? 10 : 5);
+  burst(shot.tx, shot.ty - 8, SETTINGS.reducedFx ? 22 : total ? 64 : 36,
+    [def.color, def.color2, "#fff3dd", "#5b3a22"], total ? 300 : 225,
+    total ? 0.95 : 0.7, total ? 6 : 5);
+  if (typeof fxDirt === "function") fxDirt(shot.tx, shot.ty + 18, total ? 1.25 : 0.85, false);
+  tempPushFx({ kind: "blast", x: shot.tx, y: shot.ty, r: shot.radius,
+    t: total ? 0.55 : 0.42, max: total ? 0.55 : 0.42,
+    color: def.color, color2: def.color2 });
+  var coreEv = typeof activePortalCore === "function" ? activePortalCore() : null;
+  if (coreEv && Math.hypot(coreEv.core.x - shot.tx, coreEv.core.y - shot.ty) <
+      shot.radius + coreEv.core.r)
+    damageEventCore(coreEv, Math.round(shot.dmg * 0.7),
+      Math.atan2(coreEv.core.y - shot.ty, coreEv.core.x - shot.tx),
+      shot.step, "player");
+  G.enemies.slice().forEach(function (e) {
+    if (e.dead || e.state === "spawn" || e.burrowed) return;
+    var d = Math.hypot(e.x - shot.tx, e.y - shot.ty);
+    if (d >= shot.radius + e.r * 0.4) return;
+    var fall = 1 - 0.45 * Math.min(1, d / shot.radius);
+    var boss = e.type === "boss" || (e.type && e.type.indexOf("boss_") === 0);
+    damageEnemy(e, Math.max(1, Math.round(shot.dmg * fall * (boss ? 0.62 : 1))),
+      Math.atan2(e.y - shot.ty, e.x - shot.tx), shot.step, "temp");
+  });
+  damageObstaclesInRadius(shot.tx, shot.ty, shot.radius,
+    def.obstacleDmg, "tempWeapon");
+  if (def.playerDmg > 0 && !p.dead &&
+      Math.hypot(p.x - shot.tx, p.y - shot.ty) < shot.radius + p.r * 0.4)
+    damagePlayer(def.playerDmg, Math.atan2(p.y - shot.ty, p.x - shot.tx), null);
+  if (typeof padRumble === "function") padRumble(total ? "bossDown" : "kill");
+}
+function tempTryAttack() {
+  var tw = G.tempWeapon, p = G.player;
+  if (!tw || p.dead || p.dodgeT > 0) return false;
+  var def = TEMP_WEAPONS[tw.id];
+  p.atkBuffer = 0;
+  if (tw.id === "laser") {
+    tw.beamGrace = 0.18;
+    if (tw.pulseT <= 0) {
+      var combo = tempAdvanceCombo();
+      tw.comboMult = combo.mult; tw.comboStep = combo.step;
+      tw.pulseT = def.pulse;
+      tempLaserFire(def.tick, combo);
+    } else {
+      tempAim(def.range + (p.mods ? p.mods.rangeAdd || 0 : 0),
+        AIM_ASSIST.rangedCone);
+    }
+    tw.cd = 0.08; p.atkCd = 0.08; p.atkCdMax = def.cd; p.atkT = 0.1;
+    return true;
+  }
+  if (tw.cd > 0) {
+    p.atkBuffer = Math.max(BALANCE.player.inputBuffer,
+      Math.min(0.4, tw.cd + 0.06));
+    return false;
+  }
+  if (tw.id === "total" && tw.shotsLeft <= 0) {
+    if (typeof AudioSys !== "undefined") AudioSys.denied();
+    floater(p.x, p.y - 56, "Explosão Total sem tiros", "#ffd166", 14);
+    tw.cd = 0.35; p.atkCd = 0.35;
+    return false;
+  }
+  var combo2 = tempAdvanceCombo();
+  tw.comboMult = combo2.mult; tw.comboStep = combo2.step;
+  var cdMult = p.mods ? p.mods.atkCdMult : 1;
+  tw.cd = Math.max(0.3, def.cd * cdMult);
+  p.atkCd = tw.cd; p.atkCdMax = tw.cd; p.atkT = 0.16; p.atkDur = 0.16;
+  p.curDmg = Math.round((def.dmg || def.dps || 0) * tempDamageScale() * combo2.mult);
+  p.lungeX = Math.cos(p.facing) * 34;
+  p.lungeY = Math.sin(p.facing) * 34;
+  if (p.anim) {
+    p.anim.weapon.impulse(-2.8 * animAmp());
+    animSquashHold(p, 0.13, 0.07);
+  }
+  if (tw.id === "choque") tempShockFire(combo2);
+  else tempLaunchExplosive(tw.id, combo2);
+  updateHUD();
+  return true;
+}
+function updateTempWeapons(dt) {
+  if (!G || G.state !== "playing") return;
+  var dir = tempDirector(), p = G.player;
+  dir.cooldown = Math.max(0, dir.cooldown - dt);
+  dir.checkT -= dt;
+  if (dir.checkT <= 0) {
+    dir.checkT = TEMP_RULES.checkEvery;
+    var pr = tempPressure();
+    dir.lastPressure = pr;
+    var thresh = tempInExplore() ? TEMP_RULES.exploreScore : TEMP_RULES.nodeScore;
+    if (pr.score < thresh * TEMP_RULES.rearmFrac) dir.armed = true;
+    tempTriggerHorde(false);
+  }
+  /* drops no chão: vida própria, sem ímã (pegar é decisão de rota) */
+  for (var i = G.tempDrops.length - 1; i >= 0; i--) {
+    var drop = G.tempDrops[i];
+    drop.t += dt; drop.age += dt;
+    drop.grace = Math.max(0, drop.grace - dt);
+    drop.life -= dt;
+    if (drop.life <= 0) {
+      G.tempDrops.splice(i, 1);
+      dir.expiredDrops++;
+      floater(drop.x, drop.y - 42,
+        TEMP_WEAPONS[drop.id].icon + " a arma temporária sumiu",
+        "#e8d3ae", 13);
+      updateHUD();
+    }
+  }
+  /* projéteis em arco + telegrafia */
+  for (var s = G.tempShots.length - 1; s >= 0; s--) {
+    var shot = G.tempShots[s];
+    shot.t += dt;
+    var f = Math.min(1, shot.t / shot.dur);
+    shot.gx = shot.sx + (shot.tx - shot.sx) * f;
+    shot.gy = shot.sy + 16 + (shot.ty - (shot.sy + 16)) * f;
+    shot.x = shot.gx;
+    shot.y = shot.gy - Math.sin(f * Math.PI) * shot.height - 8;
+    if (G.particles.length < 280 && Math.random() < 0.65)
+      burst(shot.x, shot.y, 1, [TEMP_WEAPONS[shot.id].color, "#e2c491"],
+        35, 0.32, 3);
+    if (f >= 1) {
+      G.tempShots.splice(s, 1);
+      tempExplodeShot(shot);
+    }
+  }
+  for (var fx = G.tempFx.length - 1; fx >= 0; fx--) {
+    G.tempFx[fx].t -= dt;
+    if (G.tempFx[fx].t <= 0) G.tempFx.splice(fx, 1);
+  }
+  var tw = G.tempWeapon;
+  if (!tw) return;
+  var def = TEMP_WEAPONS[tw.id];
+  tw.t -= dt;
+  tw.cd = Math.max(0, tw.cd - dt);
+  tw.pulseT = Math.max(0, tw.pulseT - dt);
+  tw.beamGrace = Math.max(0, tw.beamGrace - dt);
+  if (tw.beam) {
+    tw.beam.t -= dt;
+    if (tw.beam.t <= 0) tw.beam = null;
+  }
+  if (p.dead) { expireTempWeapon("morte", true); return; }
+  if (tw.t <= 0) { expireTempWeapon("tempo", false); return; }
+  if (tw.id === "laser" && p.dodgeT <= 0 &&
+      (tempAttackHeld() || tw.beamGrace > 0)) {
+    tw.tickT -= dt;
+    if (tw.pulseT <= 0 && tempAttackHeld()) {
+      var combo = tempAdvanceCombo();
+      tw.comboMult = combo.mult; tw.comboStep = combo.step;
+      tw.pulseT = def.pulse;
+    }
+    if (tw.tickT <= 0) {
+      tw.tickT = def.tick;
+      tempLaserFire(def.tick, null);
+    } else {
+      tempAim(def.range + (p.mods ? p.mods.rangeAdd || 0 : 0),
+        AIM_ASSIST.rangedCone);
+      if (tw.beam) {
+        var ox = p.x, oy = p.y - 14;
+        var len = Math.hypot(tw.beam.x2 - tw.beam.x1, tw.beam.y2 - tw.beam.y1);
+        tw.beam.x1 = ox; tw.beam.y1 = oy;
+        tw.beam.x2 = ox + Math.cos(p.tempAimAng) * len;
+        tw.beam.y2 = oy + Math.sin(p.tempAimAng) * len;
+        tw.beam.t = Math.max(tw.beam.t, 0.08);
+      }
+    }
+    p.atkCd = Math.min(p.atkCd, 0.08);
+  }
+  updateHUD();
+}
+function updateTempPickups() {
+  if (!G || G.state !== "playing" || G.player.dead) return;
+  var p = G.player;
+  for (var i = G.tempDrops.length - 1; i >= 0; i--) {
+    var drop = G.tempDrops[i];
+    if (drop.grace > 0) continue;
+    if (Math.hypot(p.x - drop.x, p.y - drop.y) < TEMP_RULES.pickupRadius) {
+      G.tempDrops.splice(i, 1);
+      equipTempWeapon(drop.id, { forced: drop.forced });
+      return;
+    }
+  }
+}
+function tempWeaponSnapshot() {
+  var dir = G && G.tempDirector ? G.tempDirector : null;
+  var tw = G && G.tempWeapon ? G.tempWeapon : null;
+  return {
+    active: tw ? { id: tw.id, name: TEMP_WEAPONS[tw.id].name,
+      t: Math.max(0, tw.t), dur: tw.dur, cd: tw.cd,
+      shotsLeft: tw.shotsLeft === Infinity ? null : tw.shotsLeft,
+      fired: tw.fired } : null,
+    drops: G ? G.tempDrops.map(function (d) {
+      return { id: d.id, x: Math.round(d.x), y: Math.round(d.y),
+        life: Math.max(0, d.life), forced: !!d.forced };
+    }) : [],
+    shots: G ? G.tempShots.length : 0,
+    director: dir ? { cooldown: dir.cooldown, armed: dir.armed,
+      contextKey: dir.contextKey, contextSpawns: dir.contextSpawns,
+      spawned: dir.spawned, picked: dir.picked, kills: dir.kills,
+      expiredDrops: dir.expiredDrops, lastId: dir.lastId,
+      lastReason: dir.lastReason, pressure: dir.lastPressure } : null,
+    pressure: G ? tempPressure() : null,
+    buildWeapon: G ? G.build.weapon : null
+  };
+}
+function debugForceTempWeapon(id, equip) {
+  if (typeof debugEnsurePlaying === "function") debugEnsurePlaying();
+  G.npc.talked = true;
+  if (!TEMP_WEAPONS[id]) id = tempRollWeaponId(null);
+  if (equip === false) {
+    var drop = tempSpawnDrop(id, { forced: true });
+    return drop ? tempWeaponSnapshot() : null;
+  }
+  equipTempWeapon(id, { forced: true });
+  return tempWeaponSnapshot();
+}
+function debugDropTempWeapon(id) {
+  return debugForceTempWeapon(id, false);
+}
+function debugTriggerTempHorde() {
+  if (typeof debugEnsurePlaying === "function") debugEnsurePlaying();
+  G.npc.talked = true;
+  var made = tempTriggerHorde(true);
+  return made ? tempWeaponSnapshot() : null;
+}
+/* ---- desenho por código: drop, arma na mão, feixe/arco/explosão ---- */
+function drawTempWeaponIcon(id, x, y, scale, ang) {
+  var def = TEMP_WEAPONS[id];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(ang || 0);
+  ctx.scale(scale || 1, scale || 1);
+  if (id === "laser") {
+    R(-16, -6, 30, 12, "#2a1608"); R(-12, -9, 18, 5, def.color);
+    R(12, -4, 10, 8, "#5b3a22"); R(20, -3, 7, 6, def.color2);
+    R(-8, 6, 8, 9, "#3a2415"); R(-14, -3, 5, 6, "#fff3dd");
+  } else if (id === "choque") {
+    R(-15, -6, 28, 12, "#123a4d"); R(-11, -10, 16, 5, def.color);
+    R(11, -3, 12, 6, "#cfd8dd"); R(21, -7, 5, 14, def.color);
+    R(-7, 6, 8, 9, "#2a1608");
+    ctx.strokeStyle = def.color; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(2, -14); ctx.lineTo(-3, -4);
+    ctx.lineTo(3, -4); ctx.lineTo(-2, 5); ctx.stroke();
+  } else if (id === "granada") {
+    R(-18, -7, 34, 14, "#3a2a18"); R(12, -10, 14, 20, "#5b3a22");
+    R(22, -7, 7, 14, "#241a10"); R(-12, -12, 16, 6, def.color);
+    R(-6, 7, 9, 10, "#2a1608"); R(2, -4, 7, 8, def.color2);
+  } else {
+    R(-19, -9, 38, 18, "#3a1608"); R(-14, -14, 24, 7, def.color);
+    R(16, -12, 13, 24, "#6d1a10"); R(26, -8, 8, 16, "#241a10");
+    R(-8, 9, 10, 11, "#2a1608");
+    ctx.fillStyle = def.color2;
+    ctx.beginPath(); ctx.arc(2, 0, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff3dd";
+    ctx.beginPath(); ctx.arc(2, 0, 3, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawTempDrops() {
+  if (!G.tempDrops) return;
+  G.tempDrops.forEach(function (drop) {
+    var def = TEMP_WEAPONS[drop.id];
+    var proj = typeof proj25On === "function" && proj25On();
+    if (drop.x < RC.x - 90 || drop.x > RC.x + proj25ViewW() + 90 ||
+        drop.y < RC.y - 180 || drop.y > RC.y + proj25ViewH() + 90) return;
+    if (drop.life < 4 && Math.floor(G.time * 6) % 2 === 0 &&
+        !SETTINGS.reducedFx) return;
+    ctx.save();
+    if (proj) ctx.translate(0, (PROJ25.k - 1) * (drop.y + 10) -
+      (typeof height25ZAt === "function" ? height25ZAt(drop.x, drop.y) : 0));
+    var bob = SETTINGS.reducedFx ? 0 : Math.sin(drop.t * 4.2) * 4;
+    var pulse = SETTINGS.reducedFx ? 0 : Math.sin(drop.t * 5) * 3;
+    /* feixe de luz: legível de longe, sem depender só da cor */
+    var beamH = 150 + pulse * 3;
+    var grad = ctx.createLinearGradient(drop.x, drop.y - beamH, drop.x, drop.y);
+    grad.addColorStop(0, "rgba(255,243,221,0)");
+    grad.addColorStop(1, def.color);
+    ctx.globalAlpha = 0.34;
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(drop.x - 7, drop.y + 6);
+    ctx.lineTo(drop.x - 20, drop.y - beamH);
+    ctx.lineTo(drop.x + 20, drop.y - beamH);
+    ctx.lineTo(drop.x + 7, drop.y + 6);
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = def.color; ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.ellipse(drop.x, drop.y + 10, 34 + pulse, 14 + pulse * 0.4,
+      0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,243,221,.9)"; ctx.lineWidth = 2;
+    ctx.setLineDash([8, 7]);
+    ctx.beginPath();
+    ctx.ellipse(drop.x, drop.y + 10, 43 + pulse, 18 + pulse * 0.4,
+      0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    shadow(drop.x, drop.y + 12, 20);
+    R(drop.x - 25, drop.y - 8 + bob, 50, 22, "rgba(18,10,6,.92)");
+    ctx.strokeStyle = def.color; ctx.lineWidth = 2.5;
+    ctx.strokeRect(drop.x - 25, drop.y - 8 + bob, 50, 22);
+    drawTempWeaponIcon(drop.id, drop.x, drop.y + 3 + bob, 0.92, -0.12);
+    if (typeof label === "function")
+      label(drop.x, drop.y - 34 + bob,
+        def.icon + " " + def.short + " · 10s");
+    ctx.restore();
+  });
+}
+function drawTempShotsAndFx() {
+  var proj = typeof proj25On === "function" && proj25On();
+  function groundY(y) { return proj ? y * PROJ25.k -
+    (typeof height25ZAt === "function" ? height25ZAt(G.player.x, y) : 0) : y; }
+  (G.tempShots || []).forEach(function (shot) {
+    var def = TEMP_WEAPONS[shot.id];
+    var f = Math.min(1, shot.t / shot.dur);
+    ctx.save();
+    if (proj) ctx.translate(0, (PROJ25.k - 1) * (shot.ty + 10));
+    ctx.fillStyle = "rgba(255,110,40," + (0.13 + f * 0.2) + ")";
+    ctx.beginPath();
+    ctx.ellipse(shot.tx, shot.ty + 10, shot.radius, shot.radius * 0.45,
+      0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = def.color; ctx.lineWidth = 3.5; ctx.setLineDash([13, 9]);
+    ctx.beginPath();
+    ctx.ellipse(shot.tx, shot.ty + 10, shot.radius, shot.radius * 0.45,
+      0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = "rgba(255,243,221,.95)"; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(shot.tx, shot.ty + 10, shot.radius * f,
+      shot.radius * 0.45 * f, 0, 0, Math.PI * 2); ctx.stroke();
+    if (typeof label === "function")
+      label(shot.tx, shot.ty - shot.radius * 0.45 - 12,
+        def.icon + " " + def.short);
+    ctx.restore();
+    ctx.save();
+    if (proj) ctx.translate(0, (PROJ25.k - 1) * (shot.gy + 8) -
+      (typeof height25ZAt === "function" ? height25ZAt(shot.gx, shot.gy) : 0));
+    shadow(shot.gx, shot.gy + 10, shot.id === "total" ? 15 : 10);
+    var spin = SETTINGS.reducedFx ? 0 : G.time * 9;
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(spin);
+    R(-8, -8, 16, 16, shot.id === "total" ? "#6d1a10" : "#3a2a18");
+    R(-8, -8, 16, 5, def.color);
+    R(-3, -3, 6, 6, def.color2);
+    ctx.restore();
+  });
+  (G.tempFx || []).forEach(function (fx) {
+    var prog = 1 - Math.max(0, fx.t) / fx.max;
+    ctx.save();
+    if (fx.kind === "shock") {
+      ctx.globalAlpha = Math.max(0, 1 - prog);
+      for (var pass = 0; pass < 2; pass++) {
+        ctx.strokeStyle = pass ? "#fff3dd" : fx.color;
+        ctx.lineWidth = pass ? 2.2 : 5;
+        ctx.beginPath();
+        fx.pts.forEach(function (pt, i) {
+          var y = proj ? pt.y * PROJ25.k -
+            (typeof height25ZAt === "function" ? height25ZAt(pt.x, pt.y) : 0)
+            : pt.y;
+          if (i === 0) { ctx.moveTo(pt.x, y); return; }
+          var prev = fx.pts[i - 1];
+          var py = proj ? prev.y * PROJ25.k -
+            (typeof height25ZAt === "function" ? height25ZAt(prev.x, prev.y) : 0)
+            : prev.y;
+          for (var seg = 1; seg <= 4; seg++) {
+            var ff = seg / 4;
+            var jitter = SETTINGS.reducedFx ? 0 :
+              Math.sin(fx.seed + i * 17 + seg * 29 + prog * 40) * 13;
+            var mx = prev.x + (pt.x - prev.x) * ff +
+              (seg < 4 ? jitter * 0.55 : 0);
+            var my = py + (y - py) * ff + (seg < 4 ? jitter : 0);
+            ctx.lineTo(mx, my);
+          }
+        });
+        ctx.stroke();
+      }
+    } else if (fx.kind === "blast") {
+      if (proj) ctx.translate(0, (PROJ25.k - 1) * (fx.y + 10));
+      ctx.globalAlpha = Math.max(0, 0.5 * (1 - prog));
+      ctx.fillStyle = fx.color;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y + 10, fx.r * (0.35 + prog * 0.75),
+        fx.r * 0.45 * (0.35 + prog * 0.75), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = Math.max(0, 1 - prog);
+      ctx.strokeStyle = fx.color2; ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y + 10, fx.r * (0.3 + prog * 0.85),
+        fx.r * 0.45 * (0.3 + prog * 0.85), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      var swell = (SETTINGS.reducedFx ? 34 : 52) * (1 - prog * 0.45);
+      R(fx.x - swell / 2, fx.y - swell, swell, swell, fx.color);
+      R(fx.x - swell / 4, fx.y - swell * 0.82, swell / 2, swell / 2, "#fff3dd");
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  });
+  var tw = G.tempWeapon;
+  if (tw && tw.id === "laser" && tw.beam) {
+    var b = tw.beam, def2 = TEMP_WEAPONS.laser;
+    ctx.save();
+    ctx.lineCap = "round";
+    var passes = SETTINGS.reducedFx
+      ? [[9, "rgba(255,77,109,.5)"], [4, "#fff3dd"]]
+      : [[17, "rgba(255,77,109,.28)"], [9, def2.color], [4, "#fff3dd"]];
+    passes.forEach(function (ps) {
+      ctx.strokeStyle = ps[1]; ctx.lineWidth = ps[0];
+      ctx.beginPath();
+      ctx.moveTo(b.x1, groundY(b.y1));
+      ctx.lineTo(b.x2, groundY(b.y2));
+      ctx.stroke();
+    });
+    (b.hits || []).forEach(function (h) {
+      ctx.strokeStyle = def2.color2; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(h.x, groundY(h.y), 13 + Math.sin(G.time * 24) * 2,
+        0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.fillStyle = "#fff3dd";
+    ctx.beginPath(); ctx.arc(b.x2, groundY(b.y2), 7, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+function drawTempIndicators() {
+  if (!G.tempDrops || typeof offscreenPos !== "function") return;
+  G.tempDrops.forEach(function (drop) {
+    var def = TEMP_WEAPONS[drop.id];
+    var pos = offscreenPos(drop.x, drop.y);
+    if (pos && typeof drawArrow === "function")
+      drawArrow(pos.cx, pos.cy, pos.a, def.color, 1,
+        def.icon + " " + def.short, "diamond");
+  });
+}
+
 /* ===== Estudo 40 Mundos — selo de origem do bioma =====
    A relíquia carrega a identidade de onde caiu: nome/cor do bioma no
    cartão e na build + efeito menor real (uma vez por bioma distinto na
@@ -4898,6 +5943,10 @@ function recomputeBuild() {
   p.armor = Math.min(0.65, mods.armorAdd);
   if (flags.ally && !G.ally) G.ally = { x: p.x - 40, y: p.y + 20, walk: 0, biteCd: 0, facing: 0 };
   if (!flags.ally) G.ally = null;
+  /* arma temporária ativa: a build recalcula por baixo, o anel de
+     recarga continua sendo o da arma de 10s até ela acabar */
+  if (G.tempWeapon && TEMP_WEAPONS[G.tempWeapon.id])
+    p.atkCdMax = Math.max(TEMP_WEAPONS[G.tempWeapon.id].cd, G.tempWeapon.cd || 0);
   updateHUD();
 }
 function gainCoins(n, raw) {
@@ -5066,6 +6115,16 @@ function buildSummaryHTML() {
   lines.push("<b>Mochila:</b> " + CONSUMABLE_IDS.map(function (id) {
     return CONSUMABLES[id].icon + " " + CONSUMABLES[id].name + " ×" + itemCount(id);
   }).join(" · "));
+  if (G.tempWeapon) {
+    var twDef = TEMP_WEAPONS[G.tempWeapon.id];
+    lines.push("<b>Arma temporária:</b> " + twDef.icon + " " + twDef.name +
+      " · " + Math.max(0, G.tempWeapon.t).toFixed(1).replace(".", ",") +
+      "s restantes (não salva; depois volta " + WEAPONS[G.build.weapon].name + ")");
+  } else if (G.tempDrops && G.tempDrops.length) {
+    lines.push("<b>Arma temporária no mapa:</b> " + G.tempDrops.map(function (d) {
+      return TEMP_WEAPONS[d.id].icon + " " + TEMP_WEAPONS[d.id].name;
+    }).join(" · ") + " — passe por cima para pegar por 10s");
+  }
   if (famLines.length) lines.push(famLines.join(" · "));
   if (G.build.fusions.length)
     lines.push("<b>Fusões:</b> " + G.build.fusions.map(function (id) { return FUSION_BY_ID[id].name; }).join(" · "));
@@ -5269,6 +6328,7 @@ function openBuildScreen(mode, campaignMapIdx) {
    (SAVE.run, gravada ao abrir o mapa) continua lá para o CONTINUAR. */
 function goToMenu() {
   AudioSys.init();
+  if (typeof clearTempWeapons === "function") clearTempWeapons(true);
   if (typeof exploreTeardown === "function") exploreTeardown();
   clearTransientFx();
   resetGame();
@@ -5472,7 +6532,8 @@ function startWave(n) {
   G.secretTrack.destructibles = obstacles.filter(function (o) {
     return BULL_SPLIT.destructible.indexOf(o.type) >= 0;
   }).length;
-  if (ch.campaign && G.env) G.env.announced = false;
+  var chWave = (typeof CHAPTERS !== "undefined" && G.chapter) ? CHAPTERS[G.chapter - 1] : null;
+  if (chWave && chWave.campaign && G.env) G.env.announced = false;
   if (G.player.flags.waveShield) {
     G.player.shield = Math.max(G.player.shield, G.player.flags.waveShield);
     floater(G.player.x, G.player.y - 48, "Escudo " + G.player.flags.waveShield, "#bfe8e0", 15);
@@ -5601,7 +6662,7 @@ function spawnEnemy(type, opts) {
   e.anchorX = undefined; e.anchorT = 0; e.detourT = 0; e.detourDir = 1; e.dustT = 0;
   e.phase = Math.random() * Math.PI * 2; e.buffT = 0; e.auraT = 0;
   e.summonCd = 3.2; e.fireTrailT = 0; e.fireTickT = 0; e.tornadoTickT = 0;
-  e.burnT = 0; e.burnDps = 0; e.burnTickT = 0; e.slowT = 0;
+  e.burnT = 0; e.burnDps = 0; e.burnTickT = 0; e.slowT = 0; e.tempStunT = 0;
   e.alt = type === "carcara" || (B && B.arch === "flyer") ? 46
     : (e.bossKind === "carcRei" ? 78 : 0); e.diveX = 0; e.diveY = 0;
   if (type === "mut_bull") { /* geração/variante escalam os valores da tabela */
@@ -5981,6 +7042,7 @@ function endGame(won, reason) {
   if (typeof exploreActive !== "undefined" && exploreActive &&
       typeof exploreOnDeath === "function") { exploreOnDeath(); return; }
   cancelDynamicEvent(won ? "run vencida" : "run encerrada", true);
+  if (typeof clearTempWeapons === "function") clearTempWeapons(true);
   /* Fase 4: relíquia de missão não entregue vira moedas declaradas */
   G.missionRelicConverted = 0;
   if (G.pendingMissionRelic) {
@@ -6153,6 +7215,16 @@ function inputVector() {
 function tryAttack() {
   var p = G.player;
   if (p.dead) return;
+  if (G.tempWeapon) {
+    if (p.dodgeT > 0) { p.atkBuffer = BALANCE.player.inputBuffer; return; }
+    if (G.tempWeapon.id !== "laser" && G.tempWeapon.cd > 0) {
+      p.atkBuffer = Math.max(BALANCE.player.inputBuffer,
+        Math.min(0.4, G.tempWeapon.cd + 0.06));
+      return;
+    }
+    tempTryAttack();
+    return;
+  }
   if (p.atkCd > 0 || p.dodgeT > 0) {
     p.atkBuffer = Math.max(BALANCE.player.inputBuffer, Math.min(0.4, p.atkCd + 0.06));
     return;
@@ -6569,12 +7641,17 @@ function damageEnemy(e, dmg, angle, step, source) {
       (e.mode === "landed" || e.mode === "recover")) dmg = Math.round(dmg * 1.5);
   step = step || 0;
   source = source || "player";
-  var byPlayer = source === "player";
+  /* armas temporárias: "temp" (tiro discreto) e "tempTick" (feixe
+     contínuo) contam como jogador p/ combo/queimadura/empurrão, mas
+     crítico e hit-stop não disparam a cada tick do laser */
+  var byPlayer = source === "player" || source === "temp" ||
+    source === "tempTick";
   var crit = false;
-  if (byPlayer && G.player.mods && Math.random() < G.player.mods.crit) {
+  if (byPlayer && source !== "tempTick" && G.player.mods &&
+      Math.random() < G.player.mods.crit) {
     crit = true;
     dmg = Math.round(dmg * (1.7 + G.player.mods.critMultAdd));
-    AudioSys.crit();
+    if (source === "player") AudioSys.crit(); /* área temporária: sem coro de críticos */
     floater(e.x, e.y - e.r - 40, "CRÍTICO!", "#ffd166", 16);
   }
   if (byPlayer && G.player.mods && G.player.mods.burnDps > 0) {
@@ -6601,14 +7678,16 @@ function damageEnemy(e, dmg, angle, step, source) {
     : (e.type === "boar" || e.type === "horn") ? 130 : 170;
   if (e.elite === "armored") kbBase *= 0.35;
   var kb = kbBase * (step === 2 ? 1.7 : 1) * (byPlayer ? 1 : 0.45) *
-    (byPlayer && G.player.mods ? G.player.mods.knockMult : 1);
+    (byPlayer && G.player.mods ? G.player.mods.knockMult : 1) *
+    (source === "tempTick" ? 0.1 : 1); /* feixe contínuo empurra de leve */
   e.kx += Math.cos(angle) * kb; e.ky += Math.sin(angle) * kb;
   damageFloater(e, dmg, step === 2 || crit, killed);
-  burst(e.x, e.y, step === 2 ? 13 : 9, ["#c93a2b", "#8e1f1f", "#e2574c"], 135, 0.45, 4);
+  burst(e.x, e.y, source === "tempTick" ? 2 : step === 2 ? 13 : 9,
+    ["#c93a2b", "#8e1f1f", "#e2574c"], 135, 0.45, 4);
   /* Hit-stop por tier, só nos atores envolvidos (jogador + bicho atingido);
      o resto do mundo continua andando — congelar tudo punia quem estava
      cercado. Golpe comum ~45ms, 3º golpe ~85ms, morte 70–120ms. */
-  var hs = !byPlayer ? 0
+  var hs = source !== "player" ? 0
          : killed ? (e.type === "boss" ? 0.12 : e.type === "brute" ? 0.1 : 0.07)
          : step === 2 ? 0.085 : 0.045;
   if (e.type === "boss" && !killed) hs = Math.min(hs, 0.045);
@@ -6618,7 +7697,7 @@ function damageEnemy(e, dmg, angle, step, source) {
   G.player.hitStopT = Math.max(G.player.hitStopT || 0, hs);
   G.hitStop = Math.max(G.hitStop, hs); /* espelho p/ debug/testes */
   var hits = G.player.swingHits || 0;
-  if (byPlayer) addShake((killed ? (e.type === "boss" ? 12 : e.type === "brute" ? 4.5 : 3)
+  if (source === "player") addShake((killed ? (e.type === "boss" ? 12 : e.type === "brute" ? 4.5 : 3)
             : step === 2 ? 2.6 : 1.2) / (1 + hits * 0.6));
   /* vibração do controle: 3º golpe sente, morte de chefe/brutamontes mais */
   if (byPlayer && typeof padRumble === "function") {
@@ -6645,6 +7724,8 @@ function damageEnemy(e, dmg, angle, step, source) {
   }
   if (killed) {
     e.dead = true; G.kills++;
+    if ((source === "temp" || source === "tempTick") && G.tempDirector)
+      G.tempDirector.kills++;
     onEnemyKilledMissions(e, source);
     animCorpse(e); /* tomba/encolhe visualmente; gameplay já resolveu */
     if (typeof SAVE !== "undefined" && SAVE) SAVE.stats.kills++;
@@ -6695,7 +7776,7 @@ function damageEnemy(e, dmg, angle, step, source) {
     if (e.isHuntTarget && G.mission) G.mission.targetDead = true;
     updateHUD();
   } else {
-    AudioSys.hit(e.type, step);
+    if (source !== "tempTick") AudioSys.hit(e.type, step);
     fxHit(e, angle, false);
     if (e.dynamicEventRole === "eventBoss") checkEventBossPhase(e);
     if (e.type === "boss" && e.bossKind !== "touro") checkBossPhase(e);
@@ -8839,6 +9920,7 @@ function update(dt) {
       while (G.firePatches.length > HORDE.fireTrailMax) G.firePatches.shift();
     }
   }
+  if (typeof updateTempWeapons === "function") updateTempWeapons(dt);
   p.atkBuffer = Math.max(0, p.atkBuffer - dtP);
   p.dodgeBuffer = Math.max(0, p.dodgeBuffer - dtP);
   if (p.dodgeBuffer > 0 && p.dodgeCd <= 0 && p.dodgeT <= 0) tryDodge();
@@ -8967,6 +10049,7 @@ function update(dt) {
   updateShots(dt);
   updateAlly(dt);
   updatePickups(dt);
+  if (typeof updateTempPickups === "function") updateTempPickups();
   updateProjectiles(dt);
   updateFirePatches(dt);
   updateExplosions(dt);
@@ -9398,6 +10481,12 @@ function updateEnemy(e, dt) {
     e.kx *= (1 - 8 * dt); e.ky *= (1 - 8 * dt);
   }
   if (e.state === "spawn") { e.stateT -= dt; if (e.stateT <= 0) e.state = "chase"; return; }
+  if ((e.tempStunT || 0) > 0 && e.type !== "boss") {
+    /* atordoamento do Choque do Cercado: vale p/ todo arquétipo */
+    e.tempStunT -= dt;
+    e.state = "recover"; e.stateT = Math.max(e.stateT || 0, e.tempStunT);
+    return;
+  }
   e.buffT = Math.max(0, (e.buffT || 0) - dt);
   if (e.type !== "carcara" && !(e.def && e.def.arch === "flyer") &&
       !e.burrowed && collides(e.x, e.y, e.r)) {
@@ -10560,6 +11649,48 @@ function updateHUD() {
       });
     }
   }
+  /* arma temporária: nome + contagem + barra (só aparece nos 10s) */
+  if (ui.tempHud) {
+    var twHud = G.tempWeapon, twDefHud = twHud ? TEMP_WEAPONS[twHud.id] : null;
+    var tempKey = twHud ? twHud.id + "|" + Math.ceil(twHud.t * 10) + "|" +
+      (twHud.shotsLeft === Infinity ? "-" : twHud.shotsLeft) : "";
+    if (hudCache.tempKey !== tempKey) {
+      hudCache.tempKey = tempKey;
+      ui.tempHud.classList.toggle("hidden", !twHud);
+      if (twHud) {
+        ui.tempHud.style.setProperty("--temp-color", twDefHud.color);
+        ui.tempName.textContent = twDefHud.icon + " " +
+          twDefHud.name.toUpperCase();
+        ui.tempMeta.textContent =
+          twHud.id === "laser" ? "Segure o ataque · feixe perfurante"
+          : twHud.id === "choque" ? "Ataque · arco que salta e atordoa"
+          : twHud.id === "granada" ? "Ataque · explosão em área telegrafada"
+          : twHud.shotsLeft > 0 ? "Ataque · " + twHud.shotsLeft +
+              (twHud.shotsLeft === 1 ? " tiro enorme restante" : " tiros enormes restantes")
+          : "Sem tiros · sua arma volta já";
+        if (ui.attackLabel) ui.attackLabel.textContent = twDefHud.short;
+        ui.btnAttack.setAttribute("aria-label",
+          "Atacar com " + twDefHud.name);
+      } else {
+        if (ui.attackLabel) ui.attackLabel.textContent = "ATAQUE";
+        ui.btnAttack.setAttribute("aria-label", "Atacar");
+      }
+    }
+    if (twHud) {
+      var tTxt = Math.max(0, twHud.t).toFixed(1).replace(".", ",") + "s";
+      if (hudCache.tempTime !== tTxt) {
+        hudCache.tempTime = tTxt;
+        ui.tempTime.textContent = tTxt;
+        ui.tempHud.classList.toggle("urgent", twHud.t <= 3);
+      }
+      var tFrac = Math.max(0, Math.min(1, twHud.t / twHud.dur));
+      var tBar = Math.round(tFrac * 100) / 100;
+      if (hudCache.tempBar !== tBar) {
+        hudCache.tempBar = tBar;
+        ui.tempBar.style.transform = "scaleX(" + tBar + ")";
+      }
+    }
+  }
   var narrow = view.w < 640;
   if (G.defense && G.mission && (G.mission.kind === "defend" || G.mission.kind === "escort")) {
     if (ui.defenseWrap.classList.contains("hidden")) ui.defenseWrap.classList.remove("hidden");
@@ -11166,6 +12297,7 @@ function chooseNode(id) {
 }
 function advanceAfterNode() {
   cancelDynamicEvent("avanço no mapa", true);
+  if (typeof clearTempWeapons === "function") clearTempWeapons(true);
   var run = G.run, node = G.node;
   G.node = null; G.mission = null; G.defense = null; G.escort = null; G.exitZone = null;
   ui.defenseWrap.classList.add("hidden");
@@ -13930,6 +15062,7 @@ function drawHazardsAndEnv() {
 /* ---- Arena e missões dos nós ---- */
 function setupArena(node) {
   cancelDynamicEvent("troca de nó", true);
+  if (typeof clearTempWeapons === "function") clearTempWeapons(true);
   var ch = CHAPTERS[node.chapter - 1];
   if (!ch.campaign) { G.hazards = []; G.debris = []; G.env = null; }
   buildWorld(ch.biome, node);
@@ -26804,7 +27937,7 @@ function drawPlayer(p) {
     (p.anim ? p.anim.appY.y * 0.55 * animAmp() : 0);
   /* arma descrevendo arco: leque translúcido + lâminas fantasma atrás
      do movimento (smear) — o golpe lê como arco, não como linha */
-  if (p.atkT > 0 && p.weapon !== "estilingue") {
+  if (p.atkT > 0 && !G.tempWeapon && p.weapon !== "estilingue") {
     var arcFrom = p.facing - p.curArc / 2;
     ctx.save();
     ctx.globalAlpha = 0.15 * animAmp();
@@ -26834,6 +27967,16 @@ function drawPlayer(p) {
     }
   }
   R(hx2 - 4, hy2 - 4, 9, 9, PAL.skin);
+  if (G.tempWeapon && typeof drawTempWeaponIcon === "function") {
+    var twHandA = (typeof tempAttackHeld === "function" && tempAttackHeld()) ||
+        G.tempWeapon.id === "laser" ? p.facing : handA;
+    var thx = p.x + Math.cos(twHandA) * 24;
+    var thy = p.y - 10 + Math.sin(twHandA) * 16;
+    R(thx - 4, thy - 4, 9, 9, PAL.skin);
+    drawTempWeaponIcon(G.tempWeapon.id, thx, thy, 1.05, twHandA);
+    if (p.weapon === "laco" && G.tempWeapon.id !== "laser") drawLassoRope(hx2, hy2);
+    return;
+  }
   ctx.save(); ctx.translate(hx2, hy2); ctx.rotate(handA);
   if (p.weapon === "laco") {
     ctx.strokeStyle = "#c9a06b"; ctx.lineWidth = 4;
@@ -28647,12 +29790,13 @@ function draw() {
   drawDynamicEventGround();
   drawTornadoGround();
   drawExplosions();
-  if (!proj) drawPickups();
+  if (!proj) { drawPickups(); if (typeof drawTempDrops === "function") drawTempDrops(); }
   if (typeof exploreDrawGroundFx === "function") exploreDrawGroundFx();
   drawFxLayer("back");
   drawSmears(); /* rastro de golpe/investida sob as entidades */
   drawGhosts();
-  if (proj) { ctx.restore(); drawPickups(); }
+  if (proj) { ctx.restore(); drawPickups();
+    if (typeof drawTempDrops === "function") drawTempDrops(); }
 
   drawItems.length = 0;
   for (var afi = 0; afi < ambientFx.length; afi++) {
@@ -28736,10 +29880,12 @@ function draw() {
     drawAimGuide();
     drawProjectiles();
     drawShots();
+    if (typeof drawTempShotsAndFx === "function") drawTempShotsAndFx();
     drawAlly();
     drawMiniTornado();
   } else {
     ctx.save(); ctx.scale(1, PROJ25.k); drawAimGuide(); ctx.restore();
+    if (typeof drawTempShotsAndFx === "function") drawTempShotsAndFx();
   }
   if (proj && G.tornado) {
     ctx.save();
@@ -28816,7 +29962,10 @@ function draw() {
       ctx.fillStyle = blackoutHaloCache.grad; ctx.fillRect(0, 0, view.w, view.h);
     }
   }
-  if (G.state === "playing" || G.state === "dialogue") drawIndicators();
+  if (G.state === "playing" || G.state === "dialogue") {
+    drawIndicators();
+    if (typeof drawTempIndicators === "function") drawTempIndicators();
+  }
   if (typeof exploreDrawScreenFx === "function") exploreDrawScreenFx();
   /* vinheta por clima + banho de cor do capítulo pré-renderizados num
      canvas (cache por tamanho/horário/bioma): 1 blend em vez de 2 */
@@ -28873,6 +30022,10 @@ function buildPlaytestReport() {
     : "Run normal") + " · semente " + G.run.seed);
   lines.push("Personagem: " + charDef(G.build.character).name +
     " · Arma: " + WEAPONS[G.build.weapon].name + " · Habilidade: " + ABILITIES[G.build.ability].name);
+  if (G.tempDirector && (G.tempDirector.spawned || G.tempDirector.picked))
+    lines.push("Armas temporárias: " + G.tempDirector.spawned +
+      " surgiram · " + G.tempDirector.picked + " pegas · " +
+      G.tempDirector.kills + " abates com elas");
   lines.push("Poeira de Estrada nesta run: +" + (G.dustRun || 0) +
     (typeof SAVE !== "undefined" && SAVE ? " · saldo " + SAVE.meta.dust : ""));
   lines.push("Relíquias (" + G.build.relics.length + "): " +
@@ -29323,7 +30476,13 @@ function updateDebugPanel() {
         sideMissionProgress(missionManager().active,
           G.eventDirector.active).text
       : "—") +
-    " · log " + missionManager().log.length;
+    " · log " + missionManager().log.length +
+    " · arma temp " + (G.tempWeapon
+      ? G.tempWeapon.id + " " + G.tempWeapon.t.toFixed(1) + "s"
+      : G.tempDrops.length ? "no mapa ×" + G.tempDrops.length : "—") +
+    " (pressão " + (G.tempDirector && G.tempDirector.lastPressure
+      ? G.tempDirector.lastPressure.score.toFixed(1) : "-") +
+    ", recarga " + (G.tempDirector ? G.tempDirector.cooldown.toFixed(0) : "-") + "s)";
 }
 debugPanel.addEventListener("click", function (ev) {
   var btn = ev.target.closest ? ev.target.closest("[data-dbg]") : null;
@@ -29363,6 +30522,12 @@ debugPanel.addEventListener("click", function (ev) {
     var order = ["facao", "laco", "estilingue", "enxada"];
     debugSetWeapon(order[(order.indexOf(G.build.weapon) + 1) % 4]);
   }
+  else if (a === "tempLaser") debugForceTempWeapon("laser", true);
+  else if (a === "tempShock") debugForceTempWeapon("choque", true);
+  else if (a === "tempGrenade") debugForceTempWeapon("granada", true);
+  else if (a === "tempTotal") debugForceTempWeapon("total", true);
+  else if (a === "tempDrop") debugDropTempWeapon();
+  else if (a === "tempHorde") debugTriggerTempHorde();
   else if (a === "heal") debugHeal();
   else if (a === "kill") debugKillPlayer();
   else if (a === "stress40") debugStress(40);
@@ -29930,6 +31095,25 @@ function guideCombate() {
     "mais que vida cheia: o preparo do inimigo (o brilho e a pausa antes do golpe) é o " +
     "sinal para rolar.</p>" +
     "<h3>Habilidades</h3>" + guideCards(abilities) +
+    "<h3>Armas temporárias de horda · 10 segundos</h3>" +
+    "<p>Quando a horda cresce demais (muito bicho vivo e na fila, evento " +
+    "junto, ou muita patrulha em fúria na exploração), <b>1 ou 2 armas " +
+    "temporárias</b> surgem no mapa com <b>feixe de luz, nome e seta na " +
+    "borda</b> se estiverem fora da tela. Passe por cima para pegar: ela " +
+    "troca sua arma por <b>exatos 10 segundos</b> (nome e contagem no " +
+    "alto da tela) e depois sua arma da build volta sozinha. Não vai " +
+    "para a mochila, não salva e não aparece toda hora — tem recarga " +
+    "entre surgimentos. O ataque é o mesmo botão segurado (toque, " +
+    "<kbd>J</kbd>/Espaço ou <span class='xb-pill'>X</span>/<span class='xb-pill'>RT</span>), " +
+    "com a mesma mira assistida; combo, crítico, queimadura e maldições " +
+    "da build continuam valendo.</p>" +
+    guideCards(TEMP_WEAPON_IDS.map(function (id) {
+      var d = TEMP_WEAPONS[id];
+      return [d.icon + " " + guideEsc(d.name) +
+        " <span class='guide-note'>(10s" +
+        (id === "total" ? " · raríssima · 3 tiros" : "") + ")</span>",
+        guideEsc(d.desc)];
+    })) +
     "<h3>Mochila — consumíveis de uso único</h3>" +
     "<p>Item guardado é decisão guardada: cada um tem teto de carga e some ao usar. " +
     "Você começa com <b>1 bomba</b>; o resto vem de baús da exploração, da banca/caravana " +
@@ -30262,6 +31446,7 @@ window.__game = {
       fx: fxList.length, ambientFx: ambientFx.length, particles: G.particles.length,
       relics: G.build.relics.slice(),
       items: Object.assign({}, G.items), itemSel: G.itemSel,
+      tempWeapons: tempWeaponSnapshot(),
       buffT: G.player.buffT, veilT: G.player.veilT,
       build: { character: G.build.character, weapon: G.build.weapon, ability: G.build.ability,
         relics: G.build.relics.slice(), fusions: G.build.fusions.slice(),
@@ -30357,6 +31542,18 @@ window.__game = {
   weaponsData: WEAPONS, abilitiesData: ABILITIES, relicsData: RELICS,
   /* Estudo 40 Mundos */
   consumablesData: CONSUMABLES, genRulesData: GEN_RULES,
+  tempWeaponsData: TEMP_WEAPONS, tempRulesData: TEMP_RULES,
+  get tempWeapon() { return tempWeaponSnapshot(); },
+  forceTempWeapon: debugForceTempWeapon,
+  dropTempWeapon: debugDropTempWeapon,
+  triggerTempHorde: debugTriggerTempHorde,
+  clearTempWeapons: function () { clearTempWeapons(true); return tempWeaponSnapshot(); },
+  tempPressure: tempPressure,
+  rollTempWeapon: function (n) {
+    var counts = { laser: 0, choque: 0, granada: 0, total: 0 };
+    for (var i = 0; i < (n || 1000); i++) counts[tempRollWeaponId(null)]++;
+    return counts;
+  },
   sealEffectsData: SEAL_EFFECTS, biomeSeal: biomeSeal,
   currentBiomeKey: currentBiomeKey, genAudit: genAudit,
   cappedRewardCoins: cappedRewardCoins,
@@ -32110,6 +33307,7 @@ function exploreOnDeath() {
   var lost = G.coins;
   G.coins = 0;
   cancelDynamicEvent("morte na exploração", true);
+  if (typeof clearTempWeapons === "function") clearTempWeapons(true);
   EXPLORE.shellZones = [];
   EXPLORE.records.forEach(function (rec) {
     if (!rec.alive) return;
