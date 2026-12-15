@@ -1788,7 +1788,7 @@
       <div class="vol-row"><label class="lab" for="sfxVol">Efeitos sonoros</label>
         <input type="range" id="sfxVol" min="0" max="100" step="5" value="90" aria-label="Volume dos efeitos sonoros">
         <output id="sfxVolOut" for="sfxVol">90%</output></div>
-      <p class="audio-note">Trilha por capítulo e na luta de chefe, vento da praça e água do rio — tudo gerado por código, sem arquivo de música. Nada toca antes do seu primeiro toque.</p>
+      <p class="audio-note">Trilha por capítulo e na luta de chefe, vento da praça e água do rio — tudo gerado por código, sem arquivo de música. Os efeitos são montados em camadas (impacto, corpo e cauda) no frame do golpe: metal e faísca no robô, impacto surdo no bicho, hum e crackle nas armas de energia. Nada toca antes do seu primeiro toque.</p>
       <div class="set-row"><span class="lab">Sprites (personagens e inimigos)</span>
         <button type="button" id="setSpritesBtn">Novos (pixel art)</button></div>
       <div class="set-row"><span class="lab">Tremida de tela e clarões</span>
@@ -3439,9 +3439,17 @@ var AudioSys = {
     if (!this.ctx) {
       try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { this.ctx = null; }
       if (this.ctx) {
-        this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(this.ctx.destination);
-        this.musicGain = this.ctx.createGain(); this.musicGain.connect(this.ctx.destination);
-        this.ambGain = this.ctx.createGain(); this.ambGain.connect(this.ctx.destination);
+        /* compressor master: as camadas somam sem estourar no fone */
+        var master = this.ctx.destination;
+        if (this.ctx.createDynamicsCompressor) {
+          var comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -18; comp.ratio.value = 6;
+          comp.attack.value = 0.003; comp.release.value = 0.24;
+          comp.connect(this.ctx.destination); master = comp;
+        }
+        this.sfxGain = this.ctx.createGain(); this.sfxGain.connect(master);
+        this.musicGain = this.ctx.createGain(); this.musicGain.connect(master);
+        this.ambGain = this.ctx.createGain(); this.ambGain.connect(master);
         this.applyVolumes(0.01);
         this.startAmbience();
         this.startMusicClock();
@@ -3563,7 +3571,7 @@ var AudioSys = {
     o.connect(g); g.connect(this.musicGain); o.start(at); o.stop(at + 0.2);
   },
   shakerAt: function (at, freq, vol) {
-    if (!this.noiseBuf) this.noise(0.01, 0.0001, 900); /* garante o buffer */
+    if (!this.noiseBuf && this.ensureNoiseBuf) this.ensureNoiseBuf();
     if (!this.noiseBuf) return;
     var src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
     var f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq;
@@ -3573,27 +3581,192 @@ var AudioSys = {
     src.connect(f); f.connect(g); g.connect(this.musicGain);
     src.start(at); src.stop(at + 0.09);
   },
-  uiClick: function () { this.tone(740, 0.06, "triangle", 0.05, 980); },
-  uiBack: function () { this.tone(520, 0.07, "triangle", 0.045, 380); },
+  /* ============================================================
+     Sound design em camadas (método do reel de foley analisado):
+     cada som é montado como TRANSIENTE (o estalo do contato) +
+     CORPO (o peso/material) + CAUDA/TEXTURA (faísca, destroço,
+     brilho), disparado no frame em que a ação toca. Servo/whoosh
+     acompanha o movimento, metal pesado marca o contato, crackle
+     elétrico + hum vestem a arma de energia. Tudo sintetizado por
+     código (osciladores + ruído filtrado), nenhum sample.
+     Regras do motor:
+     - variação leve de pitch por camada (não repete igual);
+     - teto de vozes simultâneas por qualidade, com prioridade
+       (3 chefe/contato grande > 2 combate > 1 ambiente/UI);
+       voz nova de prioridade alta rouba a mais fraca, nunca
+       passa do teto — horda não estoura nem vira chiado;
+     - ducking leve da música no impacto grande;
+     - qualidade baixa corta caudas e reduz crackle;
+     - "tremida e clarões" reduzidos também suaviza transientes.
+     ============================================================ */
+  voices: [], duckTimer: null, lastWindupAt: -9, lastObstacleAt: -9,
+  voiceCap: function () {
+    var tier = (typeof QUALITY !== "undefined" && QUALITY) ? QUALITY.tier : 0;
+    return tier >= 2 ? 10 : tier === 1 ? 16 : 24;
+  },
+  softFx: function () {
+    return !!(typeof SETTINGS !== "undefined" && SETTINGS && SETTINGS.reducedFx);
+  },
+  claimVoice: function (prio, dur) {
+    if (!this.ctx) return null;
+    var now = this.ctx.currentTime, cap = this.voiceCap();
+    this.voices = this.voices.filter(function (v) { return v.end > now; });
+    if (this.voices.length >= cap) {
+      /* rouba a voz mais fraca (e mais antiga) se a nova importa mais */
+      var weak = null;
+      for (var i = 0; i < this.voices.length; i++)
+        if (!weak || this.voices[i].prio < weak.prio) weak = this.voices[i];
+      if (!weak || prio <= weak.prio) return null;
+      weak.nodes.forEach(function (n) { try { n.stop(); } catch (e) {} });
+      this.voices.splice(this.voices.indexOf(weak), 1);
+    }
+    var voice = { prio: prio || 1, end: now + Math.max(0.05, dur || 0.2), nodes: [] };
+    this.voices.push(voice);
+    return voice;
+  },
+  duckMusic: function (depth, hold) {
+    if (!this.ctx || this.muted) return;
+    this.duck = Math.min(this.duck, depth);
+    this.applyVolumes(0.05);
+    var self = this;
+    if (this.duckTimer) clearTimeout(this.duckTimer);
+    this.duckTimer = setTimeout(function () {
+      self.duck = 1; self.applyVolumes(0.45);
+    }, Math.round((hold || 0.35) * 1000));
+  },
+  ensureNoiseBuf: function () {
+    if (!this.ctx || this.noiseBuf) return this.noiseBuf;
+    var len = this.ctx.sampleRate;
+    this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    var d = this.noiseBuf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    return this.noiseBuf;
+  },
+  /* Uma camada. kind: osc | noise | metal | crackle | servo | hum | sub.
+     role: transient | body | tail (cauda cai na qualidade baixa). */
+  layer: function (L, prio, varyAmt) {
+    if (!this.ctx || this.muted) return false;
+    var tier = (typeof QUALITY !== "undefined" && QUALITY) ? QUALITY.tier : 0;
+    if (L.role === "tail" && tier >= 2) return false;
+    var voice = this.claimVoice(prio, (L.at || 0) + (L.dur || 0.2) + 0.1);
+    if (!voice) return false;
+    var soft = this.softFx();
+    var vary = L.exact ? 1 : 1 + (Math.random() * 2 - 1) * (varyAmt === undefined ? 0.035 : varyAmt);
+    var t = this.ctx.currentTime + (L.at || 0);
+    var dur = Math.max(0.02, L.dur || 0.2);
+    var vol = L.vol || 0.05;
+    if (L.role === "transient" && soft) vol *= 0.55;
+    var attack = Math.max(L.attack || 0.004, soft && L.role === "transient" ? 0.01 : 0.002);
+    var dest = this.sfxGain || this.ctx.destination, self = this;
+    function env(g, peak, at, d) {
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), at + attack);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+    }
+    function osc(type, f, f2, peak, at, d) {
+      var o = self.ctx.createOscillator(), g = self.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(Math.max(20, f * vary), at);
+      if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2 * vary), at + d);
+      env(g, peak, at, d);
+      o.connect(g); g.connect(dest);
+      o.start(at); o.stop(at + d + 0.05);
+      voice.nodes.push(o);
+    }
+    function noiseBurst(ft, f, f2, q, peak, at, d) {
+      if (!self.ensureNoiseBuf()) return;
+      var src = self.ctx.createBufferSource(); src.buffer = self.noiseBuf;
+      src.playbackRate.value = 0.8 + Math.random() * 0.5;
+      var flt = self.ctx.createBiquadFilter();
+      flt.type = ft || "bandpass";
+      flt.frequency.setValueAtTime(Math.max(40, f * vary), at);
+      if (f2) flt.frequency.exponentialRampToValueAtTime(Math.max(40, f2 * vary), at + d);
+      flt.Q.value = q || 0.9;
+      var g = self.ctx.createGain();
+      env(g, peak, at, d);
+      src.connect(flt); flt.connect(g); g.connect(dest);
+      src.start(at, Math.random() * 0.4); src.stop(at + d + 0.05);
+      voice.nodes.push(src);
+    }
+    var f = L.f || 440, i;
+    if (L.k === "osc") osc(L.type || "triangle", f, L.f2, vol, t, dur);
+    else if (L.k === "noise") noiseBurst(L.ft, f, L.f2, L.q, vol, t, dur);
+    else if (L.k === "sub") osc("sine", f, Math.max(24, f * 0.55), vol, t, dur);
+    else if (L.k === "hum") { /* energia: fundamental + harmônico respirando */
+      osc("sine", f, L.f2, vol, t, dur);
+      osc("sine", f * 2.01, L.f2 ? L.f2 * 2.01 : null, vol * 0.45, t, dur * 0.9);
+      osc("triangle", f * 3.02, null, vol * 0.16, t, dur * 0.7);
+    } else if (L.k === "metal") { /* parciais inarmônicos = chapa/arma batendo */
+      var parts = [1, 2.76, 5.4, 8.9], gains = [1, 0.55, 0.3, 0.16];
+      var n = tier >= 2 ? 2 : tier === 1 ? 3 : 4;
+      for (i = 0; i < n; i++)
+        osc("sine", f * parts[i], f * parts[i] * 0.985, vol * gains[i], t,
+          dur * (1 - i * 0.18));
+      noiseBurst("highpass", 2600, null, 0.7, vol * 0.5, t, Math.min(0.05, dur));
+    } else if (L.k === "crackle") { /* faísca/destroço: grãos curtos espalhados */
+      var grains = Math.max(1, Math.round((L.n || 5) *
+        (tier >= 2 ? 0.35 : tier === 1 ? 0.65 : 1) * (soft ? 0.6 : 1)));
+      for (i = 0; i < grains; i++) {
+        var at = t + Math.random() * dur;
+        noiseBurst(L.ft || "highpass", (L.f || 3200) * (0.7 + Math.random() * 0.7),
+          null, 0.8, vol * (0.5 + Math.random() * 0.7), at, 0.02 + Math.random() * 0.035);
+      }
+    } else if (L.k === "servo") { /* motorzinho: glide + chiado de engrenagem + clique */
+      osc("square", f, L.f2 || f * 1.8, vol * 0.55, t, dur);
+      osc("sawtooth", f * 2.02, (L.f2 || f * 1.8) * 2.02, vol * 0.22, t, dur);
+      noiseBurst("bandpass", f * 4, (L.f2 || f * 1.8) * 4, 2.2, vol * 0.5, t, dur);
+      noiseBurst("highpass", 2400, null, 0.7, vol * 0.7, t + dur * 0.92, 0.025);
+    }
+    return true;
+  },
+  /* Receita em camadas: [transiente, corpo, cauda]. prio 1..3. */
+  layered: function (layers, prio, varyAmt) {
+    if (!this.ctx || this.muted) return 0;
+    var played = 0;
+    for (var i = 0; i < layers.length; i++)
+      if (this.layer(layers[i], prio || 1, varyAmt)) played++;
+    return played;
+  },
+  /* material do alvo decide o contato: metal+faísca, madeira, carne */
+  materialOf: function (type) {
+    if (!type) return "flesh";
+    var def = (typeof ENEMIES !== "undefined" && ENEMIES) ? ENEMIES[type] : null;
+    if (def && def.shape === "machine") return "metal";
+    if (def && def.shape === "ghost") return "ghost";
+    if (type === "combat_robot" || type === "boss_imperador" ||
+        type === "boss_tita" || type.indexOf("alien_") === 0 ||
+        type.indexOf("zombie_") === 0) return "metal";
+    if (type === "horn" || type === "slinger") return "wood";
+    return "flesh";
+  },
+  uiClick: function () { /* clique de madeira/metal discreto */
+    this.layered([
+      { k: "noise", role: "transient", ft: "bandpass", f: 920, q: 6, dur: 0.035, vol: 0.045 },
+      { k: "osc", role: "body", type: "triangle", f: 640, f2: 500, dur: 0.055, vol: 0.028 }
+    ], 1);
+  },
+  uiBack: function () {
+    this.layered([
+      { k: "noise", role: "transient", ft: "bandpass", f: 640, q: 6, dur: 0.04, vol: 0.04 },
+      { k: "osc", role: "body", type: "triangle", f: 470, f2: 350, dur: 0.07, vol: 0.026 }
+    ], 1);
+  },
   tone: function (freq, dur, type, vol, slideTo) {
     if (!this.ctx || this.muted) return;
+    if (!this.claimVoice(1, dur)) return;
     var t = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.type = type || "square"; o.frequency.setValueAtTime(freq, t);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
     g.gain.setValueAtTime(vol || 0.06, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(this.sfxGain || this.ctx.destination); o.start(t); o.stop(t + dur + 0.02);
+    this.voices[this.voices.length - 1].nodes.push(o);
   },
   noiseBuf: null,
   noise: function (dur, vol, freq) {
-    if (!this.ctx || this.muted) return;
+    if (!this.ctx || this.muted || !this.ensureNoiseBuf()) return;
+    if (!this.claimVoice(1, dur)) return;
     var t = this.ctx.currentTime;
-    if (!this.noiseBuf) { /* 1s de ruído reaproveitado: sem alocar por som */
-      var len = this.ctx.sampleRate;
-      this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      var d = this.noiseBuf.getChannelData(0);
-      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    }
     var src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf;
     src.playbackRate.value = Math.min(2.5, Math.max(0.5, 0.55 / Math.max(0.05, dur)));
     var f = this.ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq || 900;
@@ -3602,76 +3775,459 @@ var AudioSys = {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(this.sfxGain || this.ctx.destination);
     src.start(t); src.stop(t + dur + 0.02);
+    this.voices[this.voices.length - 1].nodes.push(src);
+  },
+  /* ---- combate: whoosh por arma, no frame do golpe ---- */
+  swing: function (step) { /* facão: lâmina corta o ar, 3º pesa */
+    var heavy = step === 2;
+    this.layered([
+      { k: "noise", role: "transient", ft: "highpass", f: 3400, dur: 0.03, vol: 0.016 },
+      { k: "noise", role: "body", ft: "bandpass", q: 1.4,
+        f: heavy ? 520 : step === 1 ? 820 : 700,
+        f2: heavy ? 1500 : step === 1 ? 3000 : 2600,
+        dur: heavy ? 0.2 : 0.14, vol: heavy ? 0.085 : 0.052 },
+      heavy ? { k: "osc", role: "body", type: "triangle", f: 175, f2: 82, dur: 0.16, vol: 0.055 }
+            : { k: "noise", role: "tail", ft: "bandpass", f: 1800, f2: 900, dur: 0.1, vol: 0.018, at: 0.05 }
+    ], 2);
+  },
+  lasso: function () { /* corda girando: whoosh largo + rangido */
+    this.layered([
+      { k: "noise", role: "body", ft: "bandpass", q: 2, f: 620, f2: 1900, dur: 0.22, vol: 0.055 },
+      { k: "osc", role: "body", type: "sine", f: 430, f2: 780, dur: 0.18, vol: 0.02 },
+      { k: "noise", role: "tail", ft: "bandpass", f: 1500, f2: 800, dur: 0.12, vol: 0.02, at: 0.1 }
+    ], 2);
+  },
+  shot: function () { /* estilingue: estalo da borracha + pedra voando */
+    this.layered([
+      { k: "noise", role: "transient", ft: "highpass", f: 2800, dur: 0.04, vol: 0.06 },
+      { k: "noise", role: "body", ft: "bandpass", q: 1.6, f: 1700, f2: 650, dur: 0.11, vol: 0.045 },
+      { k: "osc", role: "body", type: "square", f: 840, f2: 390, dur: 0.09, vol: 0.032 }
+    ], 2);
+  },
+  hoe: function (step) { /* enxada: madeira pesada cortando, 3º é pancada */
+    var heavy = step === 2;
+    this.layered([
+      { k: "noise", role: "body", ft: "bandpass", q: 1.1,
+        f: heavy ? 380 : 520, f2: heavy ? 820 : 1150,
+        dur: heavy ? 0.22 : 0.16, vol: heavy ? 0.09 : 0.058 },
+      { k: "osc", role: "body", type: "triangle",
+        f: heavy ? 125 : 170, f2: 68, dur: 0.18, vol: 0.06 },
+      heavy ? { k: "crackle", role: "tail", ft: "lowpass", f: 700, n: 6, dur: 0.22, vol: 0.04, at: 0.04 }
+            : { k: "noise", role: "tail", ft: "lowpass", f: 600, dur: 0.1, vol: 0.02, at: 0.06 }
+    ], 2);
   },
   lastHitAt: 0,
-  swing: function (step) { /* whoosh sobe no 2º golpe e pesa no 3º */
-    this.noise(0.12, step === 2 ? 0.075 : 0.05, step === 2 ? 1050 : step === 1 ? 1750 : 1500);
-    if (step === 2) this.tone(190, 0.14, "triangle", 0.05, 95);
-  },
-  hit: function (type, step) { /* impacto com altura por bicho; teto p/ horda não estourar */
-    if (!this.ctx) return;
+  hit: function (type, step) { /* contato no frame em que acerta, por material */
+    if (!this.ctx || this.muted) return;
     var now = this.ctx.currentTime;
-    if (now - this.lastHitAt < 0.045) return;
+    var boss = type === "boss" || (type && type.indexOf("boss_") === 0);
+    var gap = boss || step === 2 ? 0.03 : 0.05; /* horda não vira metralhadora */
+    if (now - this.lastHitAt < gap) return;
     this.lastHitAt = now;
-    var base = type === "boss" ? 150 : (type === "brute" || type === "horn") ? 210 :
-      (type === "wasp" || type === "carcara") ? 460 : 330;
-    this.noise(0.08, step === 2 ? 0.13 : 0.1, (type === "dog" || type === "wasp") ? 640 : 420);
-    this.tone(base * (step === 2 ? 0.8 : 1), 0.1, "triangle", 0.09, base * 0.45);
+    var mat = this.materialOf(type), heavy = step === 2 || boss;
+    var base = boss ? 150 : (type === "brute" || type === "horn") ? 205 :
+      (type === "wasp" || type === "carcara") ? 450 : 320;
+    var layers;
+    if (mat === "metal") layers = [
+      { k: "metal", role: "transient", f: heavy ? 520 : 680, dur: heavy ? 0.24 : 0.16, vol: heavy ? 0.075 : 0.055 },
+      { k: "osc", role: "body", type: "square", f: 240, f2: 115, dur: 0.1, vol: 0.04 },
+      { k: "crackle", role: "tail", f: 3600, n: heavy ? 8 : 5, dur: 0.1, vol: 0.032, at: 0.01 }
+    ];
+    else if (mat === "wood") layers = [
+      { k: "noise", role: "transient", ft: "bandpass", f: 390, q: 7, dur: 0.07, vol: 0.1 },
+      { k: "osc", role: "body", type: "triangle", f: 195, f2: 92, dur: 0.12, vol: 0.07 },
+      { k: "crackle", role: "tail", ft: "bandpass", f: 1100, n: 4, dur: 0.09, vol: 0.03, at: 0.02 }
+    ];
+    else if (mat === "ghost") layers = [
+      { k: "osc", role: "transient", type: "sine", f: 920, f2: 460, dur: 0.14, vol: 0.045 },
+      { k: "hum", role: "body", f: 440, f2: 330, dur: 0.18, vol: 0.03 }
+    ];
+    else layers = [ /* carne: impacto surdo, sem brilho */
+      { k: "noise", role: "transient", ft: "lowpass", f: 520, dur: 0.06, vol: 0.09 },
+      { k: "osc", role: "body", type: "sine", f: base, f2: base * 0.45,
+        dur: heavy ? 0.16 : 0.11, vol: heavy ? 0.11 : 0.085 },
+      { k: "noise", role: "tail", ft: "lowpass", f: 320, dur: 0.12, vol: 0.035, at: 0.03 }
+    ];
+    if (heavy) layers.push({ k: "sub", role: "body", f: 82, dur: 0.18, vol: 0.07 });
+    this.layered(layers, boss ? 3 : 2);
+    if (step === 2) this.duckMusic(0.82, 0.22);
   },
-  hurt: function () { this.tone(220, 0.16, "sawtooth", 0.07, 110); },
-  die: function (type) {
-    if (type === "boss") { this.tone(110, 0.8, "sawtooth", 0.11, 40); this.noise(0.6, 0.09, 220); }
-    else if (type === "brute" || type === "horn") { this.tone(150, 0.34, "sawtooth", 0.08, 55); this.noise(0.2, 0.06, 300); }
-    else if (type === "wasp" || type === "carcara") { this.tone(980, 0.18, "square", 0.04, 240); }
-    else { this.tone(620, 0.16, "square", 0.045, 180); }
+  hitObstacle: function (type) { /* cenário também tem material */
+    if (!this.ctx || this.muted) return;
+    var now = this.ctx.currentTime;
+    if (now - this.lastObstacleAt < 0.07) return;
+    this.lastObstacleAt = now;
+    var wood = { crate: 1, stall: 1, log: 1, tree: 1, root: 1, cactus: 1 };
+    var metal = { machine: 1, depot: 1, barrel: 1, crystal: 1 };
+    if (metal[type]) this.layered([
+      { k: "metal", role: "transient", f: type === "crystal" ? 1180 : 560, dur: 0.2, vol: 0.05 },
+      { k: "crackle", role: "tail", f: 3400, n: 4, dur: 0.08, vol: 0.025 }
+    ], 2);
+    else if (wood[type]) this.layered([
+      { k: "noise", role: "transient", ft: "bandpass", f: 360, q: 6, dur: 0.08, vol: 0.085 },
+      { k: "osc", role: "body", type: "triangle", f: 175, f2: 88, dur: 0.12, vol: 0.055 },
+      { k: "crackle", role: "tail", ft: "bandpass", f: 1000, n: 4, dur: 0.09, vol: 0.028 }
+    ], 2);
+    else this.layered([ /* pedra/muro/gelo */
+      { k: "noise", role: "transient", ft: "bandpass", f: 750, q: 3, dur: 0.06, vol: 0.07 },
+      { k: "osc", role: "body", type: "triangle", f: 140, f2: 75, dur: 0.13, vol: 0.06 },
+      { k: "crackle", role: "tail", ft: "highpass", f: 2200, n: 5, dur: 0.1, vol: 0.03 }
+    ], 2);
   },
-  bark: function () { this.tone(460, 0.07, "square", 0.04, 300); var s = this;
-    setTimeout(function () { s.tone(520, 0.07, "square", 0.04, 320); }, 80); },
-  grunt: function () { this.tone(115, 0.3, "sawtooth", 0.07, 70); },
-  slam: function () { this.noise(0.22, 0.12, 180); this.tone(58, 0.3, "triangle", 0.12, 34); },
-  dodge: function () { this.noise(0.16, 0.04, 700); },
-  relic: function () { var s = this; [523, 659, 784].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.22, "triangle", 0.07); }, i * 90); }); },
-  roar: function () { this.tone(85, 0.7, "sawtooth", 0.12, 55); this.noise(0.6, 0.06, 240); },
-  talk: function () { this.tone(660, 0.07, "triangle", 0.045); },
-  win: function () { var s = this; [392, 523, 659, 784].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.3, "triangle", 0.08); }, i * 130); }); },
-  lose: function () { var s = this; [330, 262, 196].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.34, "triangle", 0.08); }, i * 170); }); },
-  coin: function () { this.tone(1180, 0.09, "square", 0.035); var s = this; setTimeout(function () { s.tone(1560, 0.12, "square", 0.03); }, 55); },
-  pickupHeal: function () { var s = this; [659, 880].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.16, "triangle", 0.06); }, i * 80); }); },
-  sting: function () { this.tone(920, 0.08, "square", 0.03, 620); },
-  squeal: function () { this.tone(740, 0.22, "sawtooth", 0.045, 980); },
-  sling: function () { this.noise(0.14, 0.05, 2100); },
-  screech: function () { this.tone(1480, 0.28, "sawtooth", 0.04, 820); },
-  horn: function () { var s = this; [196, 262, 330].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.34, "triangle", 0.09); }, i * 120); }); },
-  explosion: function () { this.noise(0.4, 0.14, 160); this.tone(64, 0.42, "triangle", 0.13, 32); },
-  wind: function (strong) { this.noise(strong ? 1.1 : 0.8, strong ? 0.075 : 0.05, strong ? 520 : 760); },
-  shout: function () { this.tone(340, 0.34, "sawtooth", 0.1, 620); this.noise(0.3, 0.06, 800); },
-  bless: function () { var s = this; [659, 784, 988].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.26, "sine", 0.08); }, i * 100); }); },
-  lasso: function () { this.noise(0.18, 0.06, 1500); this.tone(520, 0.16, "triangle", 0.05, 880); },
-  shot: function () { this.noise(0.1, 0.07, 2400); this.tone(900, 0.09, "square", 0.035, 420); },
-  hoe: function (step) { this.noise(0.16, step === 2 ? 0.1 : 0.06, step === 2 ? 500 : 900); this.tone(step === 2 ? 120 : 170, 0.18, "triangle", 0.07, 70); },
-  buy: function () { var s = this; [880, 1174, 1568].forEach(function (f, i) { setTimeout(function () { s.tone(f, 0.14, "square", 0.04); }, i * 65); }); },
-  denied: function () { this.tone(196, 0.18, "square", 0.05, 147); },
-  crit: function () { this.tone(1320, 0.1, "square", 0.045, 1760); },
-  king: function () { var s=this; [1180,880,1320].forEach(function(f,i){setTimeout(function(){s.tone(f,0.24,"sawtooth",0.05,f*0.62);},i*110);}); },
-  boitata: function () { this.noise(0.7,0.08,1500); this.tone(92,0.7,"sawtooth",0.09,58); },
-  mapPick: function () { var s=this; [523,784].forEach(function(f,i){setTimeout(function(){s.tone(f,0.16,"triangle",0.06);},i*80);}); },
-  objective: function () { var s=this; [659,880,1046].forEach(function(f,i){setTimeout(function(){s.tone(f,0.2,"triangle",0.07);},i*95);}); },
-  eventAlert: function () { var s=this; [392,392,587].forEach(function(f,i){setTimeout(function(){s.tone(f,0.16,"square",0.045);},i*120);}); },
-  thunder: function () { this.noise(0.5,0.11,240); this.tone(72,0.45,"triangle",0.1,38); },
-  meteor: function () { this.noise(0.34,0.1,420); this.tone(180,0.32,"sawtooth",0.055,52); },
-  portalOpen: function () { var s=this; [196,294,440,587].forEach(function(f,i){setTimeout(function(){s.tone(f,0.34,"sawtooth",0.045,f*1.5);},i*95);}); this.noise(0.55,0.06,1500); },
-  portalClose: function () { var s=this; [587,440,294,196].forEach(function(f,i){setTimeout(function(){s.tone(f,0.3,"sawtooth",0.045,f*0.66);},i*90);}); this.noise(0.45,0.07,700); },
-  discharge: function () { this.noise(0.28,0.09,2600); this.tone(1240,0.22,"square",0.035,240); },
-  plasma: function () { this.tone(980,0.16,"sawtooth",0.04,320); },
-  capsule: function () { this.noise(0.4,0.11,300); this.tone(92,0.4,"triangle",0.1,46); },
-  shipPass: function () { this.noise(1.2,0.05,480); this.tone(140,1.1,"sine",0.045,210); },
-  commander: function () { var s=this; [262,262,392,523].forEach(function(f,i){setTimeout(function(){s.tone(f,0.26,"square",0.05);},i*130);}); },
-  coreHit: function () { this.noise(0.09,0.07,1900); this.tone(660,0.1,"square",0.04,440); },
-  zombie: function () { this.tone(98,0.4,"sawtooth",0.05,61); this.noise(0.25,0.04,900); },
-  spark: function () { this.noise(0.08,0.05,3200); },
-  bullSplit: function () { var s=this; [392,523,659].forEach(function(f,i){setTimeout(function(){s.tone(f,0.18,"triangle",0.06);},i*70);}); this.noise(0.3,0.06,700); },
-  titanRoar: function () { this.tone(73,0.9,"sawtooth",0.12,41); this.noise(0.7,0.09,300); },
-  emperor: function () { var s=this; [196,262,330,392,523].forEach(function(f,i){setTimeout(function(){s.tone(f,0.3,"square",0.05);},i*120);}); }
+  crit: function () { /* camada extra por cima do contato */
+    this.layered([
+      { k: "metal", role: "transient", f: 1560, dur: 0.18, vol: 0.045 },
+      { k: "osc", role: "body", type: "square", f: 1320, f2: 1760, dur: 0.1, vol: 0.04 },
+      { k: "crackle", role: "tail", f: 4200, n: 6, dur: 0.09, vol: 0.03 }
+    ], 3);
+  },
+  hurt: function () { /* transiente claro, contido pelo compressor */
+    this.layered([
+      { k: "noise", role: "transient", ft: "highpass", f: 2100, dur: 0.035, vol: 0.065 },
+      { k: "osc", role: "body", type: "sawtooth", f: 225, f2: 108, dur: 0.17, vol: 0.075 },
+      { k: "sub", role: "body", f: 72, dur: 0.14, vol: 0.05 }
+    ], 3);
+    this.duckMusic(0.8, 0.25);
+  },
+  shieldHit: function () {
+    this.layered([
+      { k: "metal", role: "transient", f: 980, dur: 0.16, vol: 0.04 },
+      { k: "hum", role: "body", f: 494, f2: 370, dur: 0.16, vol: 0.032 }
+    ], 3);
+  },
+  dodge: function () { /* tecido/vento da esquiva */
+    this.layered([
+      { k: "noise", role: "body", ft: "bandpass", q: 1.2, f: 950, f2: 380, dur: 0.2, vol: 0.045 },
+      { k: "noise", role: "tail", ft: "bandpass", f: 520, f2: 300, dur: 0.16, vol: 0.02, at: 0.06 }
+    ], 2);
+  },
+  die: function (type) { /* morte pelo material do bicho */
+    var boss = type === "boss" || (type && type.indexOf("boss_") === 0);
+    var mat = this.materialOf(type);
+    if (boss) {
+      this.layered([
+        { k: "osc", role: "body", type: "sawtooth", f: 112, f2: 38, dur: 0.85, vol: 0.11 },
+        { k: "sub", role: "body", f: 54, dur: 0.7, vol: 0.12 },
+        { k: "noise", role: "tail", ft: "lowpass", f: 420, f2: 120, dur: 0.7, vol: 0.07, at: 0.05 },
+        { k: "crackle", role: "tail", ft: "lowpass", f: 800, n: 10, dur: 0.5, vol: 0.045, at: 0.08 }
+      ], 3);
+      this.duckMusic(0.55, 0.6);
+    } else if (mat === "metal") this.layered([
+      { k: "servo", role: "body", f: 520, f2: 72, dur: 0.42, vol: 0.05 },
+      { k: "metal", role: "transient", f: 470, dur: 0.3, vol: 0.06, at: 0.05 },
+      { k: "crackle", role: "tail", f: 3300, n: 8, dur: 0.3, vol: 0.035, at: 0.04 },
+      { k: "noise", role: "tail", ft: "lowpass", f: 380, dur: 0.3, vol: 0.04, at: 0.1 }
+    ], 2);
+    else if (type === "brute" || type === "horn") this.layered([
+      { k: "osc", role: "body", type: "sawtooth", f: 152, f2: 54, dur: 0.36, vol: 0.08 },
+      { k: "noise", role: "tail", ft: "lowpass", f: 330, dur: 0.26, vol: 0.055, at: 0.04 }
+    ], 2);
+    else if (type === "wasp" || type === "carcara") this.layered([
+      { k: "osc", role: "body", type: "square", f: 980, f2: 235, dur: 0.19, vol: 0.04 },
+      { k: "noise", role: "tail", ft: "bandpass", f: 1600, f2: 700, dur: 0.14, vol: 0.025 }
+    ], 2);
+    else this.layered([
+      { k: "osc", role: "body", type: "square", f: 620, f2: 175, dur: 0.17, vol: 0.045 },
+      { k: "noise", role: "tail", ft: "lowpass", f: 420, dur: 0.14, vol: 0.035, at: 0.03 }
+    ], 2);
+  },
+  /* ---- armas temporárias ---- */
+  tempDrop: function (id) { /* caiu no mapa: brilho + hum de energia */
+    this.layered([
+      { k: "osc", role: "body", type: "triangle", f: 587, f2: 880, dur: 0.17, vol: 0.055, exact: true },
+      { k: "osc", role: "body", type: "triangle", f: 880, f2: 1174, dur: 0.2, vol: 0.05, at: 0.11, exact: true },
+      { k: "hum", role: "tail", f: id === "total" ? 110 : 220, dur: 0.4, vol: 0.03, at: 0.05 }
+    ], 2, 0);
+  },
+  tempEquip: function (id) { /* pegou: carga subindo (servo/hum) */
+    this.layered([
+      { k: "servo", role: "body", f: 300, f2: id === "total" ? 620 : 880, dur: 0.24, vol: 0.045 },
+      { k: "osc", role: "body", type: "square", f: 440, f2: 880, dur: 0.15, vol: 0.04, exact: true },
+      { k: "osc", role: "tail", type: "square", f: 880, f2: 1320, dur: 0.18, vol: 0.035, at: 0.09, exact: true },
+      { k: "crackle", role: "tail", f: 3800, n: 5, dur: 0.16, vol: 0.025, at: 0.06 }
+    ], 3, 0);
+  },
+  tempExpire: function () { /* acabou: energia desligando */
+    this.layered([
+      { k: "servo", role: "body", f: 660, f2: 240, dur: 0.26, vol: 0.04 },
+      { k: "osc", role: "body", type: "triangle", f: 660, f2: 392, dur: 0.17, vol: 0.04, exact: true }
+    ], 2, 0);
+  },
+  laserTick: function () { /* feixe contínuo: hum + crackle sobrepostos */
+    var soft = this.softFx();
+    this.layered([
+      { k: "hum", role: "body", f: 590, f2: 660, dur: 0.24, vol: soft ? 0.016 : 0.028 },
+      { k: "osc", role: "body", type: "sawtooth", f: 1180, f2: 1470, dur: 0.2, vol: soft ? 0.012 : 0.022 },
+      { k: "crackle", role: "tail", f: 3600, n: 4, dur: 0.18, vol: 0.016 }
+    ], 2);
+  },
+  shockArc: function (jumps) { /* arco saltando: um estalo por salto, no tempo do salto */
+    var layers = [
+      { k: "noise", role: "transient", ft: "highpass", f: 3000, dur: 0.05, vol: 0.08 },
+      { k: "osc", role: "body", type: "square", f: 1420, f2: 260, dur: 0.2, vol: 0.04 },
+      { k: "hum", role: "tail", f: 120, dur: 0.3, vol: 0.035, at: 0.03 }
+    ];
+    var n = Math.max(1, Math.min(6, jumps || 1));
+    for (var i = 0; i < n; i++)
+      layers.push({ k: "crackle", role: "tail", f: 3800, n: 3,
+        dur: 0.05, vol: 0.045 * (1 - i * 0.11), at: i * 0.045 });
+    this.layered(layers, 3);
+  },
+  grenadeLaunch: function (total) { /* thump do tubo + assobio do voo */
+    this.layered([
+      { k: "noise", role: "transient", ft: "lowpass", f: 900, dur: 0.09, vol: 0.08 },
+      { k: "osc", role: "body", type: "triangle",
+        f: total ? 180 : 320, f2: total ? 68 : 140, dur: 0.24, vol: 0.07 },
+      { k: "osc", role: "tail", type: "sine",
+        f: total ? 420 : 560, f2: total ? 980 : 1450, dur: 0.5, vol: 0.022, at: 0.06 }
+    ], 3);
+  },
+  explosion: function (intensity) { /* sub + corpo + destroços, ducking */
+    var k = intensity || 1;
+    this.layered([
+      { k: "noise", role: "transient", ft: "highpass", f: 2400, dur: 0.05, vol: 0.07 * k },
+      { k: "noise", role: "body", ft: "lowpass", f: 950, f2: 130, dur: 0.46 * k, vol: 0.15 * k },
+      { k: "sub", role: "body", f: 60, dur: 0.52 * k, vol: 0.15 * k },
+      { k: "crackle", role: "tail", ft: "lowpass", f: 900, n: 9, dur: 0.45, vol: 0.05, at: 0.06 },
+      { k: "metal", role: "tail", f: 390, dur: 0.35, vol: 0.035, at: 0.04 }
+    ], 3);
+    this.duckMusic(k > 1.1 ? 0.45 : 0.58, 0.55);
+  },
+  grenadeBlast: function (total) { this.explosion(total ? 1.3 : 1); },
+  slam: function () {
+    this.layered([
+      { k: "noise", role: "transient", ft: "lowpass", f: 700, dur: 0.07, vol: 0.09 },
+      { k: "sub", role: "body", f: 57, dur: 0.34, vol: 0.13 },
+      { k: "crackle", role: "tail", ft: "lowpass", f: 750, n: 7, dur: 0.3, vol: 0.045, at: 0.04 }
+    ], 3);
+    this.duckMusic(0.72, 0.35);
+  },
+  /* ---- inimigos e chefes ---- */
+  servoCue: function () { this.layered([
+    { k: "servo", role: "body", f: 420, f2: 760, dur: 0.16, vol: 0.04 } ], 1); },
+  windupCue: function (e) { /* preparo: tensão subindo até o golpe */
+    if (!this.ctx || this.muted || !e) return;
+    var now = this.ctx.currentTime;
+    if (now - this.lastWindupAt < 0.09) return; /* horda preparando junta não vira coro */
+    var vol = 0.03, prio = 1;
+    if (typeof G !== "undefined" && G && G.player) {
+      var d = Math.hypot(e.x - G.player.x, e.y - G.player.y);
+      if (d > 760) return;
+      vol = 0.012 + 0.026 * Math.max(0, 1 - d / 760);
+    }
+    var boss = e.type === "boss" || (e.type && e.type.indexOf("boss_") === 0);
+    if (boss) { vol = Math.max(vol, 0.045); prio = 3; }
+    this.lastWindupAt = now;
+    var dur = Math.max(0.22, Math.min(0.75, e.windupMax || 0.5));
+    var mat = this.materialOf(e.type);
+    var layers = [
+      { k: "osc", role: "body", type: "sawtooth",
+        f: boss ? 92 : 185, f2: boss ? 210 : 430, dur: dur, vol: vol }
+    ];
+    if (mat === "metal") layers.push(
+      { k: "servo", role: "body", f: 340, f2: 690, dur: dur * 0.9, vol: vol * 0.9 });
+    else if (mat === "ghost") layers.push(
+      { k: "hum", role: "body", f: 523, f2: 784, dur: dur, vol: vol * 0.8 });
+    this.layered(layers, prio);
+  },
+  supremeCharge: function (prep) { /* carga da suprema: riser + hum + faísca */
+    var dur = Math.max(0.5, Math.min(1.4, prep || 1.1));
+    this.layered([
+      { k: "osc", role: "body", type: "sawtooth", f: 68, f2: 196, dur: dur, vol: 0.085 },
+      { k: "hum", role: "body", f: 98, f2: 147, dur: dur, vol: 0.05 },
+      { k: "crackle", role: "tail", f: 3000, n: 7, dur: dur * 0.8, vol: 0.03, at: dur * 0.15 }
+    ], 3);
+    this.duckMusic(0.68, dur);
+  },
+  supremeRelease: function () { /* descarga: rugido + arco + sub */
+    this.roar();
+    this.layered([
+      { k: "crackle", role: "transient", f: 3400, n: 9, dur: 0.22, vol: 0.05 },
+      { k: "sub", role: "body", f: 50, dur: 0.6, vol: 0.12 }
+    ], 3);
+    this.duckMusic(0.5, 0.6);
+  },
+  roar: function () {
+    this.layered([
+      { k: "osc", role: "body", type: "sawtooth", f: 86, f2: 52, dur: 0.72, vol: 0.115 },
+      { k: "sub", role: "body", f: 46, dur: 0.6, vol: 0.07 },
+      { k: "noise", role: "tail", ft: "lowpass", f: 300, dur: 0.55, vol: 0.05, at: 0.05 }
+    ], 3);
+  },
+  titanRoar: function () {
+    this.layered([
+      { k: "osc", role: "body", type: "sawtooth", f: 73, f2: 40, dur: 0.95, vol: 0.12 },
+      { k: "sub", role: "body", f: 42, dur: 0.8, vol: 0.1 },
+      { k: "noise", role: "tail", ft: "lowpass", f: 340, dur: 0.7, vol: 0.06, at: 0.05 },
+      { k: "crackle", role: "tail", ft: "lowpass", f: 700, n: 6, dur: 0.5, vol: 0.04, at: 0.1 }
+    ], 3);
+    this.duckMusic(0.62, 0.6);
+  },
+  grunt: function () { this.layered([
+    { k: "osc", role: "body", type: "sawtooth", f: 116, f2: 70, dur: 0.3, vol: 0.065 },
+    { k: "noise", role: "tail", ft: "lowpass", f: 380, dur: 0.2, vol: 0.03, at: 0.03 } ], 1); },
+  bark: function () { this.layered([
+    { k: "osc", role: "body", type: "square", f: 460, f2: 300, dur: 0.07, vol: 0.04 },
+    { k: "osc", role: "body", type: "square", f: 525, f2: 320, dur: 0.07, vol: 0.04, at: 0.085 },
+    { k: "noise", role: "transient", ft: "bandpass", f: 1200, dur: 0.03, vol: 0.03 } ], 1); },
+  zombie: function () { this.layered([
+    { k: "osc", role: "body", type: "sawtooth", f: 98, f2: 60, dur: 0.42, vol: 0.05 },
+    { k: "servo", role: "tail", f: 260, f2: 180, dur: 0.3, vol: 0.028, at: 0.05 },
+    { k: "noise", role: "tail", ft: "bandpass", f: 900, dur: 0.22, vol: 0.03 } ], 1); },
+  screech: function () { this.layered([
+    { k: "osc", role: "body", type: "sawtooth", f: 1480, f2: 820, dur: 0.28, vol: 0.04 },
+    { k: "noise", role: "tail", ft: "bandpass", f: 2400, f2: 1200, dur: 0.2, vol: 0.028 } ], 1); },
+  sting: function () { this.layered([
+    { k: "osc", role: "body", type: "square", f: 920, f2: 620, dur: 0.08, vol: 0.03 },
+    { k: "noise", role: "transient", ft: "highpass", f: 3200, dur: 0.03, vol: 0.025 } ], 1); },
+  squeal: function () { this.layered([
+    { k: "osc", role: "body", type: "sawtooth", f: 740, f2: 980, dur: 0.22, vol: 0.045 },
+    { k: "noise", role: "tail", ft: "bandpass", f: 1800, dur: 0.14, vol: 0.02 } ], 1); },
+  sling: function () { this.layered([
+    { k: "noise", role: "body", ft: "bandpass", q: 1.6, f: 2100, f2: 900, dur: 0.15, vol: 0.05 } ], 1); },
+  horn: function () { var s = this; [196, 262, 330].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.36,
+      vol: 0.085, at: i * 0.12, exact: true },
+      { k: "hum", role: "tail", f: f / 2, dur: 0.3, vol: 0.03, at: i * 0.12, exact: true }], 2, 0);
+  }); },
+  shout: function () { this.layered([
+    { k: "osc", role: "body", type: "sawtooth", f: 340, f2: 620, dur: 0.34, vol: 0.1 },
+    { k: "noise", role: "body", ft: "bandpass", f: 800, f2: 1400, dur: 0.3, vol: 0.055 },
+    { k: "sub", role: "tail", f: 90, dur: 0.3, vol: 0.05 } ], 3); this.duckMusic(0.75, 0.35); },
+  boitata: function () { this.layered([
+    { k: "noise", role: "body", ft: "bandpass", f: 1500, f2: 700, dur: 0.72, vol: 0.07 },
+    { k: "osc", role: "body", type: "sawtooth", f: 92, f2: 57, dur: 0.72, vol: 0.09 },
+    { k: "crackle", role: "tail", ft: "bandpass", f: 1800, n: 8, dur: 0.6, vol: 0.035 } ], 2); },
+  king: function () { var s = this; [1180, 880, 1320].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "sawtooth", f: f, f2: f * 0.62,
+      dur: 0.25, vol: 0.048, at: i * 0.11, exact: true }], 2, 0); }); },
+  emperor: function () { var s = this; [196, 262, 330, 392, 523].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "square", f: f, dur: 0.3,
+      vol: 0.048, at: i * 0.12, exact: true },
+      { k: "hum", role: "tail", f: f, dur: 0.34, vol: 0.028, at: i * 0.12, exact: true }], 3, 0); }); },
+  commander: function () { var s = this; [262, 262, 392, 523].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "square", f: f, dur: 0.27,
+      vol: 0.048, at: i * 0.13, exact: true },
+      { k: "servo", role: "tail", f: 380, f2: 560, dur: 0.14, vol: 0.022, at: i * 0.13 }], 3, 0); }); },
+  bullSplit: function () { var s = this; [392, 523, 659].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.19,
+      vol: 0.058, at: i * 0.07, exact: true }], 2, 0); });
+    s.layered([{ k: "noise", role: "tail", ft: "lowpass", f: 700, dur: 0.3, vol: 0.05 }], 2); },
+  /* ---- eventos: portal/invasão com hum + glitch ---- */
+  portalOpen: function () { var s = this;
+    [196, 294, 440, 587].forEach(function (f, i) {
+      s.layered([{ k: "osc", role: "body", type: "sawtooth", f: f, f2: f * 1.5,
+        dur: 0.36, vol: 0.042, at: i * 0.095, exact: true }], 3, 0); });
+    this.layered([
+      { k: "hum", role: "body", f: 98, f2: 147, dur: 0.85, vol: 0.05 },
+      { k: "noise", role: "body", ft: "bandpass", q: 2, f: 500, f2: 2600, dur: 0.6, vol: 0.05 },
+      { k: "crackle", role: "tail", f: 3400, n: 9, dur: 0.55, vol: 0.032, at: 0.1 } ], 3);
+    this.duckMusic(0.7, 0.7); },
+  portalClose: function () { var s = this;
+    [587, 440, 294, 196].forEach(function (f, i) {
+      s.layered([{ k: "osc", role: "body", type: "sawtooth", f: f, f2: f * 0.66,
+        dur: 0.32, vol: 0.042, at: i * 0.09, exact: true }], 3, 0); });
+    this.layered([
+      { k: "hum", role: "body", f: 147, f2: 82, dur: 0.7, vol: 0.045 },
+      { k: "noise", role: "body", ft: "bandpass", q: 2, f: 2200, f2: 420, dur: 0.5, vol: 0.05 },
+      { k: "crackle", role: "tail", f: 3000, n: 7, dur: 0.4, vol: 0.03, at: 0.08 } ], 3); },
+  discharge: function () { this.layered([
+    { k: "crackle", role: "transient", f: 3600, n: 10, dur: 0.24, vol: 0.05 },
+    { k: "osc", role: "body", type: "square", f: 1240, f2: 235, dur: 0.24, vol: 0.038 },
+    { k: "hum", role: "tail", f: 130, f2: 90, dur: 0.35, vol: 0.04 } ], 3); },
+  plasma: function () { this.layered([
+    { k: "osc", role: "body", type: "sawtooth", f: 980, f2: 320, dur: 0.16, vol: 0.04 },
+    { k: "hum", role: "tail", f: 490, f2: 300, dur: 0.18, vol: 0.028 },
+    { k: "crackle", role: "tail", f: 3400, n: 3, dur: 0.1, vol: 0.022 } ], 1); },
+  spark: function () { this.layered([
+    { k: "crackle", role: "transient", f: 3600, n: 4, dur: 0.08, vol: 0.04 } ], 1); },
+  coreHit: function () { this.layered([
+    { k: "metal", role: "transient", f: 820, dur: 0.18, vol: 0.05 },
+    { k: "hum", role: "body", f: 330, f2: 247, dur: 0.16, vol: 0.035 },
+    { k: "crackle", role: "tail", f: 3800, n: 5, dur: 0.1, vol: 0.03 } ], 2); },
+  capsule: function () { this.layered([
+    { k: "noise", role: "body", ft: "lowpass", f: 650, f2: 180, dur: 0.42, vol: 0.1 },
+    { k: "osc", role: "body", type: "triangle", f: 92, f2: 46, dur: 0.42, vol: 0.1 },
+    { k: "metal", role: "tail", f: 440, dur: 0.3, vol: 0.04, at: 0.05 } ], 3); this.duckMusic(0.7, 0.45); },
+  shipPass: function () { this.layered([
+    { k: "noise", role: "body", ft: "bandpass", q: 1.4, f: 380, f2: 820, dur: 1.25, vol: 0.045 },
+    { k: "hum", role: "body", f: 140, f2: 212, dur: 1.15, vol: 0.042 },
+    { k: "servo", role: "tail", f: 300, f2: 470, dur: 0.7, vol: 0.024, at: 0.2 } ], 2); },
+  eventAlert: function () { var s = this; [392, 392, 587].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "square", f: f, dur: 0.17,
+      vol: 0.044, at: i * 0.12, exact: true }], 2, 0); });
+    s.layered([{ k: "hum", role: "tail", f: 196, dur: 0.5, vol: 0.03, at: 0.1 }], 2); },
+  thunder: function () { this.layered([
+    { k: "crackle", role: "transient", ft: "highpass", f: 2800, n: 6, dur: 0.12, vol: 0.05 },
+    { k: "noise", role: "body", ft: "lowpass", f: 620, f2: 140, dur: 0.55, vol: 0.105 },
+    { k: "sub", role: "body", f: 64, dur: 0.5, vol: 0.09 } ], 3); this.duckMusic(0.68, 0.5); },
+  meteor: function () { this.layered([
+    { k: "noise", role: "body", ft: "bandpass", q: 1.5, f: 1400, f2: 300, dur: 0.36, vol: 0.085 },
+    { k: "osc", role: "body", type: "sawtooth", f: 185, f2: 52, dur: 0.34, vol: 0.055 },
+    { k: "crackle", role: "tail", ft: "bandpass", f: 1600, n: 6, dur: 0.28, vol: 0.035 } ], 2); },
+  wind: function (strong) { this.layered([
+    { k: "noise", role: "body", ft: "bandpass", q: 0.8,
+      f: strong ? 420 : 620, f2: strong ? 760 : 480,
+      dur: strong ? 1.15 : 0.85, vol: strong ? 0.07 : 0.046 } ], 1); },
+  /* ---- coleta, relíquia, baú, descanso, UI ---- */
+  coin: function () { this.layered([
+    { k: "osc", role: "body", type: "square", f: 1180, dur: 0.09, vol: 0.033, exact: true },
+    { k: "osc", role: "body", type: "square", f: 1560, dur: 0.13, vol: 0.028, at: 0.055, exact: true },
+    { k: "metal", role: "tail", f: 2340, dur: 0.14, vol: 0.014, at: 0.02, exact: true } ], 1, 0); },
+  pickupHeal: function () { this.layered([
+    { k: "osc", role: "body", type: "triangle", f: 659, dur: 0.17, vol: 0.055, exact: true },
+    { k: "osc", role: "body", type: "triangle", f: 880, dur: 0.2, vol: 0.05, at: 0.08, exact: true },
+    { k: "hum", role: "tail", f: 440, dur: 0.35, vol: 0.026, at: 0.04, exact: true } ], 2, 0); },
+  relic: function () { /* cerimonial: sino + harmônicos + brilho */
+    var s = this; [523, 659, 784].forEach(function (f, i) {
+      s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.26,
+        vol: 0.065, at: i * 0.09, exact: true }], 3, 0); });
+    this.layered([
+      { k: "hum", role: "body", f: 261, dur: 0.65, vol: 0.04, exact: true },
+      { k: "metal", role: "tail", f: 1568, dur: 0.4, vol: 0.022, at: 0.18, exact: true },
+      { k: "crackle", role: "tail", f: 4200, n: 5, dur: 0.3, vol: 0.018, at: 0.12 } ], 3, 0); },
+  bless: function () { var s = this; [659, 784, 988].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "sine", f: f, dur: 0.28,
+      vol: 0.075, at: i * 0.1, exact: true }], 2, 0); });
+    s.layered([{ k: "hum", role: "tail", f: 329, dur: 0.55, vol: 0.032, exact: true }], 2, 0); },
+  buy: function () { var s = this; [880, 1174, 1568].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "square", f: f, dur: 0.15,
+      vol: 0.038, at: i * 0.065, exact: true }], 2, 0); });
+    s.layered([{ k: "metal", role: "tail", f: 1760, dur: 0.2, vol: 0.02, at: 0.1, exact: true }], 2, 0); },
+  chestCue: function () { /* baú/caixa: madeira rangendo + fecho de metal */
+    this.layered([
+      { k: "osc", role: "body", type: "sawtooth", f: 145, f2: 88, dur: 0.34, vol: 0.035 },
+      { k: "noise", role: "body", ft: "bandpass", q: 4, f: 720, f2: 480, dur: 0.3, vol: 0.04 },
+      { k: "metal", role: "transient", f: 880, dur: 0.2, vol: 0.045, at: 0.3 },
+      { k: "osc", role: "tail", type: "triangle", f: 1046, dur: 0.24, vol: 0.04, at: 0.38, exact: true },
+      { k: "crackle", role: "tail", f: 4000, n: 5, dur: 0.25, vol: 0.02, at: 0.4 } ], 2, 0); },
+  restCue: function () { /* fogueira do descanso: estalo de lenha + acorde macio */
+    this.layered([
+      { k: "noise", role: "body", ft: "lowpass", f: 420, dur: 1.3, vol: 0.028 },
+      { k: "crackle", role: "tail", ft: "bandpass", f: 1400, n: 11, dur: 1.2, vol: 0.026 },
+      { k: "osc", role: "body", type: "triangle", f: 392, dur: 0.7, vol: 0.04, exact: true },
+      { k: "osc", role: "body", type: "triangle", f: 523, dur: 0.7, vol: 0.032, at: 0.14, exact: true } ], 2, 0); },
+  talk: function () { this.layered([
+    { k: "noise", role: "transient", ft: "bandpass", f: 800, q: 5, dur: 0.03, vol: 0.03 },
+    { k: "osc", role: "body", type: "triangle", f: 660, dur: 0.075, vol: 0.042 } ], 1); },
+  denied: function () { this.layered([
+    { k: "osc", role: "body", type: "square", f: 196, f2: 147, dur: 0.18, vol: 0.048 },
+    { k: "noise", role: "tail", ft: "lowpass", f: 380, dur: 0.1, vol: 0.03 } ], 2); },
+  mapPick: function () { var s = this; [523, 784].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.17,
+      vol: 0.058, at: i * 0.08, exact: true }], 2, 0); }); },
+  objective: function () { var s = this; [659, 880, 1046].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.21,
+      vol: 0.065, at: i * 0.095, exact: true }], 2, 0); });
+    s.layered([{ k: "metal", role: "tail", f: 2093, dur: 0.25, vol: 0.018, at: 0.19, exact: true }], 2, 0); },
+  win: function () { var s = this; [392, 523, 659, 784].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.32,
+      vol: 0.075, at: i * 0.13, exact: true }], 3, 0); });
+    s.layered([{ k: "hum", role: "tail", f: 196, dur: 0.9, vol: 0.04, at: 0.2, exact: true }], 3, 0); },
+  lose: function () { var s = this; [330, 262, 196].forEach(function (f, i) {
+    s.layered([{ k: "osc", role: "body", type: "triangle", f: f, dur: 0.36,
+      vol: 0.075, at: i * 0.17, exact: true }], 3, 0); });
+    s.layered([{ k: "noise", role: "tail", ft: "lowpass", f: 360, dur: 0.7, vol: 0.04, at: 0.15 }], 3, 0); }
 };
 
 /* ---------------- Mundo / obstáculos ---------------- */
@@ -3739,6 +4295,8 @@ function damageObstacle(o, dmg, source) {
   o.flash = 0.16;
   var cx = o.x + o.w / 2, cy = o.y + o.h / 2;
   if (o.hp > 0) {
+    if (typeof AudioSys !== "undefined" && AudioSys.hitObstacle)
+      AudioSys.hitObstacle(o.type);
     var after = destructState(o);
     if (typeof burst === "function")
       burst(cx, cy, after > before ? 12 : 5,
@@ -4975,10 +5533,7 @@ function tempSpawnDrop(id, opts) {
   floater(G.player.x, G.player.y - 74,
     def.icon + " " + def.short + " NO MAPA — 10s ao pegar", def.color, 16);
   floater(pt.x, pt.y - 58, def.icon + " " + def.name + " · 10s", def.color, 15);
-  if (typeof AudioSys !== "undefined") {
-    AudioSys.tone(587, 0.16, "triangle", 0.06, 880);
-    setTimeout(function () { AudioSys.tone(880, 0.2, "triangle", 0.055, 1174); }, 110);
-  }
+  if (typeof AudioSys !== "undefined") AudioSys.tempDrop(id);
   if (typeof padRumble === "function") padRumble("collect");
   updateHUD();
   return drop;
@@ -5070,10 +5625,7 @@ function equipTempWeapon(id, opts) {
     : id === "choque" ? "Ataque: arco que salta e atordoa"
     : id === "granada" ? "Ataque: granada em área telegrafada"
     : "Só 3 tiros enormes — mire na horda", "#fff3dd", 13);
-  if (typeof AudioSys !== "undefined") {
-    AudioSys.tone(440, 0.14, "square", 0.045, 880);
-    setTimeout(function () { AudioSys.tone(880, 0.18, "square", 0.04, 1320); }, 90);
-  }
+  if (typeof AudioSys !== "undefined") AudioSys.tempEquip(id);
   if (typeof padRumble === "function") padRumble("collect");
   if (p.anim) { p.anim.pop.impulse(2.2 * animAmp()); animSquashHold(p, 0.12, 0.08); }
   updateHUD();
@@ -5090,8 +5642,7 @@ function expireTempWeapon(reason, silent) {
       def.icon + " acabou — voltou " + WEAPONS[G.build.weapon].name,
       "#e8d3ae", 14);
     burst(p.x, p.y - 12, 12, [def.color, "#e2c491"], 110, 0.45, 3);
-    if (typeof AudioSys !== "undefined")
-      AudioSys.tone(660, 0.16, "triangle", 0.045, 392);
+    if (typeof AudioSys !== "undefined") AudioSys.tempExpire();
   }
   updateHUD();
   return true;
@@ -5190,10 +5741,7 @@ function tempLaserFire(dt, combo) {
   tw.soundT -= dt;
   if (tw.soundT <= 0) {
     tw.soundT = 0.19;
-    if (typeof AudioSys !== "undefined") {
-      AudioSys.tone(1180, 0.13, "sawtooth", SETTINGS.reducedFx ? 0.014 : 0.026, 1560);
-      AudioSys.noise(0.07, 0.018, 3200);
-    }
+    if (typeof AudioSys !== "undefined") AudioSys.laserTick();
   }
   return hits.length;
 }
@@ -5247,10 +5795,7 @@ function tempShockFire(combo) {
     pts.push({ x: p.x + Math.cos(aim.ang) * 190, y: p.y - 14 + Math.sin(aim.ang) * 190 });
   tempPushFx({ kind: "shock", pts: pts, t: 0.24, max: 0.24,
     color: def.color, seed: Math.random() * 100 });
-  if (typeof AudioSys !== "undefined") {
-    AudioSys.noise(0.2, 0.09, 2800);
-    AudioSys.tone(1420, 0.18, "square", 0.04, 260);
-  }
+  if (typeof AudioSys !== "undefined") AudioSys.shockArc(chain.length);
   addShake(1.6);
   if (typeof padRumble === "function") padRumble("combo");
   return chain.length;
@@ -5286,11 +5831,7 @@ function tempLaunchExplosive(id, combo) {
   if (G.tempShots.length > 6) G.tempShots.splice(0, G.tempShots.length - 6);
   tw.fired++;
   if (id === "total") tw.shotsLeft = Math.max(0, tw.shotsLeft - 1);
-  if (typeof AudioSys !== "undefined") {
-    AudioSys.noise(0.16, 0.07, 900);
-    AudioSys.tone(id === "total" ? 180 : 320, 0.22, "triangle", 0.07,
-      id === "total" ? 70 : 140);
-  }
+  if (typeof AudioSys !== "undefined") AudioSys.grenadeLaunch(id === "total");
   burst(p.x + Math.cos(aim.ang) * 24, p.y - 14 + Math.sin(aim.ang) * 24,
     8, [def.color, "#e2c491"], 90, 0.35, 3);
   updateHUD();
@@ -5299,10 +5840,7 @@ function tempLaunchExplosive(id, combo) {
 function tempExplodeShot(shot) {
   var def = TEMP_WEAPONS[shot.id], p = G.player;
   var total = shot.id === "total";
-  if (typeof AudioSys !== "undefined") {
-    AudioSys.explosion();
-    if (total) AudioSys.tone(52, 0.65, "triangle", 0.14, 28);
-  }
+  if (typeof AudioSys !== "undefined") AudioSys.grenadeBlast(total);
   addShake(total ? 10 : 5);
   burst(shot.tx, shot.ty - 8, SETTINGS.reducedFx ? 22 : total ? 64 : 36,
     [def.color, def.color2, "#fff3dd", "#5b3a22"], total ? 300 : 225,
@@ -7575,7 +8113,7 @@ function damagePlayer(amount, fromAngle, source) {
     if (dmg <= 0) {
       p.flash = 0.1; p.iframes = BALANCE.player.hurtIframes;
       p.shieldRegenT = 5;
-      AudioSys.tone(740, 0.12, "triangle", 0.05, 520);
+      AudioSys.shieldHit();
       if (typeof padRumble === "function") padRumble("shield");
       if (typeof hudHurtFx === "function") hudHurtFx("shield", absorbed);
       updateHUD();
@@ -10481,6 +11019,10 @@ function updateEnemy(e, dt) {
     e.kx *= (1 - 8 * dt); e.ky *= (1 - 8 * dt);
   }
   if (e.state === "spawn") { e.stateT -= dt; if (e.stateT <= 0) e.state = "chase"; return; }
+  /* som do preparo: tensão subindo no frame em que o golpe é armado */
+  if (e.state === "windup") {
+    if (!e._windupCue) { e._windupCue = true; AudioSys.windupCue(e); }
+  } else e._windupCue = false;
   if ((e.tempStunT || 0) > 0 && e.type !== "boss") {
     /* atordoamento do Choque do Cercado: vale p/ todo arquétipo */
     e.tempStunT -= dt;
@@ -13362,7 +13904,7 @@ function ecoStartSupreme(e) {
   }
   showBanner("⚠ " + s.name.toUpperCase() + "!",
     def.name + " prepara o golpe supremo — saia das marcas!");
-  AudioSys.tone(72, 0.7, "sawtooth", 0.1, 48);
+  AudioSys.supremeCharge(s.prep);
   addShake(4);
 }
 function ecoSupremeTick(e, dt, dist, ang) {
@@ -13378,7 +13920,7 @@ function ecoSupremeTick(e, dt, dist, ang) {
     if (e.modeT <= 0) {
       e.mode = "supremeExec"; e.modeT = 1.6;
       floater(e.x, e.y - e.r - 60, "✸ " + s.name + "!", "#ff8a7a", 17);
-      AudioSys.roar(); addShake(9);
+      AudioSys.supremeRelease(); addShake(9);
       if (s.kind === "spiral" || s.kind === "blinkRing") {
         if (s.kind === "blinkRing") {
           burst(e.x, e.y - 20, 30, ["#b388ff", "#7dd8ff"], 180, 0.6, 5);
@@ -13999,8 +14541,9 @@ function buildCampaignWorld(idx, node) {
 /* ---- IA por arquétipo (45 inimigos exclusivos) ---- */
 function archSound(e) {
   var fam = e.def.shape;
-  if (fam === "machine") AudioSys.tone(520, 0.09, "square", 0.035, 300);
-  else if (fam === "ghost") AudioSys.tone(880, 0.16, "sine", 0.04, 440);
+  if (fam === "machine") AudioSys.servoCue();
+  else if (fam === "ghost") AudioSys.layered([
+    { k: "hum", role: "body", f: 880, f2: 440, dur: 0.2, vol: 0.04 }], 1);
   else if (fam === "flyer" || fam === "dino") AudioSys.screech();
   else AudioSys.grunt();
 }
@@ -15647,6 +16190,7 @@ function choiceOutcome(text, onContinue) {
   btn.focus();
 }
 function openRest(node) {
+  AudioSys.restCue(); /* fogueira acendendo */
   var redeBoa = (typeof runMeta === "function" && runMeta("descanso"));
   var healAmt = Math.round(G.player.maxHp * 0.5 * G.run.healMult *
     (G.player.mods ? G.player.mods.healMult : 1) * (redeBoa ? 1.25 : 1));
@@ -15689,7 +16233,8 @@ function openEvent(node) {
           risk: "Risco declarado: 60/40",
           pick: function () {
             if (gameRandom() < 0.6) {
-              var g = gainCoins(cappedRewardCoins(70, node.chapter)); AudioSys.buy();
+              var g = gainCoins(cappedRewardCoins(70, node.chapter));
+              AudioSys.chestCue(); AudioSys.buy();
               choiceOutcome("Dentro havia troco de feira bem guardado: +" + g + " moedas. Ninguém viu, ninguém perdeu.");
             } else {
               ui.choice.classList.add("hidden");
