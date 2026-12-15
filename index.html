@@ -1498,6 +1498,204 @@
     .relic-card > .ui-ico, .build-card > .ui-ico { width:34px; height:34px; }
     .map-node .ico .ui-ico { width:23px; height:23px; }
   }
+  /* ===== Polimento HUD (prints do aparelho, EXPLORAR 2.5D) =====
+     Padrão compacto: topo em 1 linha (vida/escudo/moedas/Poeira +
+     mapa/som/pausa-ícone), mochila em coluna discreta na lateral,
+     região/objetivo transitórios, minimapa menor (toque amplia),
+     habilidade pronta = botão pulsando. Completo (Configurações)
+     restaura rótulos/pílulas sempre visíveis — sem sobreposição
+     nos dois modos: a coluna da vida encolhe, nunca invade botões. */
+  #dustRow { display:inline-flex; align-items:center; margin-top:5px; margin-left:5px;
+    font-family:"Press Start 2P", monospace; font-size:10px; color:#e8c87a;
+    text-shadow:2px 2px 0 rgba(0,0,0,.85); background:rgba(24,13,7,.72);
+    border:1.5px solid rgba(232,200,122,.45); border-radius:999px; padding:3px 9px 3px 5px; }
+  #dustRow .ui-ico { width:17px; height:17px; margin-right:4px; }
+  #coinRow { display:inline-flex; align-items:center; }
+  .hud-left { min-width:0; }
+  #shieldNum { min-width:0; }
+  body.hud-completo #shieldNum::before { content:"ESCUDO "; }
+  /* região/objetivo transitórios (compacto) */
+  body:not(.hud-completo) .hud-center { position:absolute; left:50%;
+    top:calc(118px + env(safe-area-inset-top, 0px)); z-index:22;
+    transform:translate(-50%,-6px); opacity:0; pointer-events:none;
+    grid-column:auto; grid-row:auto;
+    width:max-content; max-width:min(92vw,560px);
+    transition:opacity .3s ease, transform .3s ease; }
+  body:not(.hud-completo).hud-info-show .hud-center { opacity:1;
+    transform:translate(-50%,0); }
+  body:not(.hud-completo).hud-info-show #wavePill { pointer-events:auto; cursor:pointer; }
+  #wavePill { white-space:normal; text-align:center; max-width:100%; line-height:1.5; }
+  #objective { max-width:100%; }
+  body.hud-completo .hud-center { position:static; opacity:1; transform:none; }
+  /* mochila: coluna lateral discreta (compacto) */
+  body:not(.hud-completo) #itemBar { position:fixed; z-index:21;
+    left:calc(10px + env(safe-area-inset-left, 0px));
+    top:calc(150px + env(safe-area-inset-top, 0px));
+    flex-direction:column; gap:5px; margin-top:0; }
+  body:not(.hud-completo) .item-slot { flex:none; width:44px; height:44px;
+    min-height:44px; padding:2px 0 1px; border-radius:9px; font-size:10px;
+    background:rgba(24,13,7,.78); }
+  body:not(.hud-completo) .item-slot .item-ico .ui-ico { width:22px; height:22px; }
+  body:not(.hud-completo) .item-slot.empty { opacity:.38; }
+  /* minimapa menor, toque amplia */
+  #minimap25 { width:88px; height:66px; pointer-events:auto; cursor:pointer;
+    right:calc(10px + env(safe-area-inset-right, 0px));
+    top:calc(112px + env(safe-area-inset-top, 0px)); z-index:31; }
+  #minimap25.expanded { width:176px; height:132px; z-index:32; }
+  body.hud-completo #minimap25 { width:128px; height:96px; }
+  body.hud-completo #minimap25.expanded { width:192px; height:144px; }
+  /* botões de ação: ícone + rótulo inteiro, sem corte */
+  .tbtn { display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:1px; }
+  .tbtn .ui-ico { margin:0 auto; }
+  .tbtn .tbtn-label { white-space:nowrap; letter-spacing:0; line-height:1.3;
+    text-shadow:1px 1px 0 rgba(0,0,0,.65); }
+  .coin-word { margin-left:4px; }
+  #btnAttack .tbtn-label { font-size:8.5px; }
+  #btnDodge .tbtn-label, #btnAbility .tbtn-label { font-size:7.5px; }
+  .tbtn .cd-num { left:auto; right:5px; top:5px; bottom:auto; font-size:11px;
+    background:rgba(13,7,4,.72); border-radius:999px; padding:1px 6px; }
+  .tbtn .cd-num:empty { display:none; }
+  /* habilidade pronta: anel pulsante no próprio botão */
+  #btnAbility.is-ready { outline:3px solid rgba(227,168,216,.95); outline-offset:2px;
+    animation:abilityReadyPulse .9s ease-in-out infinite alternate; }
+  @keyframes abilityReadyPulse {
+    from { box-shadow:4px 4px 0 rgba(0,0,0,.45), 0 0 0 0 rgba(227,168,216,.75); }
+    to { box-shadow:4px 4px 0 rgba(0,0,0,.45), 0 0 0 11px rgba(227,168,216,0); } }
+  body.reduced-fx #btnAbility.is-ready { animation:none; }
+  @media (prefers-reduced-motion:reduce) {
+    #btnAbility.is-ready { animation:none; }
+    body:not(.hud-completo) .hud-center { transition:none; } }
+  body.reduced-fx .hud-center { transition:none; }
+  /* tamanhos de toque configurados continuam valendo */
+  body.touch-grande #btnAttack { width:104px; height:104px; }
+  body.touch-grande #btnDodge { width:86px; height:86px; }
+  body.touch-grande #btnAbility { width:82px; height:82px; }
+  body.touch-pequeno #btnAttack { width:74px; height:74px; }
+  body.touch-pequeno #btnDodge { width:62px; height:62px; }
+  body.touch-pequeno #btnAbility { width:60px; height:60px; }
+  body.touch-pequeno .tbtn .tbtn-label { font-size:6.5px; }
+  body.touch-pequeno .tbtn .ui-ico { width:19px; height:19px; }
+
+  @media (max-width:860px) {
+    /* compacto no celular: some o que o botão/anel já diz */
+    body:not(.hud-completo) #abilityRow,
+    body:not(.hud-completo) #itemLabel,
+    body:not(.hud-completo) .dodge-label,
+    body:not(.hud-completo) .hud-left .bar.small,
+    body:not(.hud-completo) #muteTxt,
+    body:not(.hud-completo) .coin-word { display:none; }
+    body.hud-completo #abilityRow, body.hud-completo #itemLabel { display:block; }
+    body.hud-completo .coin-word, body.hud-completo #muteTxt { display:inline; }
+  }
+  @media (max-width:640px) {
+    #hud { column-gap:8px; padding-top:calc(8px + env(safe-area-inset-top, 0px)); }
+    #hud::before { height:calc(100% + 16px); }
+    .hud-left { width:auto; max-width:none; }
+    .hp-label { font-size:9px; margin-bottom:3px; }
+    #hpNum { font-size:10px; }
+    .bar { height:15px; }
+    #shieldRow { margin-top:4px; gap:5px; }
+    #shieldRow .shield-ico .ui-ico { width:15px; height:15px; }
+    #shieldBar { height:6px; }
+    #shieldNum { font-size:9px; }
+    #coinRow, #dustRow { margin-top:5px; padding:3px 8px 3px 4px; font-size:9.5px; }
+    #coinRow .ui-ico, #dustRow .ui-ico { width:16px; height:16px; margin-right:4px; }
+    .hud-right { gap:6px; }
+    .icon-btn { width:42px; height:42px; min-height:42px; border-radius:11px; }
+    .icon-btn .ui-ico { width:25px; height:25px; vertical-align:-7px; }
+    #muteBtn { width:42px; min-width:42px; padding:0; }
+    body.hud-completo .icon-btn { width:46px; height:46px; min-height:46px; }
+    body.hud-completo #muteBtn { width:auto; min-width:56px; padding:0 7px; font-size:9.5px; }
+    body.hud-completo #muteBtn .ui-ico { width:21px; height:21px; margin-right:3px; }
+    /* transitório abaixo do minimapa, longe da mochila lateral */
+    body:not(.hud-completo) .hud-center {
+      top:calc(156px + env(safe-area-inset-top, 0px));
+      max-width:min(74vw, calc(100vw - 128px)); }
+    #wavePill { font-size:8.5px; padding:6px 10px; }
+    #objective { font-size:12px; padding:4px 10px; }
+    body:not(.hud-completo) #itemBar {
+      top:calc(104px + env(safe-area-inset-top, 0px)); }
+    #minimap25 { width:72px; height:54px;
+      top:calc(94px + env(safe-area-inset-top, 0px)); }
+    #minimap25.expanded { width:156px; height:117px; }
+    body.hud-completo #minimap25 { width:96px; height:72px;
+      top:calc(150px + env(safe-area-inset-top, 0px)); }
+    body.hud-completo #minimap25.expanded { width:168px; height:126px; }
+    #cornerStack { top:calc(326px + env(safe-area-inset-top, 0px)); }
+    body.hud-completo #cornerStack { top:calc(382px + env(safe-area-inset-top, 0px)); }
+    #eventAlert, #missionPill { width:min(240px, 64vw); }
+    #eventAlert.mini, #missionPill.mini { width:min(204px, 56vw); }
+    #tempWeaponHud { top:calc(244px + env(safe-area-inset-top, 0px));
+      width:min(70vw, 340px); }
+    body.hud-completo #tempWeaponHud { top:calc(298px + env(safe-area-inset-top, 0px)); }
+    /* chefe/defesa deslocados p/ esquerda: nunca atrás do FALAR */
+    #defenseWrap { top:auto; left:calc(50% - 42px);
+      bottom:calc(212px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      width:min(440px, calc(100vw - 132px)); }
+    #bossWrap { top:auto; left:calc(50% - 42px);
+      bottom:calc(152px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      width:min(520px, calc(100vw - 132px)); }
+    .touch-btns { gap:8px; right:calc(12px + env(safe-area-inset-right, 0px)); }
+    #joyBase { width:118px; height:118px;
+      left:calc(16px + env(safe-area-inset-left, 0px)); }
+    #btnAttack { width:82px; height:82px; }
+    #btnDodge, #btnAbility { width:64px; height:64px; }
+    .tbtn .ui-ico { width:23px; height:23px; }
+    #btnAttack .ui-ico { width:27px; height:27px; }
+    body.touch-grande #btnAttack { width:92px; height:92px; }
+    body.touch-grande #btnDodge, body.touch-grande #btnAbility { width:72px; height:72px; }
+    body.touch-grande .touch-btns { gap:7px; }
+    body.touch-grande #joyBase { width:104px; height:104px;
+      left:calc(14px + env(safe-area-inset-left, 0px)); }
+    body.touch-pequeno #btnAttack { width:72px; height:72px; }
+    body.touch-pequeno #btnDodge, body.touch-pequeno #btnAbility { width:60px; height:60px; }
+  }
+  @media (max-width:380px) {
+    #joyBase { width:110px; height:110px;
+      left:calc(14px + env(safe-area-inset-left, 0px)); }
+    .touch-btns { gap:7px; }
+    #btnAttack { width:76px; height:76px; }
+    #btnDodge, #btnAbility { width:60px; height:60px; }
+    body.touch-grande #btnAttack { width:86px; height:86px; }
+    body.touch-grande #btnDodge, body.touch-grande #btnAbility { width:66px; height:66px; }
+    body.touch-grande #joyBase { width:96px; height:96px; }
+  }
+  @media (max-height:480px) and (orientation:landscape) {
+    #hud { gap:8px; }
+    .hud-left { flex:0 1 210px; }
+    .hud-right { margin-left:auto; gap:6px; }
+    .icon-btn { width:42px; height:42px; min-height:42px; }
+    .icon-btn .ui-ico { width:25px; height:25px; vertical-align:-7px; }
+    #muteBtn { width:42px; min-width:42px; padding:0; }
+    body.hud-completo #muteBtn { width:auto; min-width:54px; padding:0 7px; }
+    body:not(.hud-completo) .hud-center {
+      top:calc(70px + env(safe-area-inset-top, 0px)); max-width:56vw; }
+    body:not(.hud-completo) #itemBar {
+      top:calc(90px + env(safe-area-inset-top, 0px)); gap:4px; }
+    body:not(.hud-completo) .item-slot { width:40px; height:40px; min-height:40px; }
+    #minimap25 { width:76px; height:57px;
+      top:calc(62px + env(safe-area-inset-top, 0px)); }
+    #minimap25.expanded { width:152px; height:114px; }
+    body.hud-completo #minimap25 { width:104px; height:78px;
+      top:calc(62px + env(safe-area-inset-top, 0px)); }
+    #cornerStack { top:calc(130px + env(safe-area-inset-top, 0px)); }
+    #defenseWrap { top:calc(134px + env(safe-area-inset-top, 0px)); width:min(420px, 42vw); }
+    #bossWrap { top:auto;
+      bottom:calc(172px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      width:min(480px, 44vw); }
+    #tempWeaponHud { top:auto;
+      bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      width:min(52vw, 430px); }
+    #btnTalk { bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #btnAttack { width:78px; height:78px; }
+    #btnDodge, #btnAbility { width:62px; height:62px; }
+    .tbtn .ui-ico { width:21px; height:21px; }
+    body.touch-grande #btnAttack { width:92px; height:92px; }
+    body.touch-grande #btnDodge, body.touch-grande #btnAbility { width:74px; height:74px; }
+    body.touch-pequeno #btnAttack { width:68px; height:68px; }
+    body.touch-pequeno #btnDodge, body.touch-pequeno #btnAbility { width:56px; height:56px; }
+  }
 </style>
 </head>
 <body>
@@ -1513,7 +1711,8 @@
       <div class="bar small"><div id="dodgeFill"></div></div>
       <div class="dodge-label" id="dodgeLabel">Esquiva pronta</div>
       <div id="comboRow" class="off" aria-hidden="true"><span class="combo-txt" id="comboTxt">COMBO</span><span class="pip"></span><span class="pip"></span><span class="pip"></span><div id="comboBarWrap"><div id="comboBarFill"></div></div></div>
-      <div id="coinRow"><span data-ico="moeda">●</span><span id="coinNum">0</span> moedas</div>
+      <div id="coinRow" title="Moedas"><span data-ico="moeda">●</span><span id="coinNum">0</span><span class="coin-word"> moedas</span></div>
+      <div id="dustRow" title="Poeira de Estrada (saldo)"><span data-ico="poeira">✦</span><span id="dustNum">0</span><span class="coin-word"> Poeira</span></div>
       <div id="abilityRow"><span id="abilityIco" data-ico="grito">✦</span><span id="abilityTxt">Habilidade pronta</span></div>
       <div id="itemLabel">Mochila · toque usa</div>
       <div id="itemBar" role="group" aria-label="Consumíveis de uso único">
@@ -1526,12 +1725,6 @@
     <div class="hud-center">
       <div id="wavePill">PRAÇA DA FRONTEIRA</div>
       <div id="objective">Fale com Dona Cida</div>
-      <div id="bossWrap" class="hidden">
-        <div id="bossName">TOURO BRAVO</div>
-        <div id="bossTitle"></div>
-        <div class="bar"><div id="bossFill"></div></div>
-        <div id="bossPhase"></div>
-      </div>
     </div>
     <div class="hud-right">
       <button class="icon-btn hidden" id="exploreMapBtn" type="button" aria-label="Abrir o mapa de exploração"><span data-ico="mapa">🗺</span></button>
@@ -1540,13 +1733,20 @@
     </div>
   </div>
 
+  <div id="bossWrap" class="hidden">
+        <div id="bossName">TOURO BRAVO</div>
+        <div id="bossTitle"></div>
+        <div class="bar"><div id="bossFill"></div></div>
+        <div id="bossPhase"></div>
+  </div>
+
   <div id="tempWeaponHud" class="hidden" role="status" aria-live="polite" aria-label="Arma temporária ativa">
     <div class="temp-top"><span id="tempWeaponIco" data-ico="laser">⌁</span><span id="tempWeaponName">ARMA TEMPORÁRIA</span><span id="tempWeaponTime">10,0s</span></div>
     <div id="tempWeaponMeta">Segure o ataque</div>
     <div id="tempWeaponBarWrap" aria-hidden="true"><div id="tempWeaponBar"></div></div>
   </div>
 
-  <canvas id="minimap25" class="hidden" width="288" height="216" aria-label="Minimapa da exploração 2.5D"></canvas>
+  <canvas id="minimap25" class="hidden" width="288" height="216" role="button" tabindex="0" aria-label="Minimapa da exploração 2.5D — toque para ampliar ou encolher" title="Toque para ampliar/encolher"></canvas>
 
   <div id="defenseWrap" class="hidden">
     <div id="defenseName">DEFESA</div>
@@ -1939,6 +2139,12 @@
           <option value="normal">Normal</option>
           <option value="grande">Grande</option>
         </select></div>
+      <div class="set-row"><span class="lab">HUD na tela de jogo</span>
+        <select id="setHudSel" aria-label="HUD na tela de jogo">
+          <option value="compacto">Compacto (menos informação)</option>
+          <option value="completo">Completo (tudo visível)</option>
+        </select></div>
+      <p class="audio-note">Compacto é o padrão: vida, escudo, moedas e Poeira no topo; mochila discreta na lateral; região e objetivo aparecem só quando mudam. Completo mantém rótulos e pílulas sempre na tela.</p>
       <div class="vol-row"><label class="lab" for="joySens">Sensibilidade do joystick</label>
         <input type="range" id="joySens" min="60" max="160" step="10" value="100" aria-label="Sensibilidade do joystick">
         <output id="joySensOut" for="joySens">100%</output></div>
@@ -12564,6 +12770,35 @@ function hudWidth(el, key, pct) {
   var v = Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10;
   if (hudCache[key] !== v) { hudCache[key] = v; el.style.width = v + "%"; }
 }
+/* Polimento HUD: região/objetivo são transitórios no modo compacto —
+   aparecem quando o texto muda (números ignorados: "restam 4"→"restam 3"
+   não reabre) e somem sozinhos; tocar no selo reexibe. Completo = sempre. */
+var hudInfoKey = null, hudInfoTimer = 0;
+function hudShowInfo(ms) {
+  document.body.classList.add("hud-info-show");
+  clearTimeout(hudInfoTimer);
+  hudInfoTimer = setTimeout(function () {
+    document.body.classList.remove("hud-info-show");
+  }, ms || 4200);
+}
+function hudTransientInfo(pill, obj) {
+  var key = (pill + "|" + obj).replace(/[0-9]+/g, "#");
+  if (key === hudInfoKey) return;
+  hudInfoKey = key;
+  hudShowInfo(4200);
+}
+(function () {
+  var pill = $("wavePill");
+  if (pill) pill.addEventListener("click", function () { hudShowInfo(6000); });
+  var mm = $("minimap25");
+  if (mm) {
+    var toggleMini = function () { mm.classList.toggle("expanded"); };
+    mm.addEventListener("click", toggleMini);
+    mm.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggleMini(); }
+    });
+  }
+})();
 function updateHUD() {
   if (!G) return;
   var p = G.player;
@@ -12573,7 +12808,7 @@ function updateHUD() {
   if (hudCache.hpLow !== hpLow) { hudCache.hpLow = hpLow; ui.hpFill.classList.toggle("low", hpLow); }
   /* escudo em barra própria (escala 0–60, número exato ao lado) */
   hudWidth(ui.shieldFill, "shield", Math.min(100, p.shield / 60 * 100));
-  hudText(ui.shieldNum, "shieldNum", "ESCUDO " + Math.max(0, Math.ceil(p.shield)));
+  hudText(ui.shieldNum, "shieldNum", String(Math.max(0, Math.ceil(p.shield))));
   var shieldEmpty = p.shield <= 0.5;
   if (hudCache.shieldEmpty !== shieldEmpty) {
     hudCache.shieldEmpty = shieldEmpty;
@@ -12622,6 +12857,10 @@ function updateHUD() {
      (a fonte pixel é larga); no chefe o objetivo some — o nome do chefe
      na barra já diz tudo e não pode ficar atrás do objetivo (Fase 0). */
   hudText(ui.coinNum, "coins", String(G.coins));
+  hudText($("dustNum"), "dust", String(typeof SAVE !== "undefined" && SAVE && SAVE.meta ? SAVE.meta.dust : 0));
+  var abReady = p.abilityCd <= 0 && !p.dead;
+  if (hudCache.abReady !== abReady) { hudCache.abReady = abReady;
+    ui.btnAbility.classList.toggle("is-ready", abReady); }
   /* mochila: quantidade, selecionado e efeito ativo (pimenta/véu) */
   if (ui.itemSlots) {
     var itemKey = CONSUMABLE_IDS.map(function (id) { return itemCount(id); }).join("/") +
@@ -12737,6 +12976,7 @@ function updateHUD() {
   var objVis = ((typeof exploreActive !== "undefined" && exploreActive) ||
     !(!G.node && G.wave >= 6 && !G.intermission)) ? "visible" : "hidden";
   if (hudCache.objVis !== objVis) { hudCache.objVis = objVis; ui.objective.style.visibility = objVis; }
+  hudTransientInfo(ui.wavePill.textContent, ui.objective.textContent);
   if (G.boss && !G.boss.dead) hudWidth(ui.bossFill, "boss", G.boss.hp / G.boss.maxHp * 100);
   updateEventAlert();
   updateMissionPill();
@@ -17745,7 +17985,7 @@ function defaultSave() {
     version: SAVE_VERSION, createdAt: new Date().toISOString(), updatedAt: null,
     settings: { muted: false, reducedFx: null, character: "peao", weapon: "facao", ability: "grito",
       musicVol: 0.7, sfxVol: 0.9, quality: "auto",
-      touchSize: "normal", joySens: 1,
+      touchSize: "normal", joySens: 1, hudMode: "compacto",
       /* altura da câmera (aditivo v1: save antigo entra no padrão Alta) */
       cameraHeight: "alta", cameraZoom: 1,
       /* controle Xbox (migração aditiva: save antigo entra no padrão) */
@@ -17849,6 +18089,8 @@ function sanitizeSave(raw) {
       s.settings.quality = raw.settings.quality;
     if (["pequeno", "normal", "grande"].indexOf(raw.settings.touchSize) >= 0)
       s.settings.touchSize = raw.settings.touchSize;
+    if (["compacto", "completo"].indexOf(raw.settings.hudMode) >= 0)
+      s.settings.hudMode = raw.settings.hudMode;
     if (typeof raw.settings.joySens === "number")
       s.settings.joySens = Math.max(0.6, Math.min(1.6, raw.settings.joySens));
     if (["perto", "media", "alta"].indexOf(raw.settings.cameraHeight) >= 0)
@@ -18091,6 +18333,8 @@ function applySettingsFromSave() {
   if (typeof setQualityMode === "function") setQualityMode(st.quality || "auto");
   document.body.classList.toggle("touch-grande", st.touchSize === "grande");
   document.body.classList.toggle("touch-pequeno", st.touchSize === "pequeno");
+  document.body.classList.toggle("hud-completo", st.hudMode === "completo");
+  document.body.classList.toggle("hud-compacto", st.hudMode !== "completo");
   window.__joySens = st.joySens || 1;
   if (typeof setCameraHeight === "function")
     setCameraHeight(st.cameraHeight || "alta",
@@ -18730,6 +18974,7 @@ function renderSettings() {
   $("setQualitySel").value = SAVE.settings.quality || "auto";
   if (typeof syncCameraUI === "function") syncCameraUI();
   $("setTouchSizeSel").value = SAVE.settings.touchSize || "normal";
+  $("setHudSel").value = SAVE.settings.hudMode || "compacto";
   $("joySens").value = Math.round((SAVE.settings.joySens || 1) * 100);
   $("joySensOut").textContent = Math.round((SAVE.settings.joySens || 1) * 100) + "%";
   fillSelect($("setCharSel"), Object.keys(CHARACTERS).map(function (id) {
@@ -31224,6 +31469,11 @@ $("setTouchSizeSel").addEventListener("change", function () {
   SAVE.settings.touchSize = this.value;
   persistSave(); applySettingsFromSave();
 });
+$("setHudSel").addEventListener("change", function () {
+  SAVE.settings.hudMode = this.value;
+  persistSave(); applySettingsFromSave();
+  if (typeof hudShowInfo === "function") hudShowInfo(3000);
+});
 $("joySens").addEventListener("input", function () {
   SAVE.settings.joySens = this.value / 100;
   $("joySensOut").textContent = this.value + "%";
@@ -32091,12 +32341,15 @@ function guideCards(items) {
 function guideControles() {
   return "<h3>Celular</h3>" +
     "<p>Joystick virtual à esquerda move o personagem (inclinar pouco anda devagar). " +
-    "À direita ficam <b>ATAQUE</b>, <b>ESQUIVA</b> e <b>HABIL.</b> (habilidade); a " +
-    "<b>mochila</b> sob as moedas guarda consumíveis de uso único — <b>toque num slot " +
+    "À direita ficam <b>ATAQUE</b>, <b>ESQUIVA</b> e <b>HABIL.</b> (habilidade, que " +
+    "pulsa quando está pronta); a <b>mochila</b> discreta na lateral esquerda guarda " +
+    "consumíveis de uso único — <b>toque num slot " +
     "para usar</b> (bomba, garrafa, pimenta, véu). O botão " +
     "<b>FALAR</b> aparece perto de quem tem conversa. O anel ao redor do botão mostra a " +
-    "recarga, com os segundos no meio. Tamanho dos botões e sensibilidade do joystick " +
-    "ficam nas <b>Configurações</b>.</p>" +
+    "recarga, com os segundos no canto. Região e objetivo aparecem só quando mudam " +
+    "(toque no selo para rever; no minimapa, toque amplia). Tamanho dos botões, " +
+    "sensibilidade do joystick e <b>HUD compacto/completo</b> ficam nas " +
+    "<b>Configurações</b>.</p>" +
     "<h3>Teclado</h3>" +
     "<p><kbd>WASD</kbd> ou <kbd>setas</kbd> move · <kbd>J</kbd> ou <kbd>Espaço</kbd> ataca " +
     "(segurar repete) · <kbd>K</kbd> ou <kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · " +
