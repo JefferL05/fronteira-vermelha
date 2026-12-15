@@ -1145,17 +1145,18 @@
   #menuBg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #menuVignette { position: absolute; inset: 0; pointer-events: none;
     background:
-      linear-gradient(180deg, rgba(5,3,2,.55), rgba(5,3,2,0) 26%,
-        rgba(5,3,2,0) 52%, rgba(5,3,2,.78) 100%),
-      radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 46%, rgba(0,0,0,.62) 100%); }
+      linear-gradient(180deg, rgba(5,3,2,.55), rgba(5,3,2,0) 24%,
+        rgba(5,3,2,0) 55%, rgba(5,3,2,.6) 100%),
+      radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 52%, rgba(0,0,0,.5) 100%); }
   .title-stage { position: relative; z-index: 2; flex: 1; display: flex;
     flex-direction: column; align-items: center; text-align: center;
     padding: calc(26px + env(safe-area-inset-top, 0px)) 20px
       calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-    overflow: hidden; }
-  .title-block { margin-top: clamp(10px, 9vh, 76px); animation: titleIn 1.6s ease both; }
-  .title-emblem { width: 54px; height: 54px; opacity: .92;
-    filter: drop-shadow(0 3px 10px rgba(0,0,0,.8)); }
+    overflow-y: auto; scrollbar-width: none; }
+  .title-stage::-webkit-scrollbar { display: none; }
+  .title-block { margin-top: clamp(4px, 5vh, 48px); animation: titleIn 1.6s ease both; }
+  .title-emblem { width: 62px; height: 62px; opacity: .96;
+    filter: drop-shadow(0 0 12px rgba(232,200,122,.35)) drop-shadow(0 3px 10px rgba(0,0,0,.8)); }
   .game-title { font-family: var(--serif); font-weight: 400; line-height: 1.12;
     font-size: clamp(40px, 9.5vw, 84px); letter-spacing: .14em; text-indent: .14em;
     margin: 20px 0 0; color: #e9dcbc; text-shadow: none;
@@ -1167,7 +1168,8 @@
     background: linear-gradient(180deg, #ffb59a 8%, #e2574c 48%, #8e2a1e 82%, #c93a2b 100%);
     -webkit-background-clip: text; background-clip: text; }
   .title-rule { display: flex; align-items: center; gap: 12px; justify-content: center;
-    margin: 18px auto 0; width: min(430px, 78vw); color: var(--gold); font-size: 11px; }
+    margin: 16px auto 0; width: min(430px, 78vw); color: var(--gold-hi); font-size: 15px;
+    text-shadow: 0 0 12px rgba(232,200,122,.8); }
   .title-rule::before, .title-rule::after { content: ""; height: 1px; flex: 1;
     background: linear-gradient(90deg, transparent, var(--gold-dim)); }
   .title-rule::after { background: linear-gradient(90deg, var(--gold-dim), transparent); }
@@ -1176,51 +1178,80 @@
     text-shadow: 0 2px 10px rgba(0,0,0,.95); }
   @keyframes titleIn { from { opacity: 0; transform: translateY(14px); }
     to { opacity: 1; transform: none; } }
+  /* menu principal: botoes grandes chanfrados, borda dourada metalica,
+     icone dourado a esquerda e rotulo centrado; CONTINUAR vermelho */
   .main-menu { margin-top: auto; display: flex; flex-direction: column;
-    align-items: center; gap: 2px; width: min(380px, 92vw); }
-  .menu-item { position: relative; width: 100%; min-height: 52px; padding: 12px 18px;
-    background: transparent; border: 0; color: var(--bone);
-    font-family: var(--serif); font-size: 18px; letter-spacing: .34em; text-indent: .34em;
-    text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,.95);
-    transition: color .25s, letter-spacing .25s, text-shadow .25s;
-    animation: menuIn .9s ease both; }
-  .main-menu .menu-item:nth-child(1) { animation-delay: .55s; }
-  .main-menu .menu-item:nth-child(2) { animation-delay: .7s; }
-  .main-menu .menu-item:nth-child(3) { animation-delay: .85s; }
-  .main-menu .menu-item:nth-child(4) { animation-delay: 1s; }
-  .main-menu .menu-item:nth-child(5) { animation-delay: 1.15s; }
-  @keyframes menuIn { from { opacity: 0; transform: translateY(10px); }
+    align-items: stretch; gap: 12px; width: min(440px, 92vw); padding-top: 20px; }
+  .menu-item { --cut: 18px; position: relative; isolation: isolate;
+    display: grid; grid-template-columns: 72px 1fr 72px; align-items: center;
+    width: 100%; min-height: 62px; padding: 8px 10px; border: 0; cursor: pointer;
+    color: #e9dcbc; font-family: var(--serif); font-size: 19px;
+    letter-spacing: .16em; text-transform: uppercase;
+    text-shadow: 0 2px 8px rgba(0,0,0,.9);
+    background: linear-gradient(180deg, #f2d894 0%, #c79a3f 28%, #7a5a1c 52%,
+      #e3c06a 78%, #96702a 100%);
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
+      100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%,
+      0 calc(100% - var(--cut)), 0 var(--cut));
+    filter: drop-shadow(0 7px 12px rgba(0,0,0,.55));
+    transition: filter .18s ease, color .18s ease, transform .18s ease;
+    animation: menuIn .8s ease backwards; }
+  .menu-item::before, .menu-item::after { content: ""; position: absolute;
+    inset: 2px; z-index: 0; pointer-events: none;
+    clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px,
+      100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%,
+      0 calc(100% - 16px), 0 16px); }
+  .menu-item::before { background:
+      radial-gradient(ellipse 70% 95% at 50% -12%, rgba(201,58,43,.3),
+        rgba(201,58,43,0) 62%),
+      linear-gradient(180deg, #251b11 0%, #0c0906 48%, #171009 100%); }
+  .menu-item::after { background: linear-gradient(180deg,
+      rgba(255,226,160,.17), rgba(255,226,160,0) 38%, rgba(0,0,0,.38) 100%); }
+  .menu-item > * { position: relative; z-index: 1; }
+  .menu-ico { justify-self: center; display: flex; width: 32px; height: 32px;
+    color: #e8c87a; filter: drop-shadow(0 2px 4px rgba(0,0,0,.85)); }
+  .menu-ico svg { width: 100%; height: 100%; }
+  .menu-label { text-align: center; text-indent: .16em; line-height: 1.15; }
+  .menu-item .menu-sub { display: block; margin-top: 3px; font-size: 11px;
+    letter-spacing: .06em; text-indent: .06em; text-transform: none;
+    font-style: italic; color: #dcc7a2; }
+  .menu-item.primary { min-height: 68px; font-size: 21px;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,.6))
+      drop-shadow(0 0 16px rgba(214,58,47,.38)); }
+  .menu-item.primary::before { background:
+      radial-gradient(ellipse 75% 105% at 50% -15%, rgba(255,150,90,.55),
+        rgba(255,150,90,0) 60%),
+      linear-gradient(180deg, #c22a1c 0%, #8e1a12 52%, #5f0f0a 100%); }
+  .menu-item.primary .menu-ico { width: 34px; height: 34px; color: #fbeed2; }
+  .main-menu .menu-item:nth-child(1) { animation-delay: .45s; }
+  .main-menu .menu-item:nth-child(2) { animation-delay: .58s; }
+  .main-menu .menu-item:nth-child(3) { animation-delay: .71s; }
+  .main-menu .menu-item:nth-child(4) { animation-delay: .84s; }
+  .main-menu .menu-item:nth-child(5) { animation-delay: .97s; }
+  .main-menu .menu-item:nth-child(6) { animation-delay: 1.1s; }
+  @keyframes menuIn { from { opacity: 0; transform: translateY(12px); }
     to { opacity: 1; transform: none; } }
-  .menu-item::before, .menu-item::after { content: ""; position: absolute; top: 50%;
-    width: 54px; height: 1px; opacity: 0; transition: opacity .25s, transform .25s; }
-  .menu-item::before { left: 6px; transform: translateX(-8px);
-    background: linear-gradient(90deg, transparent, var(--gold)); }
-  .menu-item::after { right: 6px; transform: translateX(8px);
-    background: linear-gradient(90deg, var(--gold), transparent); }
   .menu-item:hover:not(:disabled), .menu-item:focus-visible:not(:disabled),
   .menu-item.pad-focus:not(:disabled) {
-    color: var(--gold-hi); letter-spacing: .42em;
-    text-shadow: 0 0 18px rgba(232,200,122,.75), 0 2px 10px rgba(0,0,0,.95);
-    outline: none; }
-  .menu-item:hover:not(:disabled)::before, .menu-item:focus-visible:not(:disabled)::before,
-  .menu-item.pad-focus:not(:disabled)::before,
-  .menu-item:hover:not(:disabled)::after, .menu-item:focus-visible:not(:disabled)::after,
-  .menu-item.pad-focus:not(:disabled)::after { opacity: 1; transform: none; }
-  body.pad-active .menu-item.pad-focus { box-shadow: none !important; }
-  .menu-item:active:not(:disabled) { color: #fff3dd; }
-  .menu-item:disabled { color: rgba(169,154,128,.38); cursor: not-allowed;
-    text-shadow: 0 2px 8px rgba(0,0,0,.8); }
-  .menu-item .menu-sub { display: block; margin-top: 3px; font-size: 11.5px;
-    letter-spacing: .12em; text-indent: .12em; text-transform: none;
-    color: var(--bone-dim); font-style: italic; }
-  .menu-item:disabled .menu-sub { color: rgba(169,154,128,.45); }
-  .menu-item.discreet { min-height: 42px; font-size: 13.5px; color: var(--bone-dim);
-    margin-top: 10px; }
-  .menu-item.discreet::before, .menu-item.discreet::after { width: 34px; }
+    color: #fff3dd; outline: none; transform: translateY(-1px) scale(1.015);
+    filter: brightness(1.15) drop-shadow(0 9px 16px rgba(0,0,0,.6))
+      drop-shadow(0 0 14px rgba(232,200,122,.5)); }
+  .menu-item.primary:hover:not(:disabled),
+  .menu-item.primary:focus-visible:not(:disabled),
+  .menu-item.primary.pad-focus:not(:disabled) {
+    filter: brightness(1.13) drop-shadow(0 9px 16px rgba(0,0,0,.6))
+      drop-shadow(0 0 20px rgba(214,58,47,.6)); }
+  body.pad-active .menu-item.pad-focus { outline: none !important;
+    box-shadow: none !important; }
+  .menu-item:active:not(:disabled) { transform: scale(.99);
+    filter: brightness(.96) drop-shadow(0 5px 10px rgba(0,0,0,.6)); }
+  .menu-item:disabled { color: rgba(233,220,188,.72); cursor: not-allowed;
+    filter: saturate(.62) brightness(.8) drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+  .menu-item:disabled .menu-ico { color: rgba(232,200,122,.45); }
+  .menu-item:disabled .menu-sub { color: rgba(216,203,178,.5); }
   #startScreen #saveNotice { margin: 12px auto 0; max-width: 520px; text-align: center;
     font-size: 12.5px; color: #ffd166; text-shadow: 0 1px 6px #000; }
   #startScreen #saveNotice:empty { display: none; }
-  #continueBtn { background: transparent; box-shadow: none; }
   #campaignBtn { background: rgba(0,0,0,.32); box-shadow: none; }
   #campaignBtn:hover, #campaignBtn:focus-visible, #campaignBtn.pad-focus {
     background: rgba(60,40,16,.35); }
@@ -1228,8 +1259,11 @@
   .panel .scroll-hint { width: fit-content; margin-left: auto; margin-right: auto;
     padding: 3px 12px; background: rgba(10,6,4,.88); border: 1px solid var(--gold-dim);
     color: var(--gold-hi); font-family: var(--serif); letter-spacing: .14em; }
-  .menu-version { margin-top: 14px; font-family: var(--serif); font-size: 11px;
-    letter-spacing: .3em; text-indent: .3em; color: rgba(169,154,128,.55);
+  .menu-footer { margin-top: 16px; display: flex; flex-direction: column;
+    align-items: center; gap: 8px; }
+  .menu-footer .title-rule { margin: 0; width: min(360px, 76vw); font-size: 13px; }
+  .menu-version { font-family: var(--serif); font-size: 11.5px;
+    letter-spacing: .34em; text-indent: .34em; color: rgba(216,203,178,.78);
     text-transform: uppercase; text-shadow: 0 1px 6px #000; }
 
   /* telas sobre a paisagem: jornada, guia, créditos (+ ajustes nas antigas) */
@@ -1355,11 +1389,18 @@
   #campaignScreen .back-row { background: linear-gradient(180deg, rgba(18,12,8,.98) 72%, rgba(18,12,8,0)); }
 
   @media (max-width: 640px) {
-    .title-block { margin-top: 2vh; }
-    .title-emblem { width: 44px; height: 44px; }
-    .menu-item { min-height: 50px; font-size: 16.5px; letter-spacing: .3em; }
-    .menu-item:hover:not(:disabled), .menu-item:focus-visible:not(:disabled),
-    .menu-item.pad-focus:not(:disabled) { letter-spacing: .34em; }
+    .title-block { margin-top: 0; }
+    .title-emblem { width: 46px; height: 46px; }
+    .game-title { font-size: clamp(34px, 10.5vw, 44px); margin-top: 12px; }
+    .title-rule { margin-top: 12px; }
+    .title-phrase { font-size: 14.5px; margin-top: 10px; }
+    .main-menu { gap: 10px; width: min(420px, 94vw); padding-top: 16px; }
+    .menu-item { --cut: 15px; min-height: 56px; font-size: 16.5px;
+      grid-template-columns: 56px 1fr 56px; padding: 6px 8px; }
+    .menu-item.primary { min-height: 62px; font-size: 18px; }
+    .menu-ico { width: 28px; height: 28px; }
+    .menu-item.primary .menu-ico { width: 30px; height: 30px; }
+    .menu-footer { margin-top: 12px; }
     .guide-grid { grid-template-columns: 1fr; }
     .guide-tab { flex: 1 1 30%; padding: 11px 6px; font-size: 12.5px; letter-spacing: .1em; }
     .dark-panel { padding: 20px 16px; }
@@ -1375,24 +1416,44 @@
     .game-title { font-size: clamp(34px, 7.5vh, 52px); }
     .title-rule { margin-top: 10px; }
     .title-phrase { font-size: 14px; margin-top: 8px; }
-    .main-menu { margin: 0; flex: 0 1 330px; }
-    .menu-version { position: absolute; left: 50%; transform: translateX(-50%);
+    .main-menu { margin: 0; flex: 0 1 380px; gap: 7px; padding-top: 0; }
+    .menu-footer { position: absolute; left: 50%; transform: translateX(-50%);
       bottom: calc(4px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-      margin: 0; white-space: nowrap; }
-    .menu-item { min-height: 44px; padding: 8px 14px; font-size: 16px; }
-    .menu-item.discreet { min-height: 38px; margin-top: 4px; }
-    .menu-version { margin-top: 8px; }
+      margin: 0; gap: 4px; white-space: nowrap; }
+    .menu-footer .title-rule { display: none; }
+    .menu-item { --cut: 13px; min-height: 44px; padding: 4px 8px; font-size: 15px;
+      grid-template-columns: 48px 1fr 48px; }
+    .menu-item.primary { min-height: 48px; font-size: 16px; }
+    .menu-item .menu-sub { font-size: 10px; margin-top: 1px; }
+    .menu-ico { width: 24px; height: 24px; }
+    .menu-item.primary .menu-ico { width: 26px; height: 26px; }
     #startScreen #saveNotice { position: absolute; left: 50%; transform: translateX(-50%);
-      bottom: calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      bottom: calc(30px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
       margin: 0; width: min(92vw, 560px); }
+  }
+  @media (max-height: 980px) and (min-width: 641px) {
+    .title-block { margin-top: 0; }
+    .title-emblem { width: 50px; height: 50px; }
+    .game-title { font-size: clamp(40px, 7.2vh, 64px); margin-top: 12px; }
+    .title-rule { margin-top: 12px; }
+    .title-phrase { margin-top: 10px; }
+    .main-menu { gap: 10px; padding-top: 14px; }
+    .menu-item { min-height: 56px; font-size: 17.5px; }
+    .menu-item.primary { min-height: 62px; font-size: 19px; }
+    .menu-footer { margin-top: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
     .title-block, .menu-item, .guide-body { animation: none; }
     .menu-item, .journey-opt, .guide-tab { transition: none; }
+    .menu-item:hover:not(:disabled), .menu-item:focus-visible:not(:disabled),
+    .menu-item.pad-focus:not(:disabled) { transform: none; }
   }
   body.reduced-fx .title-block, body.reduced-fx .menu-item,
   body.reduced-fx .guide-body { animation: none; }
   body.reduced-fx .menu-item, body.reduced-fx .journey-opt { transition: none; }
+  body.reduced-fx .menu-item:hover:not(:disabled),
+  body.reduced-fx .menu-item:focus-visible:not(:disabled),
+  body.reduced-fx .menu-item.pad-focus:not(:disabled) { transform: none; }
 
   /* ===== Ícones próprios (kit casual da fronteira, tools/gen_icones_ui.py) =====
      Atlas embutido data-URI; sem atlas, o glifo/SVG de reserva aparece. */
@@ -1419,7 +1480,7 @@
   #tempWeaponHud .ui-ico { width:24px; height:24px; vertical-align:-7px; }
   .tbtn .ui-ico { width:27px; height:27px; display:block; margin:0 auto 1px; position:relative; z-index:2; }
   .back-btn .ui-ico, .big-btn .ui-ico, .ghost-btn .ui-ico { width:20px; height:20px; margin-right:7px; vertical-align:-5px; }
-  .menu-item .ui-ico, .journey-opt .ui-ico { width:24px; height:24px; margin-right:9px; vertical-align:-6px; }
+  .journey-opt .ui-ico { width:24px; height:24px; margin-right:9px; vertical-align:-6px; }
   .guide-actions .ui-ico, .choice-actions .ui-ico { width:21px; height:21px; margin-right:6px; vertical-align:-6px; }
   .choice-coins .ui-ico, .dust-line .ui-ico { width:21px; height:21px; margin-right:5px; vertical-align:-6px; }
   .lock-line .ui-ico, .camp-state .ui-ico, .camp-boss .ui-ico,
@@ -1545,18 +1606,22 @@
           <rect x="78" y="64" width="6" height="18" fill="#5b3a22"/><rect x="6" y="68" width="84" height="4" fill="#7a4f2c"/>
         </svg>
         <h1 class="game-title">FRONTEIRA<br><span class="vermelha">VERMELHA</span></h1>
-        <div class="title-rule" aria-hidden="true">◆</div>
+        <div class="title-rule" aria-hidden="true">✦</div>
         <p class="title-phrase">A estrada cobra seu preço de quem ousa atravessá-la.</p>
       </div>
       <nav class="main-menu" aria-label="Menu principal">
-        <button class="menu-item" id="continueBtn" type="button" disabled><span data-ico="voltar">←</span>Continuar<span class="menu-sub" id="continueSub">nenhuma run salva neste aparelho</span></button>
-        <button class="menu-item" id="newJourneyBtn" type="button"><span data-ico="play">▶</span>Nova Jornada</button>
-        <button class="menu-item" id="settingsBtn" type="button"><span data-ico="config">⚙</span>Configurações</button>
-        <button class="menu-item" id="creditsBtn" type="button"><span data-ico="estrela">★</span>Créditos</button>
-        <button class="menu-item discreet" id="guideBtn" type="button"><span data-ico="mapa">🗺</span>Guia do Viajante</button>
+        <button class="menu-item primary" id="continueBtn" type="button" disabled><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6L19 12z"/></svg></span><span class="menu-label">Continuar<span class="menu-sub" id="continueSub">nenhuma run salva neste aparelho</span></span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="newJourneyBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.8 3.2h4v4L10.2 17.8 7 14.6z"/><path d="M6.2 13.8l4 4"/><path d="M7.6 16.4 4.2 19.8"/><circle cx="3.4" cy="20.6" r="1.1"/><path d="M7.2 3.2h-4v4l10.6 10.6 3.2-3.2z"/><path d="M17.8 13.8l-4 4"/><path d="M16.4 16.4l3.4 3.4"/><circle cx="20.6" cy="20.6" r="1.1"/></svg></span><span class="menu-label">Nova Jornada</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="settingsBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.7"/><circle cx="12" cy="12" r="5.2"/><path stroke-width="2.7" d="M12 3.4v2.6M12 18v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.9 1.9M16.2 16.2l1.9 1.9M18.1 5.9l-1.9 1.9M7.8 16.2l-1.9 1.9"/></svg></span><span class="menu-label">Configurações</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="mapsBtn" type="button" aria-label="Mapas: abrir a campanha de 15 mapas"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20.5 3.5 18.5v-13L9 7.5l6-2 5.5 2v13L15 18.5z"/><path d="M9 7.5v13M15 5.5v13"/><path d="M12 16.8c-2.3-2.4-3.5-4.1-3.5-5.8a3.5 3.5 0 1 1 7 0c0 1.7-1.2 3.4-3.5 5.8z" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="1.5" fill="#14100a" stroke="none"/></svg></span><span class="menu-label">Mapas</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="creditsBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8.6" cy="18.6" rx="4.6" ry="1.9"/><path d="M4 18.6v-3.2c0 1 2.1 1.9 4.6 1.9s4.6-.9 4.6-1.9v3.2"/><ellipse cx="8.6" cy="15.4" rx="4.6" ry="1.9"/><ellipse cx="15.8" cy="12.2" rx="4.6" ry="1.9"/><path d="M11.2 12.2v3.2c0 1 2.1 1.9 4.6 1.9s4.6-.9 4.6-1.9v-3.2"/><ellipse cx="15.8" cy="9" rx="4.6" ry="1.9"/></svg></span><span class="menu-label">Créditos</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="guideBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.2C10 4.7 7.2 4.1 4 4.1v13.8c3.2 0 6 .6 8 2.1 2-1.5 4.8-2.1 8-2.1V4.1c-3.2 0-6 .6-8 2.1z"/><path d="M12 6.2V20"/><path d="M6.8 8.2c1.4.1 2.6.4 3.7 1M13.5 9.2c1.1-.6 2.3-.9 3.7-1"/></svg></span><span class="menu-label">Guia do Viajante</span><span aria-hidden="true"></span></button>
       </nav>
       <div id="saveNotice" role="status" aria-live="polite"></div>
-      <div class="menu-version" aria-hidden="true">Roguelike de ação · PT-BR</div>
+      <div class="menu-footer" aria-hidden="true">
+        <div class="title-rule">✦</div>
+        <div class="menu-version">Roguelike de ação - PT-BR</div>
+      </div>
     </div>
   </section>
 
@@ -18495,20 +18560,22 @@ function closeMetaScreen(id) {
     $("guideScreen").classList.remove("hidden");
     $(id === "achScreen" ? "achBtn" : "metaBtn").focus();
   } else if (id === "settingsScreen") $("settingsBtn").focus();
-  else if (id === "campaignScreen") $("newJourneyBtn").focus();
+  else if (id === "campaignScreen")
+    $(back === "menu" ? "mapsBtn" : "newJourneyBtn").focus();
   if (typeof updateScrollHints === "function") updateScrollHints();
 }
 function refreshStartScreen() {
   if (!SAVE) return;
   var cont = $("continueBtn"), sub = $("continueSub");
+  var contLabel = cont.querySelector(".menu-label");
   if (SAVE.run) {
     cont.disabled = false;
-    cont.firstChild.textContent = "Continuar";
+    if (contLabel) contLabel.firstChild.textContent = "Continuar";
     if (sub) sub.textContent = savedRunSummary();
     cont.setAttribute("aria-label", "Continuar a run salva: " + savedRunSummary());
   } else {
     cont.disabled = true;
-    cont.firstChild.textContent = "Continuar";
+    if (contLabel) contLabel.firstChild.textContent = "Continuar";
     if (sub) sub.textContent = "nenhuma run salva neste aparelho";
     cont.setAttribute("aria-label", "Continuar (nenhuma run salva neste aparelho)");
   }
@@ -31708,6 +31775,24 @@ function ruinedTower(g, x, y, w, h, color) {
   g.fillStyle = "rgba(232,180,90,.5)";
   g.fillRect(x + w * 0.4, y - h * 0.72, w * 0.16, h * 0.2);
 }
+function watchTower(g, x, y, w, h, color) {
+  g.strokeStyle = color; g.fillStyle = color; g.lineCap = "round";
+  var topY = y - h, cabinH = h * 0.2, legTop = topY + cabinH;
+  g.lineWidth = Math.max(2.5, w * 0.07);
+  g.beginPath();
+  g.moveTo(x, y); g.lineTo(x + w * 0.24, legTop);
+  g.moveTo(x + w, y); g.lineTo(x + w * 0.76, legTop);
+  g.moveTo(x + w * 0.1, y - h * 0.34); g.lineTo(x + w * 0.88, y - h * 0.62);
+  g.moveTo(x + w * 0.9, y - h * 0.34); g.lineTo(x + w * 0.12, y - h * 0.62);
+  g.moveTo(x + w * 0.05, y - h * 0.34); g.lineTo(x + w * 0.95, y - h * 0.34);
+  g.stroke();
+  g.fillRect(x + w * 0.14, legTop, w * 0.72, cabinH * 0.78);
+  g.beginPath();
+  g.moveTo(x + w * 0.02, legTop + 2); g.lineTo(x + w * 0.5, topY);
+  g.lineTo(x + w * 0.98, legTop + 2); g.closePath(); g.fill();
+  g.fillStyle = "rgba(232,180,90,.55)";
+  g.fillRect(x + w * 0.42, legTop + cabinH * 0.22, w * 0.16, cabinH * 0.4);
+}
 function brokenArch(g, x, y, w, h, color) {
   g.fillStyle = color;
   g.fillRect(x, y - h, w * 0.14, h);
@@ -31749,8 +31834,10 @@ function buildMenuLayers() {
   var dpr = Math.min(window.devicePixelRatio || 1, tier === 0 ? 1.5 : tier === 1 ? 1.25 : 1);
   MENU_BG.w = w; MENU_BG.h = h; MENU_BG.dpr = dpr;
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  var horizon = h * 0.66, sunX = w * 0.7, sunY = horizon - h * 0.09;
-  var sunR = Math.min(w, h) * 0.085 + 18;
+  var horizon = h * 0.66, portrait = h > w, shortLand = !portrait && h < 500;
+  var sunX = w * (portrait ? 0.74 : shortLand ? 0.36 : 0.7);
+  var sunY = h * (portrait ? 0.44 : shortLand ? 0.58 : 0.52);
+  var sunR = portrait ? w * 0.21 : h * 0.24;
   var L = {};
   /* céu + estrelas + sol vermelho com as faixas do emblema */
   L.sky = menuLayer(w * dpr, h * dpr);
@@ -31768,7 +31855,7 @@ function buildMenuLayers() {
       g.fillRect(sx, sy, rnd() < 0.12 ? 2 : 1.2, rnd() < 0.12 ? 2 : 1.2);
     }
     var glow = g.createRadialGradient(sunX, sunY, sunR * 0.4, sunX, sunY, sunR * 5.2);
-    glow.addColorStop(0, "rgba(232,140,70,.5)");
+    glow.addColorStop(0, "rgba(240,120,60,.55)");
     glow.addColorStop(0.4, "rgba(201,80,50,.18)");
     glow.addColorStop(1, "rgba(201,80,50,0)");
     g.fillStyle = glow; g.fillRect(0, 0, w, h);
@@ -31785,6 +31872,34 @@ function buildMenuLayers() {
     g.restore();
     g.strokeStyle = "rgba(236,217,168,.35)"; g.lineWidth = 1;
     g.beginPath(); g.arc(sunX, sunY, sunR + 1, Math.PI * 1.05, Math.PI * 1.95); g.stroke();
+    /* nuvens do entardecer atravessando o sol */
+    var crnd = menuSeeded(331), ci, cj;
+    for (ci = 0; ci < 6; ci++) {
+      var cx2 = w * (0.1 + crnd() * 0.84), cy2 = h * (0.32 + crnd() * 0.3);
+      var cw = w * (0.2 + crnd() * 0.22), ch = 7 + crnd() * 11;
+      for (cj = 0; cj < 5; cj++) {
+        var ox = (cj - 2) * cw * 0.17, oy = Math.sin(cj * 1.7 + ci) * ch * 0.35;
+        g.fillStyle = "rgba(38,13,18," + (0.1 + crnd() * 0.1).toFixed(2) + ")";
+        g.beginPath();
+        g.ellipse(cx2 + ox, cy2 + oy, cw * (0.2 + crnd() * 0.12), ch, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.fillStyle = "rgba(232,120,70,.1)";
+      g.beginPath(); g.ellipse(cx2, cy2 - ch * 0.7, cw * 0.3, ch * 0.45, 0, 0, Math.PI * 2); g.fill();
+    }
+    /* passaros voltando para o ninho, silhueta diante do sol */
+    g.strokeStyle = "rgba(16,7,10,.85)"; g.lineCap = "round";
+    var brnd = menuSeeded(777);
+    for (ci = 0; ci < 6; ci++) {
+      var bx = sunX - sunR * (0.15 + brnd() * 0.85);
+      var by = sunY - sunR * (0.1 + brnd() * 0.55), bs = 4 + brnd() * 5;
+      g.lineWidth = Math.max(1.2, bs * 0.24);
+      g.beginPath();
+      g.moveTo(bx - bs, by);
+      g.quadraticCurveTo(bx - bs * 0.4, by - bs * 0.62, bx, by);
+      g.quadraticCurveTo(bx + bs * 0.4, by - bs * 0.62, bx + bs, by);
+      g.stroke();
+    }
   })();
   /* serra distante + ruínas */
   L.far = menuLayer(w * dpr, h * dpr);
@@ -31796,6 +31911,8 @@ function buildMenuLayers() {
     ridgePath(g, w, horizon + 2, h * 0.125, 4102, false); g.fill();
     ruinedTower(g, w * 0.09, horizon - h * 0.02, Math.min(56, w * 0.08), h * 0.15, "#1e1220");
     brokenArch(g, w * 0.84, horizon - h * 0.015, Math.min(104, w * 0.15), h * 0.1, "#1e1220");
+    watchTower(g, w * 0.855, horizon + h * 0.01,
+      Math.min(92, Math.max(46, w * 0.13)), h * (portrait ? 0.2 : 0.3), "#180d18");
     var rnd = menuSeeded(910);
     for (var i = 0; i < 7; i++)
       deadTree(g, w * (0.04 + rnd() * 0.92), horizon - rnd() * h * 0.02,
@@ -31866,8 +31983,8 @@ function buildMenuLayers() {
   MENU_BG.particles = [];
   for (var i = 0; i < cap; i++) {
     MENU_BG.particles.push({ x: rnd2() * w, y: rnd2() * h,
-      r: 0.8 + rnd2() * 1.9, sp: 4 + rnd2() * 11, ph: rnd2() * 6.28,
-      a: 0.25 + rnd2() * 0.6 });
+      r: 0.8 + rnd2() * 2.1, sp: 4 + rnd2() * 11, ph: rnd2() * 6.28,
+      a: 0.25 + rnd2() * 0.6, ember: rnd2() < 0.5 });
   }
 }
 function drawMenuBg(dt) {
@@ -31905,7 +32022,9 @@ function drawMenuBg(dt) {
       p.x += Math.sin(t * 0.7 + p.ph) * 7 * dt;
       if (p.y < -4) { p.y = h + 4; p.x = Math.random() * w; }
       var tw = 0.55 + 0.45 * Math.sin(t * 1.6 + p.ph * 3);
-      g.fillStyle = "rgba(236,205,140," + (p.a * tw).toFixed(3) + ")";
+      g.fillStyle = p.ember
+        ? "rgba(255,138,66," + (p.a * tw).toFixed(3) + ")"
+        : "rgba(236,205,140," + (p.a * tw).toFixed(3) + ")";
       g.beginPath(); g.arc(p.x, p.y, p.r, 0, Math.PI * 2); g.fill();
     }
   }
@@ -32044,7 +32163,8 @@ function guideJornada() {
       ["Campanha · 15 mapas", "Depois do prólogo, quinze biomas em sequência: cada um com " +
         "mecânica ambiental própria, 5 inimigos comuns, 2 elites, 1 mini-chefe e um chefe que destrói a arena " +
         "em fases. Vença o chefe para desbloquear o próximo; mapa liberado pode ser " +
-        "revisitado por recompensa menor."],
+        "revisitado por recompensa menor. Abre direto pelo <b>MAPAS</b> do menu principal " +
+        "(ou por Nova Jornada → Campanha)."],
       ["Run clássica · Prólogo", "Dois capítulos: Praça e Estrada de Terra, depois Mata e " +
         "Rio. No caminho, o Touro Bravo guarda a estrada, o Carcará-Rei manda no céu da " +
         "praça e a Boitatá acende a mata."],
@@ -32372,6 +32492,12 @@ window.addEventListener("keydown", function (ev) {
 /* ---------- ligações ---------- */
 $("newJourneyBtn").addEventListener("click", function () {
   openDarkScreen("journeyScreen", "campaignBtn");
+});
+/* MAPAS: atalho direto para a mesma tela da campanha (Nova Jornada ->
+   Campanha), sem duplicar logica; o voltar devolve o foco ao MAPAS */
+$("mapsBtn").addEventListener("click", function () {
+  screenReturn.campaign = "menu";
+  openCampaignScreen();
 });
 $("guideBtn").addEventListener("click", function () {
   openDarkScreen("guideScreen", null);
