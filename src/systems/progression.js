@@ -676,17 +676,25 @@ function phase5Key(k, ev) {
   }
   return false;
 }
-/* dica de rolagem: aparece só quando o painel tem conteúdo abaixo */
+/* dica de rolagem: aparece só quando há conteúdo abaixo — no painel
+   inteiro ou na grade interna (loja/relíquias rolam só a grade) */
 function updateScrollHints() {
   document.querySelectorAll(".panel").forEach(function (panel) {
     var hint = panel.querySelector(".scroll-hint");
     if (!hint) return;
-    var more = panel.scrollHeight - panel.clientHeight - panel.scrollTop > 24;
+    var grid = panel.querySelector(".relic-grid, .choice-grid");
+    var scroller = (grid && grid.scrollHeight > grid.clientHeight + 4)
+      ? grid : panel;
+    var more = scroller.scrollHeight - scroller.clientHeight -
+      scroller.scrollTop > 24;
     hint.classList.toggle("show", more);
   });
 }
 document.querySelectorAll(".panel").forEach(function (panel) {
   panel.addEventListener("scroll", updateScrollHints, { passive: true });
+});
+document.querySelectorAll(".relic-grid, .choice-grid").forEach(function (grid) {
+  grid.addEventListener("scroll", updateScrollHints, { passive: true });
 });
 window.addEventListener("resize", updateScrollHints);
 

@@ -264,13 +264,15 @@
       <h2>“CHEGA MAIS, VIAJANTE!”</h2>
       <p class="merchant-say" id="merchantSay"></p>
       <div class="relic-grid" id="merchantGrid"></div>
-      <div class="choice-actions">
-        <button type="button" id="merchantHealBtn"></button>
-        <button type="button" id="merchantRerollBtn"></button>
-        <button type="button" id="merchantLeaveBtn"><span data-ico="voltar">←</span>Sair sem comprar</button>
+      <div class="choice-footer">
+        <div class="choice-actions">
+          <button type="button" id="merchantHealBtn"></button>
+          <button type="button" id="merchantRerollBtn"></button>
+          <button type="button" id="merchantLeaveBtn"><span data-ico="voltar">←</span>Sair sem comprar</button>
+        </div>
+        <div class="choice-coins" id="merchantCoins"></div>
       </div>
       <div class="scroll-hint" aria-hidden="true">role para ver a banca toda ↓</div>
-      <div class="choice-coins" id="merchantCoins"></div>
     </div>
   </section>
 
@@ -279,12 +281,14 @@
       <p class="kicker" id="relicKicker">ONDA VENCIDA</p>
       <h2>ESCOLHA UMA RELÍQUIA</h2>
       <div class="relic-grid" id="relicGrid"></div>
-      <div class="choice-actions">
-        <button type="button" id="relicRerollBtn">Trocar as 3 (grátis)</button>
-        <button type="button" id="relicSkipBtn">Pular e ganhar 20 moedas</button>
+      <div class="choice-footer">
+        <div class="choice-actions">
+          <button type="button" id="relicRerollBtn">Trocar as 3 (grátis)</button>
+          <button type="button" id="relicSkipBtn">Pular e ganhar 20 moedas</button>
+        </div>
+        <div class="choice-coins" id="relicCoins"></div>
       </div>
       <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
-      <div class="choice-coins" id="relicCoins"></div>
     </div>
   </section>
 
