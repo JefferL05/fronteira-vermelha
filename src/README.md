@@ -35,7 +35,7 @@ node tools/refatoracao-regressao.mjs .   # regressão headless (simulação)
 | --- | --- | --- |
 | `core/` | bootstrap/câmera/qualidade, áudio, laço principal, hooks de teste | 4 |
 | `engine/` | animação procedural, entrada (teclado/toque/Xbox), fx, renderização | 8 |
-| `world/` | mundo/obstáculos, mapa de nós, exploração (canon/conteúdo/chunks/2.5D) | 7 |
+| `world/` | mundo/obstáculos, mapa de nós, exploração (canon/conteúdo/chunks/2.5D/Fase 3 Mapa 1) | 8 |
 | `entities/` | sprites por código (personagens, criaturas, clássicos) | 3 |
 | `systems/` | fluxo, combate, eventos, missões, save, progressão, Colheita | 13 |
 | `ai/` | IA de inimigos/chefes (prólogo, campanha, Fase 4) | 3 |

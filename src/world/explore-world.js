@@ -96,7 +96,8 @@ function exploreMapDef(idx) {
     roads: EXPLORE_ROAD_CANON.map(function (r) {
       var a = pt(r[0], r[1]), b = pt(r[2], r[3]);
       return [a.x, a.y, b.x, b.y, r[4]];
-    }),
+    }).concat(idx === 1 && typeof FASE3_ROADS !== "undefined"
+      ? FASE3_ROADS : []),
     hazards: exploreCanonHazards(m.mech).map(function (hz) {
       var p = pt(hz[1], hz[2]);
       var push = null;
@@ -122,7 +123,11 @@ function exploreSave(idx) {
                          : (SAVE.explore || (SAVE.explore = {}));
   if (!store[k]) store[k] = { regions: 0, chests: [], shortcuts: [],
     rests: [], lore: [], miniboss: false, boss: false, marker: null, lastRest: null,
-    pos: null, cells: [], defeated: [], events: {}, items: null, itemSel: "bomba" };
+    pos: null, layer: "surface", cells: [], defeated: [], events: {},
+    items: null, itemSel: "bomba",
+    fase3: { tower: false, caveFound: false, caveChest: false,
+      layer: "surface", destroyed: [], caveDefeated: [], revealedPois: [],
+      surfacePos: null, cavePos: null } };
   return store[k];
 }
 function explorePersist() { if (typeof persistSave === "function") persistSave(); }
@@ -193,6 +198,7 @@ function startExplore(buildChoice, mapIdx) {
       stopped: false, angle: 0 },
     gateOpen: sv.shortcuts.indexOf(def.shortcutId) >= 0,
     secretOpen: false, deaths: 0, killsSession: 0,
+    layer: "surface", surfaceStash: null, fase3SaveT: 4,
     lastRestId: sv.lastRest || "descanso_base",
     hudT: 0, regionBannerT: 0
   };
@@ -300,6 +306,8 @@ function startExplore(buildChoice, mapIdx) {
   G.state = "playing";
   setControls(true);
   exploreDiscoverRegion(true);
+  /* Fase 3 (Mapa 1): posicao exata/camada salvas voltam */
+  if (typeof fase3OnExploreStart === "function") fase3OnExploreStart();
   showBanner(m.name.toUpperCase(),
     "Exploração livre · " + def.regions.length + " regiões · mapa 🗺/M/View · descanse no ☾");
   if (AudioSys.setMood) AudioSys.setMood("explore");
@@ -310,6 +318,7 @@ function startExplore(buildChoice, mapIdx) {
   }
 }
 function exploreTeardown() {
+  if (typeof fase3PersistPos === "function") fase3PersistPos();
   if (proj25On() && exploreActive && EXPLORE &&
       typeof proj25PersistPos === "function") proj25PersistPos(true);
   if (!exploreActive && WORLD.w === 1600) {
@@ -358,7 +367,17 @@ function explorePauseSync() {
     G.coins + " agora). Descobertas, Poeira e campanha ficam. " +
     "Derrotar " + m.boss + " aqui <b>não desbloqueia o próximo mapa</b>.<br>" +
     "Mapa: botão 🗺, <b>M</b>/<b>Tab</b> ou <b>View</b> do controle. " +
-    "Sair para o menu é sempre possível e não apaga a run salva.";
+    "Sair para o menu é sempre possível e não apaga a run salva." +
+    (typeof exploreScale === "function"
+      ? "<br>Escala da região: <b>" + exploreScale(EXPLORE.mapIdx).label +
+        "</b> · você está em <b>" +
+        exploreCoordText(EXPLORE.mapIdx, G.player.x, G.player.y) + "</b>" +
+        (EXPLORE.mapIdx === 1 && typeof fase3State === "function"
+          ? " · torre " + (fase3State().tower ? "ativada ✓" : "não ativada") +
+            " · túnel " + (fase3State().caveFound ? "descoberto ✓" : "não descoberto") +
+            (EXPLORE.layer === "cave" ? " · <b>subterrâneo</b>" : "")
+          : "")
+      : "");
   info.classList.remove("hidden");
   $("pauseMenuBtn").textContent = "Voltar ao menu (descobertas salvas)";
   $("restartBtn").textContent = "Recomeçar a exploração (nova build)";
@@ -408,6 +427,8 @@ function exploreBuildWorld() {
     if (g[6] === "secret") EXPLORE.secretDepot = o;
   });
   buildObstacleGrid();
+  /* Fase 3: ids estaveis + geometria exclusiva/destruidos do Mapa 1 */
+  if (typeof fase3BuildSurface === "function") fase3BuildSurface();
   /* perigos persistentes do bioma (lava, gelo, corrente, esteira, portais) */
   G.hazards = [];
   def.hazards.forEach(function (hz) {

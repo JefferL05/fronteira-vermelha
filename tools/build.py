@@ -69,6 +69,7 @@ MANIFEST = [
     (17, "src/world/explore-chunks-render.js"),
     (18, "src/ui/explore-map.js"),
     (19, "src/world/explore25.js"),
+    (19, "src/world/explore-fase3.js"),
     (20, "src/systems/colheita-tutorial.js"),
     (21, "src/systems/colheita-arena.js"),
 ]

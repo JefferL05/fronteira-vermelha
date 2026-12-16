@@ -73,9 +73,47 @@ function sanitizeExploreSave(raw) {
         ? sanitizeItems(e.items) : null,
       itemSel: typeof e.itemSel === "string" &&
         typeof CONSUMABLES !== "undefined" && CONSUMABLES[e.itemSel]
-        ? e.itemSel : "bomba"
+        ? e.itemSel : "bomba",
+      /* Fase 3 (aditivo v1): posicao exata, camada, celulas de nevoa
+         reveladas e estado do prototipo do Mapa 1; save antigo = vazio */
+      pos: (isObj(e.pos) && isFinite(+e.pos.x) && isFinite(+e.pos.y))
+        ? { x: Math.max(0, Math.min(6400, +e.pos.x)),
+            y: Math.max(0, Math.min(4800, +e.pos.y)) } : null,
+      layer: e.layer === "cave" ? "cave" : "surface",
+      cells: Array.isArray(e.cells)
+        ? e.cells.filter(function (v) { return typeof v === "number" && v >= 0 && v < 100000; })
+            .map(function (v) { return Math.floor(v); }).slice(0, 4000) : [],
+      fase3: sanitizeFase3Save(e.fase3)
     };
   }
+  return out;
+}
+function sanitizeFase3Save(raw) {
+  var out = { tower: false, caveFound: false, caveChest: false,
+    layer: "surface", destroyed: [], caveDefeated: [], revealedPois: [],
+    surfacePos: null, cavePos: null };
+  if (!isObj(raw)) return out;
+  var ids = function (v, max) {
+    if (!Array.isArray(v)) return [];
+    var seen = {}, list = [];
+    v.forEach(function (id) {
+      if (typeof id === "string" && id.length <= 64 && !seen[id] &&
+          list.length < max) { seen[id] = 1; list.push(id); }
+    });
+    return list;
+  };
+  var pt = function (v) {
+    return (isObj(v) && isFinite(+v.x) && isFinite(+v.y))
+      ? { x: Math.max(0, Math.min(6400, +v.x)),
+          y: Math.max(0, Math.min(4800, +v.y)) } : null;
+  };
+  out.tower = !!raw.tower; out.caveFound = !!raw.caveFound;
+  out.caveChest = !!raw.caveChest;
+  out.layer = raw.layer === "cave" ? "cave" : "surface";
+  out.destroyed = ids(raw.destroyed, 512);
+  out.caveDefeated = ids(raw.caveDefeated, 64);
+  out.revealedPois = ids(raw.revealedPois, 128);
+  out.surfacePos = pt(raw.surfacePos); out.cavePos = pt(raw.cavePos);
   return out;
 }
 /* Save do piloto 2.5D: mesma base da exploração + posição, células

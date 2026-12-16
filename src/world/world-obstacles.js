@@ -78,6 +78,8 @@ function damageObstacle(o, dmg, source) {
   }
   /* destruído: colisão some na hora (collides ignora o.dead) */
   o.hp = 0; o.dead = true;
+  if (typeof fase3OnObstacleDestroyed === "function")
+    fase3OnObstacleDestroyed(o);
   var def = DESTRUCTIBLE_DEFS[o.type];
   if (G) {
     G.debris = G.debris || [];

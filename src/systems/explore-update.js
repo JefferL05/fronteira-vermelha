@@ -118,6 +118,8 @@ function exploreDeaggro(rec) {
 }
 function explorePreUpdate(dt) {
   if (!exploreActive || !EXPLORE || G.state !== "playing") return;
+  /* caverna: registros da superficie dormem; guardioes sao da camada */
+  if (typeof fase3InCave === "function" && fase3InCave()) return;
   var p = G.player, night = EXPLORE.tod === "noite";
   for (var si = G.enemies.length - 1; si >= 0; si--) {
     var se = G.enemies[si];
@@ -207,6 +209,13 @@ function explorePostUpdate(dt) {
   if (!exploreActive || !EXPLORE || G.state !== "playing") return;
   var p = G.player, def = EXPLORE.def, m = def.map, c = def.content;
   EXPLORE.time += dt;
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    /* subterraneo: sem caravana/portal/artilharia/ciclo; so interagir+salvar */
+    fase3PostUpdate(dt);
+    exploreUpdateInteract();
+    return;
+  }
+  if (typeof fase3PostUpdate === "function") fase3PostUpdate(dt);
   exploreDiscoverRegion(false);
   /* passagem secreta aberta (bloqueador destruído) */
   if (!EXPLORE.secretOpen && EXPLORE.secretDepot && EXPLORE.secretDepot.dead) {
@@ -317,6 +326,11 @@ function exploreNearestInteract() {
     if (d < bestD) { bestD = d; best = { kind: kind, ref: ref, x: x, y: y, label: label }; }
   }
   var sv = exploreSave();
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    fase3NearestInteract(consider);
+    return best;
+  }
+  if (typeof fase3NearestInteract === "function") fase3NearestInteract(consider);
   EXPLORE_CHESTS.forEach(function (ch) {
     if (sv.chests.indexOf(ch.id) < 0) consider("chest", ch, ch.x, ch.y, "ABRIR");
   });
@@ -351,6 +365,7 @@ function exploreInteract() {
   var it = EXPLORE.interact || exploreNearestInteract();
   if (!it) return;
   var p = G.player, sv = exploreSave(), def = EXPLORE.def, c = def.content;
+  if (typeof fase3Interact === "function" && fase3Interact(it)) return;
   if (it.kind === "chest") {
     var ch = it.ref;
     if (sv.chests.indexOf(ch.id) >= 0) return;
@@ -452,6 +467,7 @@ function exploreAdvanceLore() {
 function exploreOnEnemyDeath(e) {
   if (!exploreActive || !EXPLORE) return;
   EXPLORE.killsSession++;
+  if (typeof fase3OnEnemyDeath === "function" && fase3OnEnemyDeath(e)) return;
   var rec = e.exploreRec;
   if (rec) {
     rec.alive = false; rec.awake = false; rec.entity = null; rec.aggro = false;
@@ -499,6 +515,9 @@ function exploreOnEnemyDeath(e) {
 }
 function exploreOnDeath() {
   if (!exploreActive || !EXPLORE) return;
+  /* morrer no tunel acorda no descanso da superficie */
+  if (typeof fase3InCave === "function" && fase3InCave())
+    fase3ExitCave({ silent: true, keepPlayerPos: true });
   var p = G.player;
   EXPLORE.deaths++;
   var lost = G.coins;
@@ -548,7 +567,13 @@ function exploreHudText(narrow) {
   var todIcon = EXPLORE.tod === "noite" ? "☾" : EXPLORE.tod === "dia" ? "☀" : "🌇";
   var it = EXPLORE.interact;
   var objective;
-  if (it) objective = it.kind === "chest" ? "E / botão: abrir o baú"
+  if (typeof fase3InCave === "function" && fase3InCave() && !it)
+    objective = "Túnel de Suprimentos · cristais ✦ e baú ao norte · saída ao sul";
+  else if (it) objective = it.kind === "caveEntry" ? "E / botão: entrar no túnel subterrâneo"
+    : it.kind === "caveExit" ? "E / botão: sair para a superfície"
+    : it.kind === "tower" ? "E / botão: observar da torre (revela névoa e POIs)"
+    : it.kind === "caveChest" ? "E / botão: abrir o baú do túnel"
+    : it.kind === "chest" ? "E / botão: abrir o baú"
     : it.kind === "rest" ? "E / botão: descansar (cura e vira retorno)"
     : it.kind === "lore" ? "E / botão: ler o registro"
     : it.kind === "caravan" ? "E / botão: comprar com Seu Firmino"
@@ -559,6 +584,10 @@ function exploreHudText(narrow) {
     objective = "Noite em " + m.short + " — patrulhas extras e a rara " + c.rarePlace;
   else objective = narrow ? "Explore · 🗺 mapa"
     : "Explore livre · mapa no 🗺 / M / View · descanse no ☾";
+  if (typeof fase3InCave === "function" && fase3InCave())
+    return { pill: narrow ? "▼ TÚNEL DE SUPRIMENTOS"
+        : "▼ EXPLORAÇÃO · TÚNEL DE SUPRIMENTOS (SUBTERRÂNEO)",
+      objective: objective };
   return {
     pill: narrow
       ? (proj25On() ? "◆2.5D " : "🗺 ") + (reg.name.length > 17 ? reg.name.slice(0, 16) + "…" : reg.name) +

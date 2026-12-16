@@ -38,6 +38,7 @@ function zone25Label(kind) {
 }
 function height25ZoneAt(x, y) {
   if (!proj25On()) return null;
+  if (typeof fase3InCave === "function" && fase3InCave()) return null;
   var found = null;
   for (var i = 0; i < PROJ25.zones.length; i++) {
     var z = PROJ25.zones[i], r = z.rect;
@@ -242,11 +243,13 @@ function path25Steer(e, ang, speed, dt) {
 /* ---- persistência + minimapa ---- */
 function proj25PersistPos(force) {
   if (!proj25On() || !EXPLORE) return;
+  if (typeof fase3On === "function" && fase3On()) { fase3PersistPos(); return; }
   var sv = exploreSave();
   sv.pos = { x: Math.round(G.player.x), y: Math.round(G.player.y) };
   explorePersist();
 }
 function proj25DiscoverCells() {
+  if (typeof fase3InCave === "function" && fase3InCave()) return false;
   var sv = exploreSave(), p = G.player, added = false;
   if (!sv.cells) sv.cells = [];
   var seen = {};
@@ -265,6 +268,9 @@ function proj25DiscoverCells() {
 function draw25Minimap() {
   var cv = $("minimap25");
   if (!cv || !proj25On() || !EXPLORE) return;
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    fase3DrawCaveMinimap(cv); return;
+  }
   var g = cv.getContext("2d"), W = cv.width, H = cv.height;
   var m = campaignMap(PROJ25.mapIdx), sv = exploreSave();
   g.fillStyle = "rgba(14,10,6,.92)"; g.fillRect(0, 0, W, H);
@@ -287,6 +293,23 @@ function draw25Minimap() {
     if (sv.rests.indexOf(r.id) < 0) return;
     g.beginPath(); g.arc(r.x * sx, r.y * sy, 5, 0, Math.PI * 2); g.fill();
   });
+  if (EXPLORE.mapIdx === 1 && sv.fase3 && sv.fase3.revealedPois) {
+    g.fillStyle = "#7dd8ff";
+    var poiPts = {};
+    EXPLORE_CHESTS.forEach(function (ch) { poiPts["chest:" + ch.id] = ch; });
+    EXPLORE_RESTS.forEach(function (r) { poiPts["rest:" + r.id] = r; });
+    EXPLORE_LORE.forEach(function (l) { poiPts["lore:" + l.id] = l; });
+    if (typeof FASE3_CAVE_ENTRY !== "undefined")
+      poiPts["cave:tunel"] = FASE3_CAVE_ENTRY;
+    sv.fase3.revealedPois.forEach(function (id) {
+      var pt = poiPts[id]; if (!pt) return;
+      g.beginPath(); g.arc(pt.x * sx, pt.y * sy, 4, 0, Math.PI * 2); g.fill();
+    });
+    if (sv.fase3.tower && typeof FASE3_TOWER !== "undefined") {
+      g.fillStyle = "#ffd166"; g.font = "800 15px Sora, sans-serif";
+      g.fillText("▲", FASE3_TOWER.x * sx - 6, FASE3_TOWER.y * sy + 5);
+    }
+  }
   if (sv.marker) {
     g.strokeStyle = "#ffd166"; g.lineWidth = 3;
     var mx = sv.marker.x * sx, my = sv.marker.y * sy;
@@ -382,8 +405,10 @@ function startExplore25(buildChoice, mapIdx) {
       if (sv.defeated.indexOf(rec.idx) >= 0) rec.alive = false;
     });
   if (sv.events && sv.events.secret) EXPLORE.secretOpen = true;
-  /* posição salva volta (se ainda for válida) */
-  if (sv.pos && !collides(sv.pos.x, sv.pos.y, G.player.r)) {
+  /* posição salva volta (se ainda for válida); Mapa 1 ja restaurou
+     posicao/camada na Fase 3 (inclusive dentro do tunel) */
+  if (!(typeof fase3On === "function" && fase3On()) &&
+      sv.pos && !collides(sv.pos.x, sv.pos.y, G.player.r)) {
     G.player.x = sv.pos.x; G.player.y = sv.pos.y;
     cam.x = G.player.x - proj25ViewW() / 2;
     cam.y = G.player.y - proj25ViewH() / 2;
