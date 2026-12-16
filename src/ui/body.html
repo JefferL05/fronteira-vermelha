@@ -1,0 +1,651 @@
+<body>
+<div id="game">
+  <canvas id="cv" aria-label="Área do jogo Fronteira Vermelha"></canvas>
+
+  <div id="hurtVignette" aria-hidden="true"></div>
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="hp-label"><span>VIDA</span><span id="hpNum">120/120</span></div>
+      <div class="bar" id="hpBar"><div id="hpFill"></div></div>
+      <div id="shieldRow" class="empty"><span class="shield-ico" aria-hidden="true"><span data-ico="escudo">🛡</span></span><div class="bar" id="shieldBar"><div id="shieldFill"></div></div><span id="shieldNum">ESCUDO 0</span></div>
+      <div class="bar small"><div id="dodgeFill"></div></div>
+      <div class="dodge-label" id="dodgeLabel">Esquiva pronta</div>
+      <div id="comboRow" class="off" aria-hidden="true"><span class="combo-txt" id="comboTxt">COMBO</span><span class="pip"></span><span class="pip"></span><span class="pip"></span><div id="comboBarWrap"><div id="comboBarFill"></div></div></div>
+      <div id="coinRow" title="Moedas"><span data-ico="moeda">●</span><span id="coinNum">0</span><span class="coin-word"> moedas</span></div>
+      <div id="dustRow" title="Poeira de Estrada (saldo)"><span data-ico="poeira">✦</span><span id="dustNum">0</span><span class="coin-word"> Poeira</span></div>
+      <div id="abilityRow"><span id="abilityIco" data-ico="grito">✦</span><span id="abilityTxt">Habilidade pronta</span></div>
+      <div id="itemLabel">Mochila · toque usa</div>
+      <div id="itemBar" role="group" aria-label="Consumíveis de uso único">
+        <button class="item-slot sel" type="button" data-item="bomba" aria-label="Usar bomba de pólvora"><span class="item-ico"><span data-ico="bomba">✸</span></span><span class="item-n">×1</span></button>
+        <button class="item-slot empty" type="button" data-item="garrafa" aria-label="Usar garrafa de benzimento"><span class="item-ico"><span data-ico="garrafa">✚</span></span><span class="item-n">×0</span></button>
+        <button class="item-slot empty" type="button" data-item="pimenta" aria-label="Usar pimenta do mato"><span class="item-ico"><span data-ico="pimenta">♨</span></span><span class="item-n">×0</span></button>
+        <button class="item-slot empty" type="button" data-item="veu" aria-label="Usar véu de poeira"><span class="item-ico"><span data-ico="veu">☁</span></span><span class="item-n">×0</span></button>
+      </div>
+    </div>
+    <div class="hud-center">
+      <div id="wavePill">PRAÇA DA FRONTEIRA</div>
+      <div id="objective">Fale com Dona Cida</div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn hidden" id="exploreMapBtn" type="button" aria-label="Abrir o mapa de exploração"><span data-ico="mapa">🗺</span></button>
+      <button class="icon-btn" id="muteBtn" type="button" aria-label="Ligar ou desligar o som"><span id="muteIco" data-ico="som">♪</span><span id="muteTxt">SOM</span></button>
+      <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pausar o jogo"><span data-ico="pausa">❚❚</span></button>
+    </div>
+  </div>
+
+  <div id="bossWrap" class="hidden">
+        <div id="bossName">TOURO BRAVO</div>
+        <div id="bossTitle"></div>
+        <div class="bar"><div id="bossFill"></div></div>
+        <div id="bossPhase"></div>
+  </div>
+
+  <div id="tempWeaponHud" class="hidden" role="status" aria-live="polite" aria-label="Arma temporária ativa">
+    <div class="temp-top"><span id="tempWeaponIco" data-ico="laser">⌁</span><span id="tempWeaponName">ARMA TEMPORÁRIA</span><span id="tempWeaponTime">10,0s</span></div>
+    <div id="tempWeaponMeta">Segure o ataque</div>
+    <div id="tempWeaponBarWrap" aria-hidden="true"><div id="tempWeaponBar"></div></div>
+  </div>
+
+  <canvas id="minimap25" class="hidden" width="288" height="216" role="button" tabindex="0" aria-label="Minimapa da exploração 2.5D — toque para ampliar ou encolher" title="Toque para ampliar/encolher"></canvas>
+
+  <div id="defenseWrap" class="hidden">
+    <div id="defenseName">DEFESA</div>
+    <div class="bar"><div id="defenseFill"></div></div>
+  </div>
+  <div id="cornerStack">
+  <div id="eventAlert" class="hidden" role="button" tabindex="0" aria-expanded="true"
+       aria-label="Evento dinâmico — toque para encolher ou ver detalhes">
+    <div class="event-top"><span id="eventName">EVENTO</span><span id="eventMeta"></span></div>
+    <div id="eventObjective"></div>
+    <div id="eventReward"></div>
+    <div id="eventHint">toque para encolher ▴</div>
+    <div id="eventProgressWrap" aria-hidden="true"><div id="eventProgressFill"></div></div>
+  </div>
+  <div id="missionPill" class="hidden" role="button" tabindex="0" aria-expanded="true"
+       aria-label="Missão secundária — toque para encolher ou ver detalhes">
+    <div class="mission-top"><span id="missionName">◆ MISSÃO</span><span id="missionMeta"></span></div>
+    <div id="missionObjective"></div>
+    <div id="missionReward"></div>
+    <div id="missionProgressWrap" aria-hidden="true"><div id="missionProgressFill"></div></div>
+  </div>
+  </div>
+  <div id="camBadge" class="hidden" role="status" aria-live="polite"></div>
+  <div id="banner" aria-live="polite"></div>
+  <div id="desktopKeys" aria-hidden="true"><kbd>WASD</kbd> move · <kbd>J</kbd>/<kbd>Espaço</kbd> ataca · <kbd>K</kbd>/<kbd>Shift</kbd> esquiva · <kbd>L</kbd> habilidade · <kbd>E</kbd> fala · <kbd>Q</kbd> usa item · <kbd>R</kbd> troca item · <kbd>P</kbd>/<kbd>Esc</kbd> pausa · <kbd>M</kbd> som</div>
+
+  <div id="touchControls">
+    <div id="joyZone" aria-label="Joystick de movimento"><div id="joyBase"><div id="joyKnob"></div></div></div>
+    <button class="tbtn hidden" id="btnTalk" type="button" aria-label="Falar"><span class="tbtn-label">FALAR</span></button>
+    <div class="touch-btns">
+      <button class="tbtn" id="btnAbility" type="button" aria-label="Usar habilidade"><span id="abilityBtnIco" data-ico="grito">✦</span><span class="tbtn-label">HABIL.</span><span class="cd-num" id="cdAbility"></span></button>
+      <button class="tbtn" id="btnDodge" type="button" aria-label="Esquivar"><span data-ico="vento">≋</span><span class="tbtn-label">ESQUIVA</span><span class="cd-num" id="cdDodge"></span></button>
+      <button class="tbtn" id="btnAttack" type="button" aria-label="Atacar"><span id="attackBtnIco" data-ico="facao">⚔</span><span class="tbtn-label" id="attackLabel">ATAQUE</span></button>
+    </div>
+  </div>
+
+  <button id="dialogue" class="hidden" type="button" aria-label="Avançar diálogo">
+    <div id="dlgName">DONA CIDA</div>
+    <div id="dlgText"></div>
+    <div id="dlgHint">TOQUE PARA CONTINUAR ▸</div>
+  </button>
+
+  <div id="tutorialPill" class="hidden" role="status" aria-live="polite"><span id="tutorialTxt"></span><button id="tutorialClose" type="button" aria-label="Dispensar tutorial">✕</button></div>
+  <div id="rotateHint" class="hidden" role="status"><span class="rot-ico" aria-hidden="true">▭</span><span><b>Vire o celular</b> para enxergar a horda inteira — paisagem é a experiência principal. Em retrato também dá pra jogar.</span><button id="rotateClose" type="button" aria-label="Fechar aviso de virar a tela">✕</button></div>
+  <div id="holdCount" class="hidden" aria-hidden="true"><div class="hold-num" id="holdNum">15</div><div class="hold-sub" id="holdSub">SEGURE OS CRISTAIS!</div></div>
+  <div id="arenaScore" aria-hidden="true">
+    <div class="as-side as-you"><span class="as-crystal">◆</span><span id="asCrystals">0/8</span></div>
+    <div class="as-mid"><span class="as-time" id="asTime">3:00</span><span class="as-sub" id="asSub">COLHEITA</span></div>
+    <div class="as-side as-foe"><span id="asFoes">RIVAIS 3</span></div>
+  </div>
+  <div id="arenaFlash" aria-live="polite"></div>
+  <div id="respawnCount" aria-hidden="true"><div class="rc-num" id="rcNum">3</div><div class="rc-sub">VOLTANDO PRA BASE…</div></div>
+  <section id="vsScreen" aria-hidden="true">
+    <div class="vs-mode">COLHEITA DA FRONTEIRA<small id="vsModeSub">Junte 8 cristais da mina e segure a contagem</small></div>
+    <div class="vs-cols">
+      <div class="vs-team vs-you"><h3>VOCÊ</h3><div class="vs-names" id="vsYou">Peão</div></div>
+      <div class="vs-badge">VS</div>
+      <div class="vs-team vs-foe"><h3>TIME RIVAL</h3><div class="vs-names" id="vsFoe">Atirador<br>Flanqueador<br>Tanque</div></div>
+    </div>
+  </section>
+  <section class="overlay hidden" id="colheitaEnd">
+    <div class="panel">
+      <p class="kicker" id="colheitaKicker">COLHEITA DA FRONTEIRA</p>
+      <h2 id="colheitaTitle">COLHEITA FEITA!</h2>
+      <p class="sub" id="colheitaText"></p>
+      <div id="colheitaStats"></div>
+      <p id="colheitaReward"></p>
+      <div class="colheita-actions">
+        <button class="big-btn" id="colheitaAgainBtn" type="button">JOGAR DE NOVO</button>
+        <button class="ghost-btn" id="colheitaMenuBtn" type="button">Voltar ao menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="overlay" id="startScreen">
+    <canvas id="menuBg" aria-hidden="true"></canvas>
+    <div id="menuVignette" aria-hidden="true"></div>
+    <div class="title-stage">
+      <div class="title-block">
+        <svg class="title-emblem" viewBox="0 0 96 96" role="img" aria-label="Emblema do Fronteira Vermelha: sol vermelho, redemoinho e cerca da fronteira">
+          <rect x="2" y="2" width="92" height="92" fill="#17100b" stroke="#c9a86a" stroke-width="2"/>
+          <circle cx="66" cy="30" r="17" fill="#d63a2f"/><circle cx="66" cy="30" r="17" fill="none" stroke="#7a1d14" stroke-width="4"/>
+          <rect x="49" y="38" width="34" height="4" fill="#17100b"/><rect x="49" y="46" width="34" height="4" fill="#17100b"/>
+          <path d="M14 16h38l-7 9H21z" fill="#e8c87a"/><path d="M20 29h30l-6 8H26z" fill="#c9a86a"/>
+          <path d="M25 41h22l-5 8H30z" fill="#e8c87a"/><path d="M29 53h15l-4 8h-8z" fill="#c9a86a"/>
+          <path d="M33 65h9l-3 9h-4z" fill="#e8c87a"/>
+          <rect x="2" y="76" width="92" height="18" fill="#8e2a1e"/><rect x="2" y="76" width="92" height="5" fill="#b93a2b"/>
+          <rect x="10" y="64" width="6" height="18" fill="#5b3a22"/><rect x="44" y="64" width="6" height="18" fill="#5b3a22"/>
+          <rect x="78" y="64" width="6" height="18" fill="#5b3a22"/><rect x="6" y="68" width="84" height="4" fill="#7a4f2c"/>
+        </svg>
+        <h1 class="game-title">FRONTEIRA<br><span class="vermelha">VERMELHA</span></h1>
+        <div class="title-rule" aria-hidden="true">✦</div>
+        <p class="title-phrase">A estrada cobra seu preço de quem ousa atravessá-la.</p>
+      </div>
+      <nav class="main-menu" aria-label="Menu principal">
+        <button class="menu-item primary" id="continueBtn" type="button" disabled><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6L19 12z"/></svg></span><span class="menu-label">Continuar<span class="menu-sub" id="continueSub">nenhuma run salva neste aparelho</span></span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="newJourneyBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.8 3.2h4v4L10.2 17.8 7 14.6z"/><path d="M6.2 13.8l4 4"/><path d="M7.6 16.4 4.2 19.8"/><circle cx="3.4" cy="20.6" r="1.1"/><path d="M7.2 3.2h-4v4l10.6 10.6 3.2-3.2z"/><path d="M17.8 13.8l-4 4"/><path d="M16.4 16.4l3.4 3.4"/><circle cx="20.6" cy="20.6" r="1.1"/></svg></span><span class="menu-label">Nova Jornada</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="settingsBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2.7"/><circle cx="12" cy="12" r="5.2"/><path stroke-width="2.7" d="M12 3.4v2.6M12 18v2.6M3.4 12H6M18 12h2.6M5.9 5.9l1.9 1.9M16.2 16.2l1.9 1.9M18.1 5.9l-1.9 1.9M7.8 16.2l-1.9 1.9"/></svg></span><span class="menu-label">Configurações</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="mapsBtn" type="button" aria-label="Mapas: abrir a campanha de 15 mapas"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20.5 3.5 18.5v-13L9 7.5l6-2 5.5 2v13L15 18.5z"/><path d="M9 7.5v13M15 5.5v13"/><path d="M12 16.8c-2.3-2.4-3.5-4.1-3.5-5.8a3.5 3.5 0 1 1 7 0c0 1.7-1.2 3.4-3.5 5.8z" fill="currentColor" stroke="none"/><circle cx="12" cy="11" r="1.5" fill="#14100a" stroke="none"/></svg></span><span class="menu-label">Mapas</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="creditsBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8.6" cy="18.6" rx="4.6" ry="1.9"/><path d="M4 18.6v-3.2c0 1 2.1 1.9 4.6 1.9s4.6-.9 4.6-1.9v3.2"/><ellipse cx="8.6" cy="15.4" rx="4.6" ry="1.9"/><ellipse cx="15.8" cy="12.2" rx="4.6" ry="1.9"/><path d="M11.2 12.2v3.2c0 1 2.1 1.9 4.6 1.9s4.6-.9 4.6-1.9v-3.2"/><ellipse cx="15.8" cy="9" rx="4.6" ry="1.9"/></svg></span><span class="menu-label">Créditos</span><span aria-hidden="true"></span></button>
+        <button class="menu-item" id="guideBtn" type="button"><span class="menu-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.2C10 4.7 7.2 4.1 4 4.1v13.8c3.2 0 6 .6 8 2.1 2-1.5 4.8-2.1 8-2.1V4.1c-3.2 0-6 .6-8 2.1z"/><path d="M12 6.2V20"/><path d="M6.8 8.2c1.4.1 2.6.4 3.7 1M13.5 9.2c1.1-.6 2.3-.9 3.7-1"/></svg></span><span class="menu-label">Guia do Viajante</span><span aria-hidden="true"></span></button>
+      </nav>
+      <div id="saveNotice" role="status" aria-live="polite"></div>
+      <div class="menu-footer" aria-hidden="true">
+        <div class="title-rule">✦</div>
+        <div class="menu-version">Roguelike de ação - PT-BR</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="overlay hidden dark-screen" id="journeyScreen">
+    <div class="panel dark-panel journey-panel">
+      <div class="back-row"><button class="back-btn" id="journeyBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR</button></div>
+      <p class="kicker">ESCOLHA O CAMINHO</p>
+      <h2>NOVA JORNADA</h2>
+      <div class="journey-options">
+        <button class="journey-opt" id="campaignBtn" type="button"><span data-ico="mapa">🗺</span>Campanha · 15 Mapas<span class="menu-sub" id="journeyCampaignInfo"></span></button>
+        <button class="journey-opt" id="playBtn" type="button"><span data-ico="combate">⚔</span>Run Clássica · Prólogo<span class="menu-sub">Praça e Estrada de Terra, depois Mata e Rio — dois capítulos, rota sorteada no mapa.</span></button>
+        <button class="journey-opt" id="colheitaBtn" type="button"><span data-ico="coletar">◆</span>Colheita da Fronteira · Arena<span class="menu-sub">Partida rápida em arena: a mina no centro solta cristais — junte 8 e segure a contagem contra o time rival. Mire arrastando o ATAQUE, carregue a SUPER acertando e se esconda no capim alto. Caiu? Renace na base e espalha os cristais.</span></button>
+        <button class="journey-opt" id="dailyBtn" type="button"><span data-ico="estrela">☀</span>Desafio do Dia<span class="menu-sub">A mesma rota, arma e modificadores para todo mundo, só por hoje.</span></button>
+      </div>
+      <div id="dailyInfo"></div>
+    </div>
+  </section>
+
+  <section class="overlay hidden dark-screen" id="guideScreen">
+    <div class="panel dark-panel guide-panel">
+      <div class="back-row"><button class="back-btn" id="guideBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR</button></div>
+      <p class="kicker">PARA QUEM ATRAVESSA</p>
+      <h2>GUIA DO VIAJANTE</h2>
+      <div class="guide-tabs" role="tablist" aria-label="Seções do guia">
+        <button class="guide-tab" type="button" role="tab" data-guide-tab="controles" aria-selected="true">Controles</button>
+        <button class="guide-tab" type="button" role="tab" data-guide-tab="jornada" aria-selected="false">Jornada</button>
+        <button class="guide-tab" type="button" role="tab" data-guide-tab="combate" aria-selected="false">Combate</button>
+        <button class="guide-tab" type="button" role="tab" data-guide-tab="progressao" aria-selected="false">Progressão</button>
+        <button class="guide-tab" type="button" role="tab" data-guide-tab="segredos" aria-selected="false">Segredos</button>
+      </div>
+      <div class="guide-body" id="guideBody" role="tabpanel"></div>
+      <div class="guide-actions">
+        <button type="button" id="metaBtn"><span data-ico="poeira">✦</span>Poeira e desbloqueios</button>
+        <button type="button" id="achBtn"><span data-ico="conquista">★</span>Conquistas e histórico</button>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
+    </div>
+  </section>
+
+  <section class="overlay hidden dark-screen" id="creditsScreen">
+    <div class="panel dark-panel credits-panel">
+      <div class="back-row"><button class="back-btn" id="creditsBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR</button></div>
+      <svg class="title-emblem" viewBox="0 0 96 96" role="img" aria-label="Emblema do Fronteira Vermelha: sol vermelho, redemoinho e cerca da fronteira">
+          <rect x="2" y="2" width="92" height="92" fill="#17100b" stroke="#c9a86a" stroke-width="2"/>
+          <circle cx="66" cy="30" r="17" fill="#d63a2f"/><circle cx="66" cy="30" r="17" fill="none" stroke="#7a1d14" stroke-width="4"/>
+          <rect x="49" y="38" width="34" height="4" fill="#17100b"/><rect x="49" y="46" width="34" height="4" fill="#17100b"/>
+          <path d="M14 16h38l-7 9H21z" fill="#e8c87a"/><path d="M20 29h30l-6 8H26z" fill="#c9a86a"/>
+          <path d="M25 41h22l-5 8H30z" fill="#e8c87a"/><path d="M29 53h15l-4 8h-8z" fill="#c9a86a"/>
+          <path d="M33 65h9l-3 9h-4z" fill="#e8c87a"/>
+          <rect x="2" y="76" width="92" height="18" fill="#8e2a1e"/><rect x="2" y="76" width="92" height="5" fill="#b93a2b"/>
+          <rect x="10" y="64" width="6" height="18" fill="#5b3a22"/><rect x="44" y="64" width="6" height="18" fill="#5b3a22"/>
+          <rect x="78" y="64" width="6" height="18" fill="#5b3a22"/><rect x="6" y="68" width="84" height="4" fill="#7a4f2c"/>
+        </svg>
+      <p class="kicker">FRONTEIRA VERMELHA</p>
+      <h2>CRÉDITOS</h2>
+      <p class="credit-line"><b>Arte, música e código</b><br>originais, gerados por código — nenhum arquivo de imagem ou de música.</p>
+      <p class="credit-line"><b>Efeitos de partículas</b><br>pixelfx, de patch-gg · licença MIT</p>
+      <p class="credit-line"><b>Método</b><br>balanceamento por simulação e testes automatizados; a palavra final é de quem joga.</p>
+      <p class="credit-line"><b>Save</b><br>progresso guardado só neste aparelho, sem conta e sem servidor.</p>
+      <div class="title-rule" aria-hidden="true">◆</div>
+      <p class="credit-line guide-note" style="font-style:italic;color:var(--bone-dim)">Feito na fronteira, para atravessar a fronteira.</p>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="campaignScreen" style="z-index:47">
+    <div class="panel" style="max-width:980px">
+      <div class="back-row"><button class="back-btn" id="campaignBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR AO MENU</button></div>
+      <p class="kicker">CAMPANHA · DEPOIS DA FRONTEIRA</p>
+      <h2>OS 15 MAPAS</h2>
+      <p class="sub" id="campaignIntro">Cada mapa tem bioma, mecânica ambiental, 5 inimigos comuns, 2 elites, 1 mini-chefe e um chefe que destrói a arena. Vença o chefe para desbloquear o próximo — mapas liberados podem ser revisitados. O prólogo (Praça e Mata/Rio) continua em Nova Jornada → Run Clássica.</p>
+      <div class="campaign-grid" id="campaignGrid"></div>
+      <div class="scroll-hint" aria-hidden="true">role para ver todos os mapas ↓</div>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="buildScreen">
+    <div class="panel build-panel">
+      <div class="back-row"><button class="back-btn" id="buildBackBtn" type="button" aria-label="Voltar ao menu inicial">← VOLTAR AO MENU</button></div>
+      <p class="kicker">ANTES DE ENTRAR NA PRAÇA</p>
+      <h2>MONTE SUA BUILD</h2>
+      <p class="sub" id="buildModeNote"></p>
+      <p class="build-step">1 · PERSONAGEM (teclas 8–0)</p>
+      <div class="char-grid" id="charGrid"></div>
+      <p class="build-step">2 · ARMA (teclas 1–4)</p>
+      <div class="build-grid" id="weaponGrid"></div>
+      <p class="build-step">3 · HABILIDADE (teclas 5–7)</p>
+      <div class="ability-grid" id="abilityGrid"></div>
+      <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
+      <button class="big-btn" id="buildStartBtn" type="button"><span data-ico="mapa">▶</span>ABRIR O MAPA</button>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="merchantScreen">
+    <div class="panel merchant-panel">
+      <p class="kicker" id="merchantKicker">SEU FIRMINO · MASCATE DA FRONTEIRA</p>
+      <span class="merchant-portrait sprite-portrait" data-char="firmino" role="img" aria-label="Seu Firmino, o mascate"><svg viewBox="0 0 72 80" aria-hidden="true">
+        <rect x="8" y="14" width="56" height="8" fill="#5b3a22"/><rect x="18" y="2" width="36" height="14" fill="#7a4f2c"/>
+        <rect x="18" y="12" width="36" height="5" fill="#b93a2b"/>
+        <rect x="20" y="22" width="32" height="24" fill="#d99a68"/>
+        <rect x="27" y="31" width="5" height="5" fill="#241a10"/><rect x="41" y="31" width="5" height="5" fill="#241a10"/>
+        <rect x="24" y="40" width="24" height="6" fill="#3a2415"/><rect x="20" y="38" width="8" height="5" fill="#3a2415"/>
+        <rect x="44" y="38" width="8" height="5" fill="#3a2415"/>
+        <rect x="14" y="48" width="44" height="30" fill="#7a4a12"/><rect x="14" y="48" width="44" height="8" fill="#e8a13a"/>
+        <rect x="31" y="48" width="10" height="30" fill="#f0e2c8"/>
+        <circle cx="24" cy="66" r="6" fill="#ffd166" stroke="#8a5a10" stroke-width="2"/>
+        <circle cx="49" cy="66" r="6" fill="#ffd166" stroke="#8a5a10" stroke-width="2"/>
+      </svg></span>
+      <h2>“CHEGA MAIS, VIAJANTE!”</h2>
+      <p class="merchant-say" id="merchantSay"></p>
+      <div class="relic-grid" id="merchantGrid"></div>
+      <div class="choice-actions">
+        <button type="button" id="merchantHealBtn"></button>
+        <button type="button" id="merchantRerollBtn"></button>
+        <button type="button" id="merchantLeaveBtn"><span data-ico="voltar">←</span>Sair sem comprar</button>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">role para ver a banca toda ↓</div>
+      <div class="choice-coins" id="merchantCoins"></div>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="relicScreen">
+    <div class="panel relic-panel">
+      <p class="kicker" id="relicKicker">ONDA VENCIDA</p>
+      <h2>ESCOLHA UMA RELÍQUIA</h2>
+      <div class="relic-grid" id="relicGrid"></div>
+      <div class="choice-actions">
+        <button type="button" id="relicRerollBtn">Trocar as 3 (grátis)</button>
+        <button type="button" id="relicSkipBtn">Pular e ganhar 20 moedas</button>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
+      <div class="choice-coins" id="relicCoins"></div>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="mapScreen">
+    <div class="panel map-panel">
+      <div class="back-row"><button class="back-btn" id="mapBackBtn" type="button" aria-label="Voltar ao menu inicial, a run fica salva">← MENU · RUN SALVA</button></div>
+      <div class="map-head">
+        <div>
+          <p class="kicker" id="mapKicker">MAPA DA RUN</p>
+          <h2 id="mapTitle">CAPÍTULO 1</h2>
+        </div>
+        <div id="mapMeta"></div>
+      </div>
+      <div class="chapter-tabs" id="chapterTabs"></div>
+      <div id="mapBoard">
+        <svg id="mapLines" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="mapNodes"></div>
+      </div>
+      <div class="map-legend">
+        <span><span data-ico="combate">⚔</span> combate</span><span><span data-ico="escudo">🛡</span> defender</span><span><span data-ico="cacar">◎</span> caçar elite</span>
+        <span><span data-ico="coletar">▣</span> coletar</span><span><span data-ico="escoltar">🐂</span> escoltar</span><span><span data-ico="vento">🌪</span> fugir do vento</span>
+        <span><span data-ico="elite">★</span> elite</span><span><span data-ico="comerciante">◉</span> comerciante</span><span><span data-ico="descanso">☾</span> descanso</span>
+        <span><span data-ico="evento">?</span> evento</span><span><span data-ico="explosao">✸</span> destruir</span><span><span data-ico="boss">♛</span> chefe</span>
+      </div>
+      <div id="mapHint">Toque num nó vermelho ou use ← → e Enter. Nó verde já foi vencido.</div>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="choiceScreen">
+    <div class="panel choice-panel">
+      <p class="kicker" id="choiceKicker">ESCOLHA</p>
+      <h2 id="choiceTitle">E AGORA?</h2>
+      <p class="sub" id="choiceText"></p>
+      <div class="choice-grid" id="choiceGrid"></div>
+      <p id="choiceOutcome" class="hidden"></p>
+      <button class="big-btn hidden" id="choiceContinueBtn" type="button">VOLTAR AO MAPA ▸</button>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="resultScreen">
+    <div class="panel choice-panel" style="max-width:620px">
+      <p class="kicker" id="resultKicker">NÓ VENCIDO</p>
+      <h2 id="resultTitle">SEGUIU VIAGEM</h2>
+      <p id="resultText"></p>
+      <div class="result-lines" id="resultLines"></div>
+      <button class="big-btn" id="resultContinueBtn" type="button">CONTINUAR ▸</button>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="pauseScreen" style="background:rgba(12,6,3,.66)">
+    <div class="panel" style="max-width:420px;text-align:center">
+      <svg class="logo-emblem small" viewBox="0 0 96 96" role="img" aria-label="Emblema do Fronteira Vermelha: sol vermelho, redemoinho e cerca da fronteira">
+        <rect x="2" y="2" width="92" height="92" fill="#241a10" stroke="#0d0704" stroke-width="4"/>
+        <circle cx="66" cy="30" r="17" fill="#d63a2f"/><circle cx="66" cy="30" r="17" fill="none" stroke="#7a1d14" stroke-width="4"/>
+        <rect x="49" y="38" width="34" height="4" fill="#241a10"/><rect x="49" y="46" width="34" height="4" fill="#241a10"/>
+        <path d="M14 16h38l-7 9H21z" fill="#e8c87a"/><path d="M20 29h30l-6 8H26z" fill="#c9a86a"/>
+        <path d="M25 41h22l-5 8H30z" fill="#e8c87a"/><path d="M29 53h15l-4 8h-8z" fill="#c9a86a"/>
+        <path d="M33 65h9l-3 9h-4z" fill="#e8c87a"/>
+        <rect x="2" y="76" width="92" height="18" fill="#8e2a1e"/><rect x="2" y="76" width="92" height="5" fill="#b93a2b"/>
+        <rect x="10" y="64" width="6" height="18" fill="#5b3a22"/><rect x="44" y="64" width="6" height="18" fill="#5b3a22"/>
+        <rect x="78" y="64" width="6" height="18" fill="#5b3a22"/><rect x="6" y="68" width="84" height="4" fill="#7a4f2c"/>
+      </svg>
+      <p class="mini-brand">FRONTEIRA <b>VERMELHA</b></p>
+      <h2>PAUSADO</h2>
+      <p class="sub">Respire. A fronteira espera.</p>
+      <div id="buildSummary"></div>
+      <button class="big-btn" id="resumeBtn" type="button">CONTINUAR</button>
+      <div id="explorePauseInfo" class="hidden"></div>
+      <button class="ghost-btn" id="restartBtn" type="button">Recomeçar a partida</button>
+      <button class="ghost-btn" id="pauseMenuBtn" type="button">Voltar ao menu (run salva no mapa)</button>
+      <button class="ghost-btn" id="fxToggleBtn" type="button">Tremida e clarões: normais</button>
+      <p class="sub" style="font-size:13px;line-height:1.9">🎮 <b>Controle Xbox:</b> pareie em <b>Configurações → Bluetooth</b> do Android (segure o botão de pareamento do controle), volte e aperte qualquer botão. <span class="xb xb-x">X</span> ataca · <span class="xb xb-a">A</span> esquiva · <span class="xb xb-y">Y</span> habilidade · <span class="xb xb-b">B</span> fala · <span class="xb-pill">☰</span> pausa · <span class="xb-pill">⧉</span> mapa.</p>
+      <p class="credit">Efeitos: pixelfx (patch-gg) · MIT</p>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="endScreen" style="background:rgba(12,6,3,.6)">
+    <div class="panel" style="max-width:520px;text-align:center">
+      <svg class="logo-emblem small" viewBox="0 0 96 96" role="img" aria-label="Emblema do Fronteira Vermelha: sol vermelho, redemoinho e cerca da fronteira">
+        <rect x="2" y="2" width="92" height="92" fill="#241a10" stroke="#0d0704" stroke-width="4"/>
+        <circle cx="66" cy="30" r="17" fill="#d63a2f"/><circle cx="66" cy="30" r="17" fill="none" stroke="#7a1d14" stroke-width="4"/>
+        <rect x="49" y="38" width="34" height="4" fill="#241a10"/><rect x="49" y="46" width="34" height="4" fill="#241a10"/>
+        <path d="M14 16h38l-7 9H21z" fill="#e8c87a"/><path d="M20 29h30l-6 8H26z" fill="#c9a86a"/>
+        <path d="M25 41h22l-5 8H30z" fill="#e8c87a"/><path d="M29 53h15l-4 8h-8z" fill="#c9a86a"/>
+        <path d="M33 65h9l-3 9h-4z" fill="#e8c87a"/>
+        <rect x="2" y="76" width="92" height="18" fill="#8e2a1e"/><rect x="2" y="76" width="92" height="5" fill="#b93a2b"/>
+        <rect x="10" y="64" width="6" height="18" fill="#5b3a22"/><rect x="44" y="64" width="6" height="18" fill="#5b3a22"/>
+        <rect x="78" y="64" width="6" height="18" fill="#5b3a22"/><rect x="6" y="68" width="84" height="4" fill="#7a4f2c"/>
+      </svg>
+      <p class="mini-brand">FRONTEIRA <b>VERMELHA</b></p>
+      <p class="kicker" id="endKicker">FIM DA PARTIDA</p>
+      <h2 id="endTitle">VITÓRIA</h2>
+      <p class="sub" id="endText"></p>
+      <div class="stats">
+        <div class="stat"><b id="statKills">0</b><span>Derrotados</span></div>
+        <div class="stat"><b id="statTime">0:00</b><span>Tempo</span></div>
+        <div class="stat"><b id="statWave">1</b><span id="statWaveLabel">Nós vencidos</span></div>
+        <div class="stat"><b id="statCoins">0</b><span>Moedas</span></div>
+        <div class="stat"><b id="statTornado">0</b><span>Abates no vento</span></div>
+        <div class="stat"><b id="statElites">0</b><span>Elites</span></div>
+        <div class="stat"><b id="statScore">0</b><span>Pontuação</span></div>
+      </div>
+      <div id="endRelics"></div>
+      <div id="endMissions"></div>
+      <div id="endMeta" class="dust-line"></div>
+      <div id="endBuild"></div>
+      <button class="big-btn" id="againBtn" type="button">JOGAR DE NOVO</button>
+      <button class="ghost-btn" id="endMenuBtn" type="button">← Voltar ao menu</button>
+      <button class="ghost-btn" id="copyReportBtn" type="button">Copiar relatório da partida</button>
+      <div id="copyReportStatus" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+
+  <section class="overlay hidden" id="metaScreen" style="background:rgba(12,6,3,.82);z-index:48">
+    <div class="panel meta-panel">
+      <p class="kicker">PROGRESSÃO ENTRE RUNS · SÓ NESTE APARELHO</p>
+      <h2>POEIRA DE ESTRADA</h2>
+      <p class="sub">Cada nó vencido deixa poeira no bolso. Gaste em vantagens permanentes leves — nada aqui vence chefe por você, e nada custa dinheiro de verdade.</p>
+      <div class="dust-line" id="metaDustLine"></div>
+      <div class="earn-table" id="metaEarnTable"></div>
+      <p class="build-step">DESBLOQUEIOS PERMANENTES</p>
+      <div class="unlock-grid" id="unlockGrid"></div>
+      <p class="build-step">PERSONAGENS</p>
+      <div class="unlock-grid" id="metaCharGrid"></div>
+      <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
+      <button class="big-btn" id="metaBackBtn" type="button">◂ VOLTAR</button>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="achScreen" style="background:rgba(12,6,3,.82);z-index:48">
+    <div class="panel meta-panel">
+      <p class="kicker">SÓ NÚMEROS REAIS DESTE APARELHO</p>
+      <h2>CONQUISTAS E HISTÓRICO</h2>
+      <div class="stats" id="achStats"></div>
+      <p class="build-step">CONQUISTAS</p>
+      <div class="ach-list" id="achList"></div>
+      <p class="build-step">ÚLTIMAS RUNS</p>
+      <div class="hist-list" id="histList"></div>
+      <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
+      <button class="big-btn" id="achBackBtn" type="button">◂ VOLTAR</button>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="settingsScreen" style="background:rgba(12,6,3,.82);z-index:48">
+    <div class="panel meta-panel" style="max-width:680px">
+      <p class="kicker">CONFIGURAÇÕES E SAVE LOCAL</p>
+      <h2>SEU SAVE, NESTE APARELHO</h2>
+      <p class="sub">O progresso fica salvo <b>só neste navegador/aparelho</b>, sem conta e sem servidor. Se você limpar os dados do navegador, o save some — exporte o código abaixo para guardar uma cópia.</p>
+      <div class="set-row"><span class="lab">Som do jogo (mudo geral)</span>
+        <button type="button" id="setMuteBtn">Som: ligado</button></div>
+      <div class="vol-row"><label class="lab" for="musicVol">Música e ambiência</label>
+        <input type="range" id="musicVol" min="0" max="100" step="5" value="70" aria-label="Volume da música e da ambiência">
+        <output id="musicVolOut" for="musicVol">70%</output></div>
+      <div class="vol-row"><label class="lab" for="sfxVol">Efeitos sonoros</label>
+        <input type="range" id="sfxVol" min="0" max="100" step="5" value="90" aria-label="Volume dos efeitos sonoros">
+        <output id="sfxVolOut" for="sfxVol">90%</output></div>
+      <p class="audio-note">Trilha por capítulo e na luta de chefe, vento da praça e água do rio — tudo gerado por código, sem arquivo de música. Os efeitos são montados em camadas (impacto, corpo e cauda) no frame do golpe: metal e faísca no robô, impacto surdo no bicho, hum e crackle nas armas de energia. Nada toca antes do seu primeiro toque.</p>
+      <div class="set-row"><span class="lab">Sprites (personagens e inimigos)</span>
+        <button type="button" id="setSpritesBtn">Detalhado (16/32-bit)</button></div>
+      <div class="set-row"><span class="lab">Tremida de tela e clarões</span>
+        <button type="button" id="setFxBtn">Normais</button></div>
+      <div class="set-row"><span class="lab">Qualidade gráfica</span>
+        <select id="setQualitySel" aria-label="Qualidade gráfica">
+          <option value="auto">Automática</option>
+          <option value="alta">Alta</option>
+          <option value="media">Média</option>
+          <option value="baixa">Baixa</option>
+        </select></div>
+      <p class="audio-note">Automática ajusta partículas, sombras e resolução sozinha se o aparelho engasgar — sem mudar a jogabilidade. Se travar no seu celular, experimente Média ou Baixa.</p>
+      <div class="set-row"><span class="lab">Altura da câmera</span>
+        <select id="setCameraSel" aria-label="Altura da câmera">
+          <option value="perto">Perto</option>
+          <option value="media">Média</option>
+          <option value="alta">Alta (horda inteira)</option>
+        </select></div>
+      <p class="audio-note">Alta é o padrão: câmera afastada, personagem menor e a horda inteira na tela. No jogo, <b>pinça com 2 dedos</b> no celular ou a <b>roda do mouse</b> no PC ajusta a altura ao vivo (<span id="camZoomOut">100%</span>); escolher Perto/Média/Alta aqui volta ao enquadramento do preset. O HUD não muda de tamanho.</p>
+      <div class="set-row"><span class="lab">Tela cheia</span>
+        <button type="button" id="fullscreenBtn">Entrar em tela cheia</button></div>
+      <div class="vol-row"><span class="lab">Tela virada (paisagem) ao jogar</span>
+        <button type="button" id="setLandscapeBtn">Automática</button></div>
+      <div class="vol-row"><span class="lab">Tutorial em frases curtas</span>
+        <button type="button" id="setTutorialBtn">Rever na próxima partida</button></div>
+      <div class="set-row"><span class="lab">Vibração do celular ao tomar dano</span>
+        <button type="button" id="phoneVibrateBtn">Ligada</button></div>
+      <div class="set-row"><span class="lab">Tamanho dos botões de toque</span>
+        <select id="setTouchSizeSel" aria-label="Tamanho dos botões de toque">
+          <option value="pequeno">Pequeno</option>
+          <option value="normal">Normal</option>
+          <option value="grande">Grande</option>
+        </select></div>
+      <div class="set-row"><span class="lab">HUD na tela de jogo</span>
+        <select id="setHudSel" aria-label="HUD na tela de jogo">
+          <option value="compacto">Compacto (menos informação)</option>
+          <option value="completo">Completo (tudo visível)</option>
+        </select></div>
+      <p class="audio-note">Compacto é o padrão: vida, escudo, moedas e Poeira no topo; mochila discreta na lateral; região e objetivo aparecem só quando mudam. Completo mantém rótulos e pílulas sempre na tela.</p>
+      <div class="vol-row"><label class="lab" for="joySens">Sensibilidade do joystick</label>
+        <input type="range" id="joySens" min="60" max="160" step="10" value="100" aria-label="Sensibilidade do joystick">
+        <output id="joySensOut" for="joySens">100%</output></div>
+      <div class="set-row"><span class="lab">Personagem preferido</span>
+        <select id="setCharSel" aria-label="Personagem preferido"></select></div>
+      <div class="set-row"><span class="lab">Arma preferida</span>
+        <select id="setWeaponSel" aria-label="Arma preferida"></select></div>
+      <div class="set-row"><span class="lab">Habilidade preferida</span>
+        <select id="setAbilitySel" aria-label="Habilidade preferida"></select></div>
+      <p class="build-step">CONTROLE XBOX (BLUETOOTH OU USB)</p>
+      <div id="padStatus" role="status" aria-live="polite">Nenhum controle detectado ainda.</div>
+      <p class="audio-note"><b>Como parear:</b> no Android, <b>Configurações → Bluetooth</b>, segure o botão de pareamento do controle (atrás, perto do USB-C) até o logo Xbox piscar rápido, toque no controle na lista e espere conectar. Depois abra o jogo e <b>aperte qualquer botão</b> — o navegador só entrega o controle depois desse primeiro aperto. No PC, pareie pelo Bluetooth do sistema ou ligue no cabo USB. Se desconectar no meio da luta, o jogo pausa sozinho.</p>
+      <p class="pad-map-line"><b>Mapa de botões:</b> analógico esquerdo move (a força controla a velocidade) · analógico direito mira · D-pad move · <span class="xb xb-x">X</span> ou <span class="xb-pill">RT</span> ataca (segurar repete) · <span class="xb xb-a">A</span> ou <span class="xb-pill">LT</span> esquiva · <span class="xb xb-y">Y</span> ou <span class="xb-pill">RB</span> habilidade · <span class="xb xb-b">B</span> ou <span class="xb-pill">LB</span> fala/interage · <span class="xb-pill">☰</span> pausa · <span class="xb-pill">⧉</span> mapa da run. Nos menus: D-pad/analógico move o foco, <span class="xb xb-a">A</span> confirma, <span class="xb xb-b">B</span> volta, <span class="xb-pill">LB</span>/<span class="xb-pill">RB</span> troca de página ou ajusta o item focado.</p>
+      <div class="vol-row"><label class="lab" for="padDeadzone">Zona morta dos analógicos</label>
+        <input type="range" id="padDeadzone" min="5" max="40" step="1" value="18" aria-label="Zona morta dos analógicos do controle">
+        <output id="padDeadzoneOut" for="padDeadzone">18%</output></div>
+      <div class="set-row"><span class="lab">Vibração do controle</span>
+        <button type="button" id="padVibrateBtn">Ligada</button></div>
+      <p class="audio-note">Vibra ao tomar dano, no 3º golpe do combo, em chefe e evento e ao coletar coisa importante. Com “Tremida e clarões” reduzidos, a vibração fica bem mais fraca.</p>
+      <div class="set-row"><span class="lab">Inverter mira (analógico direito, eixo Y)</span>
+        <button type="button" id="padInvertBtn">Normal</button></div>
+      <div class="set-row"><span class="lab">Sentir a vibração agora</span>
+        <button type="button" id="padTestRumbleBtn">Testar vibração</button></div>
+      <div id="padTest" aria-label="Teste de botões do controle ao vivo">
+        <b>Teste ao vivo</b> — aperte os botões e mexa nos analógicos:
+        <span class="xb xb-a" data-padbtn="0">A</span><span class="xb xb-b" data-padbtn="1">B</span><span class="xb xb-x" data-padbtn="2">X</span><span class="xb xb-y" data-padbtn="3">Y</span>
+        <span class="xb-pill" data-padbtn="4">LB</span><span class="xb-pill" data-padbtn="5">RB</span><span class="xb-pill" data-padbtn="6">LT</span><span class="xb-pill" data-padbtn="7">RT</span>
+        <span class="xb-pill" data-padbtn="8">⧉ View</span><span class="xb-pill" data-padbtn="9">☰ Menu</span>
+        <span class="xb-pill" data-padbtn="12">↑</span><span class="xb-pill" data-padbtn="13">↓</span><span class="xb-pill" data-padbtn="14">←</span><span class="xb-pill" data-padbtn="15">→</span>
+        <span id="padTestAxes">analógicos: —</span>
+      </div>
+      <p class="build-step">EXPORTAR SAVE (CÓDIGO DE TEXTO)</p>
+      <textarea class="save-code" id="exportCode" readonly aria-label="Código do save exportado"></textarea>
+      <div class="set-row">
+        <button type="button" id="exportBtn">Gerar código</button>
+        <button type="button" id="copySaveBtn">Copiar código</button>
+      </div>
+      <p class="build-step">IMPORTAR SAVE</p>
+      <textarea class="save-code" id="importCode" placeholder="Cole aqui o código exportado (começa com FV1.)" aria-label="Código do save para importar"></textarea>
+      <div class="set-row">
+        <button type="button" id="importBtn">Importar (substitui o save atual)</button>
+      </div>
+      <div id="settingsStatus" role="status" aria-live="polite" style="margin-top:10px;font-size:13px;color:#ffd166;line-height:1.5"></div>
+      <p class="build-step">APAGAR SAVE</p>
+      <div class="set-row">
+        <span class="lab">Apaga progresso, desbloqueios, conquistas, histórico e a run salva. Não tem volta.</span>
+        <button type="button" id="eraseBtn" class="danger-btn">Apagar save…</button>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">role para ver tudo ↓</div>
+      <button class="big-btn" id="settingsBackBtn" type="button">◂ VOLTAR</button>
+    </div>
+  </section>
+
+  <section class="overlay hidden" id="confirmScreen" style="background:rgba(12,6,3,.78);z-index:60">
+    <div class="panel" style="max-width:480px;text-align:center">
+      <p class="kicker">RUN SALVA NO CAMINHO</p>
+      <h2 id="confirmTitle">COMEÇAR OUTRA RUN?</h2>
+      <p class="sub" id="confirmText"></p>
+      <button class="big-btn" id="confirmContinueBtn" type="button">▶ CONTINUAR A RUN SALVA</button>
+      <button class="ghost-btn danger-btn" id="confirmNewBtn" type="button">Apagar a run salva e começar nova</button>
+      <button class="ghost-btn" id="confirmBackBtn" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="padToast" role="status" aria-live="polite"></div>
+  <div id="padPrompts" aria-hidden="true"></div>
+
+  <section class="overlay hidden" id="exploreMapScreen" aria-label="Mapa de exploração">
+    <div class="panel explore-map-panel">
+      <div class="explore-map-head">
+        <div>
+          <p class="kicker" id="exploreMapKicker">EXPLORAÇÃO</p>
+          <h2 id="exploreMapTitle">MAPA</h2>
+        </div>
+        <div id="exploreMapMeta"></div>
+      </div>
+      <canvas id="exploreMapCanvas" width="960" height="720"
+        aria-label="Mapa de exploração: toque para marcar um ponto"></canvas>
+      <div class="explore-map-actions">
+        <button type="button" id="exploreMarkerClearBtn">Remover marcador</button>
+        <button type="button" id="exploreMapMenuBtn">Sair para o menu</button>
+        <button type="button" id="exploreMapCloseBtn">Fechar mapa</button>
+      </div>
+      <p id="exploreMapHint">Toque no mapa para colocar seu marcador <b>✕</b> (toque de novo no mesmo ponto para tirar).
+        Regiões escuras ainda não foram descobertas — segredos não aparecem aqui.
+        No teclado: <b>M</b> ou <b>Tab</b> abre/fecha · no controle Xbox: <b>View</b> abre, <b>B</b> fecha.</p>
+    </div>
+  </section>
+
+  <div id="debugPanel" class="hidden" aria-label="Painel de teste">
+    <div id="debugStats">DEBUG</div>
+    <div class="debug-btns">
+      <button type="button" data-dbg="wave1">Onda 1</button>
+      <button type="button" data-dbg="wave2">Onda 2</button>
+      <button type="button" data-dbg="wave3">Onda 3</button>
+      <button type="button" data-dbg="wave4">Onda 4</button>
+      <button type="button" data-dbg="wave5">Onda 5 (grande)</button>
+      <button type="button" data-dbg="boss">Chefe</button>
+      <button type="button" data-dbg="tornado">Forçar tornado</button>
+      <button type="button" data-dbg="special">Forçar horda especial</button>
+      <button type="button" data-dbg="eventMeteor">Evento: meteoros</button>
+      <button type="button" data-dbg="eventStorm">Evento: tempestade elétrica</button>
+      <button type="button" data-dbg="eventContaminated">Evento: área contaminada</button>
+      <button type="button" data-dbg="eventTreasure">Evento: tesouro guardado</button>
+      <button type="button" data-dbg="eventPortal">Evento: portal dimensional</button>
+      <button type="button" data-dbg="eventInvasion">Evento: invasão alienígena</button>
+      <button type="button" data-dbg="eventZombies">Evento: zumbis robóticos</button>
+      <button type="button" data-dbg="eventBull">Evento: touro multiplicador</button>
+      <button type="button" data-dbg="bossAlfa">Chefe: Touro Alfa</button>
+      <button type="button" data-dbg="bossEmperor">Chefe: Imperador Galáctico</button>
+      <button type="button" data-dbg="eventEnd">Encerrar evento</button>
+      <button type="button" data-dbg="missionNext">Missão: forçar próxima secundária</button>
+      <button type="button" data-dbg="timeOfDay">Cenário: trocar horário (dia/entardecer/noite)</button>
+      <button type="button" data-dbg="missionWin">Missão: cumprir secundária</button>
+      <button type="button" data-dbg="missionFail">Missão: falhar secundária</button>
+      <button type="button" data-dbg="missionSecret">Missão: revelar segredo</button>
+      <button type="button" data-dbg="relic">Dar relíquia</button>
+      <button type="button" data-dbg="merchant">Comerciante</button>
+      <button type="button" data-dbg="choice">Escolha relíquia</button>
+      <button type="button" data-dbg="ability">Usar habilidade</button>
+      <button type="button" data-dbg="coins">+100 moedas</button>
+      <button type="button" data-dbg="weapon">Trocar arma</button>
+      <button type="button" data-dbg="tempLaser">Arma temp.: Laser do Farol</button>
+      <button type="button" data-dbg="tempShock">Arma temp.: Choque do Cercado</button>
+      <button type="button" data-dbg="tempGrenade">Arma temp.: Lança-granada</button>
+      <button type="button" data-dbg="tempTotal">Arma temp.: Explosão Total</button>
+      <button type="button" data-dbg="tempDrop">Arma temp.: soltar no mapa</button>
+      <button type="button" data-dbg="tempHorde">Arma temp.: forçar gatilho de horda</button>
+      <button type="button" data-dbg="heal">Curar</button>
+      <button type="button" data-dbg="kill">Matar jogador</button>
+      <button type="button" data-dbg="stress40">Teste: 40 inimigos</button>
+      <button type="button" data-dbg="stress60">Teste: 60 inimigos</button>
+      <button type="button" data-dbg="stress80">Teste: 80 inimigos</button>
+      <button type="button" data-dbg="fx">Teste: efeitos</button>
+      <button type="button" data-dbg="map">Mapa</button>
+      <button type="button" data-dbg="chapter2">Capítulo 2</button>
+      <button type="button" data-dbg="defend">Missão defender</button>
+      <button type="button" data-dbg="hunt">Missão caçar</button>
+      <button type="button" data-dbg="collect">Missão coletar</button>
+      <button type="button" data-dbg="escort">Missão escoltar</button>
+      <button type="button" data-dbg="flee">Missão fugir</button>
+      <button type="button" data-dbg="ecoCommons">Ecossistema: 5 comuns do mapa</button>
+      <button type="button" data-dbg="ecoElite">Ecossistema: elites do mapa</button>
+      <button type="button" data-dbg="ecoMiniboss">Ecossistema: mini-chefe do mapa</button>
+      <button type="button" data-dbg="ecoSupreme">Ecossistema: suprema do chefe</button>
+      <button type="button" data-dbg="explore1">Exploração: entrar no Mapa 1</button>
+      <button type="button" data-dbg="exploreMap">Exploração: mapa</button>
+      <button type="button" data-dbg="exploreNight">Exploração: noite</button>
+      <button type="button" data-dbg="explorePortal">Exploração: portal</button>
+      <button type="button" data-dbg="king">Carcará-Rei</button>
+      <button type="button" data-dbg="boitata">Boitatá</button>
+      <button type="button" data-dbg="daily">Desafio do dia</button>
+      <button type="button" data-dbg="aimIndicator">Mira: indicador do alvo liga/desliga</button>
+      <button type="button" data-dbg="lightning">Relâmpago (teste visual)</button>
+      <button type="button" data-dbg="close">Fechar</button>
+    </div>
+    <div id="tweakPanel">
+      <div class="tweak-title">AJUSTE FINO (só no modo de teste · vale ao vivo)</div>
+      <div id="tweakRows"></div>
+      <div class="debug-btns" style="margin-top:6px">
+        <button type="button" id="tweakResetBtn">Voltar tudo ao normal (×1)</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="assets/pixelfx.js"></script>
