@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- GERADO por tools/build.py a partir de src/ — nao edite este arquivo; edite o modulo em src/ e rode o build. -->
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
@@ -2977,6 +2978,7 @@
 </div>
 <script src="assets/pixelfx.js"></script>
 <script>
+/* [modulo: src/core/bootstrap-camera-quality.js] */
 "use strict";
 /* ================= Fronteira Vermelha — protótipo roguelike ================= */
 var canvas = document.getElementById("cv");
@@ -3008,7 +3010,10 @@ var ui = {
   missionObjective: $("missionObjective"), missionReward: $("missionReward"),
   missionProgressFill: $("missionProgressFill"),
   map: $("mapScreen"), choice: $("choiceScreen"), result: $("resultScreen"),
-  merchantCoins: $("merchantCoins"), relicCoins: $("relicCoins")
+  merchantCoins: $("merchantCoins"), relicCoins: $("relicCoins"),
+  abilityIco: $("abilityIco"), abilityBtnIco: $("abilityBtnIco"),
+  attackBtnIco: $("attackBtnIco"), abilityTxt: $("abilityTxt"),
+  dustNum: $("dustNum"), tempWeaponIco: $("tempWeaponIco")
 };
 
 var WORLD = { w: 1600, h: 1200, margin: 44 };
@@ -3276,6 +3281,7 @@ window.addEventListener("resize", scheduleResize);
 window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
 resize();
 
+/* [modulo: src/engine/animation-procedural.js] */
 /* ===== Animação procedural (método dos vídeos do t3ssel8r) =====
    Só movimento visual: nenhum número de gameplay (dano/vida/velocidade/
    cooldown/preço/save) muda aqui. Personalidade = parâmetros de um
@@ -4610,6 +4616,7 @@ function rodada2Snapshot() {
   };
 }
 
+/* [modulo: src/core/audio.js] */
 /* ---------------- Áudio (WebAudio, gerado) ---------------- */
 /* Fase 6 — áudio original por código: SFX no barramento de efeitos,
    trilha/ambiência no de música; volumes separados e persistentes.
@@ -5426,6 +5433,7 @@ var AudioSys = {
     s.layered([{ k: "noise", role: "tail", ft: "lowpass", f: 360, dur: 0.7, vol: 0.04, at: 0.15 }], 3, 0); }
 };
 
+/* [modulo: src/world/world-obstacles.js] */
 /* ---------------- Mundo / obstáculos ---------------- */
 function seeded(n) { var x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 var obstacles = [];
@@ -5750,6 +5758,7 @@ function moveEntity(e, dx, dy) {
   else e.hitWall = true;
 }
 
+/* [modulo: src/data/balance-and-content.js] */
 /* ---------------- Estado do jogo ---------------- */
 var G = null;
 var DIALOGUE = [
@@ -6259,6 +6268,7 @@ function clampCam(snap) {
   updateCameraSpring(!!snap);
 }
 
+/* [modulo: src/data/builds-icons-consumables.js] */
 /* ================= Fase 3 — Builds (conteúdo em tabelas de dados) =================
    Armas, habilidade, 30 relíquias em 5 famílias, bônus de conjunto, fusões,
    evoluções de arma e preços do comerciante: tudo em dados. Efeito de relíquia
@@ -6608,6 +6618,7 @@ if (ui.itemSlots) ui.itemSlots.forEach(function (slot) {
 });
 
 
+/* [modulo: src/systems/temp-weapons.js] */
 /* ===== Armas temporárias de horda =====
    Quando a pressão da horda cruza o limiar declarado, 1–2 armas surgem
    no mapa (feixe + ícone + seta fora da tela). Passar por cima troca a
@@ -8004,6 +8015,7 @@ function buildSummaryHTML() {
   return lines.join("<br>");
 }
 
+/* [modulo: src/engine/input.js] */
 /* ---------------- Entrada: teclado ---------------- */
 var keys = {};
 var attackHeld = false;
@@ -8105,6 +8117,7 @@ bindHold(ui.btnTalk, function () { if (G.state === "playing") tryTalk(); });
 bindHold(ui.btnAbility, function () { if (G.state === "playing") tryAbility(); });
 </script>
 <script>
+/* [modulo: src/systems/game-flow.js] */
 "use strict";
 /* ---------------- Fluxo da partida ---------------- */
 function showBanner(main, sub) {
@@ -8995,6 +9008,7 @@ document.addEventListener("visibilitychange", function () {
   if (document.hidden && G && G.state === "playing") togglePause();
 });
 
+/* [modulo: src/systems/combat.js] */
 /* ---------------- Combate ---------------- */
 function burst(x, y, n, colors, speed, life, size) {
   for (var i = 0; i < n; i++) {
@@ -9702,6 +9716,7 @@ function updateExplosions(dt) {
   }
 }
 
+/* [modulo: src/systems/dynamic-events.js] */
 /* ===== Expansão Fase 1 — EventDirector =====
    Fundação jogável: plano determinístico por nó/onda, preparação, objetivo,
    recompensa e limpeza. O diretor não cria outro spawner: guardas e bichos
@@ -11029,6 +11044,7 @@ function dynamicEventSnapshot() {
 }
 
 
+/* [modulo: src/systems/side-missions.js] */
 /* ===== Expansão Fase 4 — MissionManager =====
    Uma secundária ativa por vez, ligada ao evento dinâmico em cena; a
    missão principal do nó nunca é interrompida (se ela terminar antes, a
@@ -11685,6 +11701,7 @@ function updateMissionPill() {
   }
 }
 
+/* [modulo: src/systems/update-and-hazards.js] */
 /* ---------------- Atualização ---------------- */
 function update(dt) {
   CAM_DT = dt; /* câmera com mola usa o dt real do quadro */
@@ -11839,16 +11856,21 @@ function update(dt) {
         damageEventCore(meleeCoreEv, p.curDmg, Math.atan2(mdy, mdx), p.atkStep, "player");
       }
     }
-    obstacles.slice().forEach(function (o) {
-      if (o.dead || !o.destructible || p.hitSet.indexOf(o) >= 0) return;
+    /* sem slice/closure por quadro: damageObstacle marca dead, nunca
+       remove do array; pre-check AABB evita hypot/atan2 longe do arco */
+    for (var obi2 = 0; obi2 < obstacles.length; obi2++) {
+      var o = obstacles[obi2];
+      if (o.dead || !o.destructible || p.hitSet.indexOf(o) >= 0) continue;
       var ocx = o.x + o.w / 2, ocy = o.y + o.h / 2;
+      var reach = p.curRange + Math.max(o.w, o.h) * 0.45;
+      if (Math.abs(ocx - p.x) > reach || Math.abs(ocy - p.y) > reach) continue;
       var od = Math.hypot(ocx - p.x, ocy - p.y);
-      if (od < p.curRange + Math.max(o.w, o.h) * 0.45 &&
+      if (od < reach &&
           Math.abs(angleDiff(Math.atan2(ocy - p.y, ocx - p.x), p.facing)) < p.curArc / 2) {
         p.hitSet.push(o);
         damageObstacle(o, p.curDmg, p);
       }
-    });
+    }
     queryGrid(p.x, p.y, p.curRange + 48, function (e) {
       if (e.dead || e.state === "spawn" || p.hitSet.indexOf(e) >= 0) return;
       var dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy);
@@ -12310,6 +12332,7 @@ function esp(e) {
   if ((e.burnT || 0) > 0 && G.player.flags.burnSlow) v *= 0.75;
   return v;
 }
+/* [modulo: src/ai/enemy-ai.js] */
 function updateEnemy(e, dt) {
   if (e.hitStopT > 0) { e.hitStopT -= dt; dt *= 0.08; } /* só este ator congela */
   var p = G.player;
@@ -13404,6 +13427,7 @@ function updateEmperor(e, dt, dist, ang) {
   }
 }
 
+/* [modulo: src/ui/hud.js] */
 /* ---------------- HUD ----------------
    updateHUD roda todo quadro; só escreve no DOM quando o valor muda
    (auditoria Fase 0: textContent/width repetidos custavam layout à toa). */
@@ -13447,7 +13471,10 @@ function hudShowInfo(ms) {
     document.body.classList.remove("hud-info-show");
   }, ms || 4200);
 }
+var hudInfoLastPill = null, hudInfoLastObj = null;
 function hudTransientInfo(pill, obj) {
+  if (pill === hudInfoLastPill && obj === hudInfoLastObj) return;
+  hudInfoLastPill = pill; hudInfoLastObj = obj;
   var key = (pill + "|" + obj).replace(/[0-9]+/g, "#");
   if (key === hudInfoKey) return;
   hudInfoKey = key;
@@ -13498,11 +13525,11 @@ function updateHUD() {
   if (hudCache.kcd !== kcd) { hudCache.kcd = kcd; ui.btnAttack.style.setProperty("--cd", String(kcd)); }
   var compactHud = view.w < 640 || view.h <= 480;
   var abilityName = ABILITIES[p.ability] ? ABILITIES[p.ability].name : "Habilidade";
-  setElIco($("abilityIco"), ABILITY_ICO[p.ability] || "grito", "✦");
-  setElIco($("abilityBtnIco"), ABILITY_ICO[p.ability] || "grito", "✦");
-  setElIco($("attackBtnIco"),
+  setElIco(ui.abilityIco, ABILITY_ICO[p.ability] || "grito", "✦");
+  setElIco(ui.abilityBtnIco, ABILITY_ICO[p.ability] || "grito", "✦");
+  setElIco(ui.attackBtnIco,
     G.tempWeapon ? WEAPON_ICO[G.tempWeapon.id] : WEAPON_ICO[G.build.weapon] || "facao", "⚔");
-  hudText($("abilityTxt"), "abilityRow",
+  hudText(ui.abilityTxt, "abilityRow",
     (compactHud ? abilityName.split(" ")[0] : abilityName) +
     (p.abilityCd <= 0 ? (compactHud ? " pronta"
         : " pronta (" + ((typeof PAD !== "undefined" && PAD.active) ? "Y" : "L") + ")")
@@ -13523,14 +13550,16 @@ function updateHUD() {
      (a fonte pixel é larga); no chefe o objetivo some — o nome do chefe
      na barra já diz tudo e não pode ficar atrás do objetivo (Fase 0). */
   hudText(ui.coinNum, "coins", String(G.coins));
-  hudText($("dustNum"), "dust", String(typeof SAVE !== "undefined" && SAVE && SAVE.meta ? SAVE.meta.dust : 0));
+  hudText(ui.dustNum, "dust", String(typeof SAVE !== "undefined" && SAVE && SAVE.meta ? SAVE.meta.dust : 0));
   var abReady = p.abilityCd <= 0 && !p.dead;
   if (hudCache.abReady !== abReady) { hudCache.abReady = abReady;
     ui.btnAbility.classList.toggle("is-ready", abReady); }
   /* mochila: quantidade, selecionado e efeito ativo (pimenta/véu) */
   if (ui.itemSlots) {
-    var itemKey = CONSUMABLE_IDS.map(function (id) { return itemCount(id); }).join("/") +
-      "|" + G.itemSel + "|" + (p.buffT > 0 ? Math.ceil(p.buffT) : 0) +
+    var itemKey = "";
+    for (var iki = 0; iki < CONSUMABLE_IDS.length; iki++)
+      itemKey += itemCount(CONSUMABLE_IDS[iki]) + "/";
+    itemKey += "|" + G.itemSel + "|" + (p.buffT > 0 ? Math.ceil(p.buffT) : 0) +
       "|" + (p.veilT > 0 ? 1 : 0);
     if (hudCache.itemKey !== itemKey) {
       hudCache.itemKey = itemKey;
@@ -13558,7 +13587,7 @@ function updateHUD() {
       ui.tempHud.classList.toggle("hidden", !twHud);
       if (twHud) {
         ui.tempHud.style.setProperty("--temp-color", twDefHud.color);
-        setElIco($("tempWeaponIco"), WEAPON_ICO[twHud.id] || "explosao", twDefHud.icon);
+        setElIco(ui.tempWeaponIco, WEAPON_ICO[twHud.id] || "explosao", twDefHud.icon);
         ui.tempName.textContent = twDefHud.name.toUpperCase();
         ui.tempMeta.textContent =
           twHud.id === "laser" ? "Segure o ataque · feixe perfurante"
@@ -13649,6 +13678,7 @@ function updateHUD() {
 }
 </script>
 <script>
+/* [modulo: src/world/run-map.js] */
 "use strict";
 /* ================= Fase 4 — Missões, mapa e chefes =================
    Conteúdo em tabelas: capítulos, nós, missões, chefes e modificadores.
@@ -14252,6 +14282,7 @@ function completeChoiceNode(text) {
 }
 </script>
 <script>
+/* [modulo: src/data/campaign-maps.js] */
 "use strict";
 /* ===== Campanha dos 15 mapas (plano de evolução, etapas 4–7) =====
    Conteúdo orientado a dados: cada mapa declara paleta, props, mecânica
@@ -14830,6 +14861,7 @@ function ecoBalanceTable() {
   return rows;
 }
 
+/* [modulo: src/systems/ecosystem-abilities.js] */
 /* ---- Runtime: inicialização por entidade ---- */
 function ecoInitEnemy(e, opts) {
   var f = ecoFicha(e);
@@ -15821,6 +15853,7 @@ function ecoDebugSpawn(kind) {
 }
 
 
+/* [modulo: src/ai/campaign-ai-environment.js] */
 /* ---- layout de obstáculos/destrutíveis por bioma ---- */
 function buildCampaignWorld(idx, node) {
   var m = campaignMap(idx);
@@ -16726,6 +16759,7 @@ function updateCampaignEnvironment(dt) {
   }
 }
 
+/* [modulo: src/engine/campaign-render.js] */
 /* ---- desenho: inimigos/chefes da campanha por forma + paleta ---- */
 function drawCampaignCreature(e, isBoss) {
   var def = isBoss ? campaignBossDef(e) : e.def;
@@ -16957,9 +16991,8 @@ function drawHazardsAndEnv() {
   }
 }
 </script>
-
-
 <script>
+/* [modulo: src/systems/mission-nodes.js] */
 "use strict";
 /* ---- Arena e missões dos nós ---- */
 function setupArena(node) {
@@ -17665,8 +17698,8 @@ function openEvent(node) {
   openChoice(ev.kicker, ev.title, ev.text, ev.options);
 }
 </script>
-
 <script>
+/* [modulo: src/ai/bosses-phase4.js] */
 "use strict";
 /* ---- Alvo da caça: foge e chama reforço ---- */
 function updateHuntTarget(e, dt, dist, ang) {
@@ -18154,8 +18187,8 @@ function phase4Key(k, ev) {
 }
 $("choiceContinueBtn").addEventListener("click", function () {});
 </script>
-
 <script>
+/* [modulo: src/engine/fx-pixelfx.js] */
 "use strict";
 /* ================= Efeitos pixelfx (patch-gg, MIT) =================
    Cada efeito roda no buffer de pixels da biblioteca (assets/pixelfx.js) e é
@@ -18480,8 +18513,8 @@ function initAmbientFx() {
 }
 initAmbientFx();
 </script>
-
 <script>
+/* [modulo: src/data/characters-meta.js] */
 "use strict";
 /* ================= Fase 5 — Progressão e personagens =================
    Save local versionado (localStorage, sem conta/servidor), meta-progressão
@@ -18643,8 +18676,13 @@ var ACHIEVEMENTS = [
 var ACH_BY_ID = {};
 ACHIEVEMENTS.forEach(function (a) { ACH_BY_ID[a.id] = a; });
 
+/* [modulo: src/systems/save-system.js] */
 /* ---- Save local versionado ---- */
 var SAVE_KEY = "fronteira-vermelha-save";
+/* ultima versao boa conhecida: gravada antes de sobrescrever um save
+   valido; se o principal corromper, a carga recupera daqui (aditivo,
+   mesma versao/schema — save antigo nao tem a chave e segue igual) */
+var SAVE_BACKUP_KEY = SAVE_KEY + "-backup";
 var SAVE_VERSION = 1;
 var SAVE = null;
 var SAVE_NOTICE = "";
@@ -18779,6 +18817,16 @@ function sanitizeSave(raw) {
       s.settings.padInvertY = raw.settings.padInvertY;
     if (typeof raw.settings.phoneVibrate === "boolean")
       s.settings.phoneVibrate = raw.settings.phoneVibrate;
+    /* aditivas v1 ja gravadas pela UI: sem copiar aqui, o sanitize da
+       carga derrubava sprite/tutorial/paisagem a cada abertura */
+    if (["detalhado", "novos", "classicos"].indexOf(raw.settings.spriteStyle) >= 0)
+      s.settings.spriteStyle = raw.settings.spriteStyle;
+    if (typeof raw.settings.spritesNew === "boolean")
+      s.settings.spritesNew = raw.settings.spritesNew;
+    if (typeof raw.settings.tutorialDone === "boolean")
+      s.settings.tutorialDone = raw.settings.tutorialDone;
+    if (typeof raw.settings.landscapeLock === "boolean")
+      s.settings.landscapeLock = raw.settings.landscapeLock;
     if (CHARACTERS[raw.settings.character]) s.settings.character = raw.settings.character;
     if (WEAPONS[raw.settings.weapon]) s.settings.weapon = raw.settings.weapon;
     if (ABILITIES[raw.settings.ability]) s.settings.ability = raw.settings.ability;
@@ -18887,11 +18935,30 @@ function sanitizeRunSnapshot(r) {
     : { total: 0, byChapter: {} };
   return r;
 }
-function persistSave() {
-  if (!SAVE) return false;
-  SAVE.updatedAt = new Date().toISOString();
+/* um texto so conta como save bom se parseia, e da versao conhecida e
+   passa pelo sanitize (objeto vazio/lixo nunca vira "backup bom") */
+function saveTextIsValid(text) {
+  if (!text || typeof text !== "string") return false;
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE));
+    var parsed = JSON.parse(text);
+    return isObj(parsed) && parsed.version === SAVE_VERSION &&
+      isObj(parsed.settings) && isObj(parsed.meta) && !!sanitizeSave(parsed);
+  } catch (e) { return false; }
+}
+function persistSave() {
+  /* nunca sobrescrever save valido com vazio/invalido */
+  if (!SAVE || !isObj(SAVE.settings) || !isObj(SAVE.meta)) return false;
+  SAVE.updatedAt = new Date().toISOString();
+  var json = null;
+  try { json = JSON.stringify(SAVE); } catch (e) { json = null; }
+  if (!saveTextIsValid(json)) return false;
+  try {
+    var prev = null;
+    try { prev = localStorage.getItem(SAVE_KEY); } catch (e) {}
+    if (prev && prev !== json && saveTextIsValid(prev)) {
+      try { localStorage.setItem(SAVE_BACKUP_KEY, prev); } catch (e) {}
+    }
+    localStorage.setItem(SAVE_KEY, json);
     return true;
   } catch (e) {
     SAVE_NOTICE = "Não consegui gravar o save neste navegador (armazenamento cheio ou bloqueado). " +
@@ -18919,17 +18986,33 @@ function loadSave() {
     try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
     SAVE = sanitizeSave(parsed);
     if (!SAVE) {
-      /* save corrompido não trava o jogo: guarda cópia e começa um novo */
+      /* save corrompido não trava o jogo: guarda cópia, tenta o backup
+         da última versão boa e só então começa um novo */
       try {
         if (!localStorage.getItem(SAVE_KEY + "-corrompido"))
           localStorage.setItem(SAVE_KEY + "-corrompido", raw);
       } catch (e) {}
-      SAVE = defaultSave();
-      SAVE_NOTICE = "Seu save estava corrompido e não pôde ser lido. Começamos um save novo " +
-        "(uma cópia do antigo ficou guardada neste aparelho).";
+      var backupText = null;
+      try { backupText = localStorage.getItem(SAVE_BACKUP_KEY); } catch (e) {}
+      if (saveTextIsValid(backupText)) {
+        SAVE = sanitizeSave(JSON.parse(backupText));
+        SAVE_NOTICE = "Seu save principal estava corrompido e foi recuperado " +
+          "da última cópia boa guardada neste aparelho.";
+      } else {
+        SAVE = defaultSave();
+        SAVE_NOTICE = "Seu save estava corrompido e não pôde ser lido. Começamos um save novo " +
+          "(uma cópia do antigo ficou guardada neste aparelho).";
+      }
     }
   } else {
-    SAVE = defaultSave();
+    /* principal ausente mas backup bom presente: recupera em vez de zerar */
+    var orphanBackup = null;
+    try { orphanBackup = localStorage.getItem(SAVE_BACKUP_KEY); } catch (e) {}
+    if (saveTextIsValid(orphanBackup)) {
+      SAVE = sanitizeSave(JSON.parse(orphanBackup));
+      hadSave = true;
+      SAVE_NOTICE = "Seu save foi recuperado da cópia de segurança deste aparelho.";
+    } else SAVE = defaultSave();
   }
   /* migração: melhor pontuação do Desafio guardada pela Fase 4 em chaves
      separadas entra no save novo; as chaves antigas ficam como reserva */
@@ -18978,6 +19061,7 @@ function importSaveCode(code) {
 function eraseSave() {
   try {
     localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(SAVE_BACKUP_KEY);
     localStorage.removeItem(SAVE_KEY + "-corrompido");
     legacyDailyKeys().forEach(function (k) { localStorage.removeItem(k); });
   } catch (e) {}
@@ -19023,6 +19107,7 @@ function savePrefs() {
   persistSave();
 }
 
+/* [modulo: src/systems/progression.js] */
 /* ---- Poeira, desbloqueios e personagens ---- */
 function hasUnlock(id) { return SAVE.meta.unlocks.indexOf(id) >= 0; }
 /* bônus meta valem na run normal; no Desafio do Dia, não (igual p/ todos) */
@@ -19851,8 +19936,8 @@ loadSave();
 applySettingsFromSave();
 refreshStartScreen();
 </script>
-
 <script>
+/* [modulo: src/engine/input-gamepad.js] */
 "use strict";
 /* ================= Controle Xbox (Bluetooth/USB) — Gamepad API =================
    Mapping "standard" (Xbox One/Series no Chrome/Android/PC); mapping vazio
@@ -20520,8 +20605,8 @@ function padPoll(dt) {
 }
 padSyncSettingsUI();
 </script>
-
 <script>
+/* [modulo: src/engine/render-scene.js] */
 "use strict";
 /* ---------------- Desenho (pixel art por código) ---------------- */
 var RC = { x: 0, y: 0 }; // câmera efetiva do quadro
@@ -21569,6 +21654,7 @@ function drawDestructCracks(o) {
   R(o.x + 5, o.y + o.h + 7, (o.w - 10) * frac, 3,
     st === 2 ? "#ff6b4a" : "#ffd166");
 }
+/* [modulo: src/entities/sprites-characters.js] */
 /* ===== Pixel art nova dos personagens (piloto nb3) =====
    Spritesheets autorais em pixel art (PIL/codigo), poses seguindo os
    manequins CC0 studio_64 topdown4 do nb3-pixel-character-craft
@@ -25240,6 +25326,7 @@ function drawNewSpriteNPC(n) {
   ctx.restore();
   return ok;
 }
+/* [modulo: src/entities/sprites-enemies.js] */
 /* ===== Pixel art nova dos inimigos (todos) =====
    167 criaturas: 135 da campanha (5 comuns + 2 elites + 1 mini-chefe +
    1 chefe x 15 mapas) + prólogo (8 comuns, Touro Bravo, Carcará-Rei,
@@ -32233,6 +32320,7 @@ function drawBrute(e) {
   hpBar(e, 50, -58);
 }
 
+/* [modulo: src/entities/sprites-classic.js] */
 /* ===== Sprites Fase 2 (pixel art original por código) ===== */
 function telegraphBand(e, len, wid, prog) {
   /* forma além da cor: contorno tracejado + setas na direção do golpe,
@@ -32948,6 +33036,7 @@ function drawEmperor(e) {
   label(e.x, e.y - 104, "♛ IMPERADOR GALÁCTICO · fase " + (e.bossPhase || 1) + "/3");
 }
 
+/* [modulo: src/engine/render-entities.js] */
 function drawEnemyDispatch(e) {
   if (e.mode === "supremeTele" || e.mode === "supremeExec")
     drawAura("circulo_roxo", e.x, e.y + e.r * 0.4, e.r * 2.1,
@@ -33027,6 +33116,8 @@ function drawFirePatches() {
 }
 function drawExplosions() {
   G.explosions.forEach(function (ex) {
+    if (ex.x < RC.x - ex.r - 40 || ex.x > RC.x + camViewW() + ex.r + 40 ||
+        ex.y < RC.y - ex.r - 40 || ex.y > RC.y + camViewH() + ex.r + 40) return;
     var prog = 1 - Math.max(0, ex.t) / ex.max;
     ctx.fillStyle = "rgba(255,110,40," + (0.14 + prog * 0.22) + ")";
     ctx.beginPath(); ctx.ellipse(ex.x, ex.y + 10, ex.r, ex.r * 0.45, 0, 0, Math.PI * 2); ctx.fill();
@@ -33126,6 +33217,8 @@ function drawPickupOne(pk) {
 function drawProjectiles(only) {
   G.projectiles.forEach(function (pr) {
     if (only && pr !== only) return;
+    if (pr.x < RC.x - 80 || pr.x > RC.x + camViewW() + 80 ||
+        pr.y < RC.y - 80 || pr.y > RC.y + camViewH() + 80) return;
     shadow(pr.x, pr.y + 16, 7);
     if (pr.kind === "plasma") {
       ctx.strokeStyle = "rgba(125,255,203,.75)"; ctx.lineWidth = 5;
@@ -33154,6 +33247,8 @@ function drawProjectiles(only) {
 function drawShots(only) {
   G.shots.forEach(function (sh) {
     if (only && sh !== only) return;
+    if (sh.x < RC.x - 80 || sh.x > RC.x + camViewW() + 80 ||
+        sh.y < RC.y - 80 || sh.y > RC.y + camViewH() + 80) return;
     shadow(sh.x, sh.y + 18, 6);
     ctx.save(); ctx.translate(sh.x, sh.y); ctx.rotate(Math.atan2(sh.vy, sh.vx));
     ctx.scale(1.35, 0.75); /* pedra esticada na direção do tiro */
@@ -33849,6 +33944,7 @@ function drawIndicators() {
   }
 }
 
+/* [modulo: src/engine/renderer.js] */
 function draw() {
   RC.x = cam.x; RC.y = cam.y;
   if (G.state === "menu") {
@@ -34110,6 +34206,7 @@ function draw() {
   drawScreenFx();
 }
 
+/* [modulo: src/core/game-loop.js] */
 /* ---------------- Relatório da partida (playtest) ----------------
    Resumo exportável ao fim da run: build, rota, números reais da partida.
    Sem servidor: copia para a área de transferência do aparelho. */
@@ -34320,6 +34417,7 @@ ui.mute.addEventListener("click", function () {
 });
 window.addEventListener("contextmenu", function (ev) { if (ev.target === canvas) ev.preventDefault(); });
 
+/* [modulo: src/ui/debug-panel.js] */
 /* ================= Modo de teste (Fase 0) =================
    Discreto: abre com ?debug (ou #debug) no endereço, tecla F2 ou ` ,
    ou 5 toques rápidos no selo da onda no HUD. Jogador normal nunca vê.
@@ -34746,8 +34844,8 @@ ui.wavePill.addEventListener("pointerdown", function () {
 if (/[?&#]debug\b/.test(window.location.search + window.location.hash)) setDebug(true);
 
 </script>
-
 <script>
+/* [modulo: src/ui/main-menu-guide.js] */
 "use strict";
 /* ================= Tela inicial cinematográfica + Guia do Viajante =================
    Redesign da entrada: paisagem sombria da fronteira desenhada por código
@@ -35579,8 +35677,8 @@ $("phoneVibrateBtn").addEventListener("click", function () {
 initMenuBg();
 refreshStartScreen();
 </script>
-
 <script>
+/* [modulo: src/core/debug-hooks.js] */
 "use strict";
 
 /* Gancho de depuração (testes automatizados; partida de bot é simulação) */
@@ -35901,6 +35999,7 @@ window.__game = {
 };
 </script>
 <script>
+/* [modulo: src/world/explore-canon.js] */
 "use strict";
 /* ================= Exploração livre — os 15 mapas =================
    Modo ao lado da run de nós: cada mapa da campanha desbloqueado vira um
@@ -36121,6 +36220,7 @@ var EXPLORE_DRESSING = [
 ];
 </script>
 <script>
+/* [modulo: src/world/explore-content.js] */
 "use strict";
 /* ---- conteúdo por mapa (EXPLORE_MAPS): regiões na ordem dos papéis
    [home, side, mini, elite, boss, extra?]; bounds na ordem canônica
@@ -36552,6 +36652,7 @@ function exploreRegionCount(idx) {
 }
 </script>
 <script>
+/* [modulo: src/world/explore-world.js] */
 "use strict";
 /* ---- transformação do molde canônico por mapa ---- */
 function exploreXformPoint(c, x, y) {
@@ -37000,6 +37101,7 @@ function exploreBuildWorld() {
 }
 </script>
 <script>
+/* [modulo: src/systems/explore-update.js] */
 "use strict";
 /* ---- exploração: update (dormentes, patrulha, ciclo, eventos) ---- */
 function exploreDiscoverRegion(silent) {
@@ -37594,6 +37696,7 @@ function exploreKey(k, ev) {
 }
 </script>
 <script>
+/* [modulo: src/world/explore-chunks-render.js] */
 "use strict";
 /* ---- exploração: chão em chunks LRU + desenho próprio ---- */
 var EXPLORE_CHUNK_W = 800, EXPLORE_CHUNK_H = 600, EXPLORE_CHUNK_MAX = 8;
@@ -37954,6 +38057,7 @@ function exploreProps() {
 }
 </script>
 <script>
+/* [modulo: src/ui/explore-map.js] */
 "use strict";
 /* ---- exploração: mapa com névoa de descoberta + marcador pessoal ---- */
 function exploreOpenMap() {
@@ -38298,6 +38402,7 @@ if (window.__game) {
 }
 </script>
 <script>
+/* [modulo: src/world/explore25.js] */
 "use strict";
 /* ===== EXPLORAR 2.5D — piloto nos 15 mapas (top-down inclinada) =====
    Reaproveita mundo, regiões, registros, caravana, portal, ciclo e
@@ -38807,6 +38912,7 @@ window.__explore25 = {
 };
 </script>
 <script>
+/* [modulo: src/systems/colheita-tutorial.js] */
 "use strict";
 /* =====================================================================
    Brawl-aplicado + TELA VIRADA (paisagem principal) — método apenas,
@@ -39508,6 +39614,7 @@ window.__colheita = {
 syncRotateHint();
 </script>
 <script>
+/* [modulo: src/systems/colheita-arena.js] */
 "use strict";
 /* =====================================================================
    COLHEITA ESTILO ARENA — rodada "parecido com arena mobile" (método e
@@ -41201,4 +41308,3 @@ if (window.__colheita) {
 </script>
 </body>
 </html>
-
