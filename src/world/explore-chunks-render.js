@@ -36,6 +36,9 @@ function exploreChunkCanvas(cx, cy) {
   return c;
 }
 function exploreDrawGroundChunks() {
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    fase3DrawCaveGround(); return;
+  }
   var x0 = Math.max(0, Math.floor(RC.x / EXPLORE_CHUNK_W) * EXPLORE_CHUNK_W);
   var y0 = Math.max(0, Math.floor(RC.y / EXPLORE_CHUNK_H) * EXPLORE_CHUNK_H);
   ctx.imageSmoothingEnabled = false;
@@ -151,9 +154,12 @@ function exploreDrawChunkOverlay(cx, cy) {
   clipRect(south, "rgba(20,14,8,.22)");
   var north = exploreXformRect(c, [0, 0, EXPLORE_CANON_W, 60]);
   clipRect(north, "rgba(20,14,8,.26)");
+  if (typeof fase3DrawChunkOverlay === "function")
+    fase3DrawChunkOverlay(cx, cy);
 }
 function exploreDrawGroundFx() {
   if (!exploreActive || !EXPLORE) return;
+  if (typeof fase3InCave === "function" && fase3InCave()) return;
   if (proj25On() && typeof draw25GroundZones === "function") draw25GroundZones();
   var p = G.player, t = G.time, def = EXPLORE.def;
   EXPLORE.shellZones.forEach(function (z) {
@@ -204,6 +210,10 @@ function explorePushDrawItems() {
       y >= RC.y - 220 && y <= RC.y + camViewH() + 140;
   }
   var sv = exploreSave();
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    fase3PushDrawItems(vis); return;
+  }
+  if (typeof fase3PushDrawItems === "function") fase3PushDrawItems(vis);
   EXPLORE_CHESTS.forEach(function (ch) {
     if (vis(ch.x, ch.y)) pushDrawItem(ch.y + 14, "explore",
       { kind: "chest", ref: ch, opened: sv.chests.indexOf(ch.id) >= 0 });
@@ -222,6 +232,7 @@ function explorePushDrawItems() {
   });
 }
 function exploreDrawItem(it) {
+  if (typeof fase3DrawItem === "function" && fase3DrawItem(it)) return;
   var t = G.time;
   if (it.kind === "chest") {
     var ch = it.ref;
@@ -304,6 +315,9 @@ function exploreDrawItem(it) {
 function exploreDrawScreenFx() {
   if (!exploreActive || !EXPLORE) return;
   if (G.state !== "playing" && G.state !== "dialogue") return;
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    fase3DrawCaveDarkness(); return;
+  }
   var dyn = G.eventDirector && G.eventDirector.active;
   if (dyn && dyn.id === "portal_dimensional") {
     var sx = worldToScreen(dyn.x, dyn.y).x,
@@ -332,6 +346,7 @@ function exploreDrawScreenFx() {
 }
 function exploreAddLights(add) {
   if (!exploreActive || !EXPLORE) return;
+  if (typeof fase3AddLights === "function" && fase3AddLights(add)) return;
   EXPLORE_RESTS.forEach(function (r, i) {
     add(r.x, r.y - 24, 190, "255,160,80", 0.95, 120 + i);
   });
@@ -343,6 +358,7 @@ function exploreAddLights(add) {
   });
 }
 function exploreProps() {
+  if (typeof fase3InCave === "function" && fase3InCave()) return [];
   if (explorePropsCache) return explorePropsCache;
   var def = EXPLORE.def, c = def.content;
   var spots = [[2100, 2050], [2750, 2850], [700, 1900], [1250, 2900],

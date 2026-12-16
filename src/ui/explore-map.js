@@ -2,6 +2,10 @@
 /* ---- exploração: mapa com névoa de descoberta + marcador pessoal ---- */
 function exploreOpenMap() {
   if (!exploreActive || !EXPLORE || exploreMapOpen) return;
+  if (typeof fase3InCave === "function" && fase3InCave()) {
+    toast("▼ No subterrâneo o mapa da superfície não abre — a saída é a luz ao sul.");
+    return;
+  }
   if (G.state !== "playing" && G.state !== "paused") return;
   exploreMapOpen = true;
   G.state = "paused";
@@ -39,11 +43,17 @@ function exploreRenderMap() {
   var sv = exploreSave();
   g.fillStyle = "#14100c"; g.fillRect(0, 0, W, H);
   var cell = 100;
+  var revealedCells = {};
+  (sv.cells || []).forEach(function (id) { revealedCells[id] = 1; });
   for (var gy = 0; gy < EXPLORE_H / cell; gy++) {
     for (var gx = 0; gx < EXPLORE_W / cell; gx++) {
       var reg = exploreRegionAt(gx * cell + cell / 2, gy * cell + cell / 2);
+      /* celula de nevoa e 200px (id gy*64+gx); mapa desenha 100px */
+      var cellId = Math.floor(gy / 2) * 64 + Math.floor(gx / 2);
       if (sv.regions & reg.bit) {
         g.fillStyle = reg.color; g.globalAlpha = 0.55;
+      } else if (revealedCells[cellId]) {
+        g.fillStyle = reg.color; g.globalAlpha = 0.30;
       } else {
         g.fillStyle = "#241a10"; g.globalAlpha = 1;
       }
@@ -97,17 +107,43 @@ function exploreRenderMap() {
   boundLabel([4520, 0, 280, EXPLORE_CANON_H], c.bounds[2]);
   boundLabel([0, EXPLORE_CANON_H - 70, EXPLORE_CANON_W, 70], c.bounds[3]);
   g.font = "800 19px Sora, sans-serif";
+  /* POIs revelados pela torre (Fase 3) aparecem em azul mesmo sem visitar */
+  var revealedPois = (sv.fase3 && sv.fase3.revealedPois) || [];
+  function poiKnown(kind, id) {
+    return revealedPois.indexOf(kind + ":" + id) >= 0;
+  }
   EXPLORE_RESTS.forEach(function (r) {
-    if (sv.rests.indexOf(r.id) < 0) return;
-    g.fillStyle = "#ffb37a";
+    if (sv.rests.indexOf(r.id) < 0 && !poiKnown("rest", r.id)) return;
+    g.fillStyle = sv.rests.indexOf(r.id) >= 0 ? "#ffb37a" : "#7dd8ff";
     g.fillText("☾", r.x * sx, r.y * sy + 7);
   });
-  EXPLORE_CHESTS.forEach(function (ch) {
-    if (sv.chests.indexOf(ch.id) < 0) return;
-    g.fillStyle = "#ffd166"; g.font = "800 15px Sora, sans-serif";
-    g.fillText("▣", ch.x * sx, ch.y * sy + 5);
+  EXPLORE_LORE.forEach(function (l) {
+    if (sv.lore.indexOf(l.id) < 0 && !poiKnown("lore", l.id)) return;
+    g.fillStyle = sv.lore.indexOf(l.id) >= 0 ? "#e8d3ae" : "#7dd8ff";
+    g.font = "800 15px Sora, sans-serif";
+    g.fillText("✎", l.x * sx, l.y * sy + 5);
     g.font = "800 19px Sora, sans-serif";
   });
+  EXPLORE_CHESTS.forEach(function (ch) {
+    var opened = sv.chests.indexOf(ch.id) >= 0;
+    if (!opened && !poiKnown("chest", ch.id)) return;
+    g.fillStyle = opened ? "#ffd166" : "#7dd8ff";
+    g.font = "800 15px Sora, sans-serif";
+    g.fillText(opened ? "▣" : "▣?", ch.x * sx, ch.y * sy + 5);
+    g.font = "800 19px Sora, sans-serif";
+  });
+  if (EXPLORE.mapIdx === 1 && typeof FASE3_TOWER !== "undefined") {
+    var f3 = sv.fase3 || {};
+    if (f3.tower ||
+        (sv.regions & exploreRegionAt(FASE3_TOWER.x, FASE3_TOWER.y).bit)) {
+      g.fillStyle = f3.tower ? "#ffd166" : "#7dd8ff";
+      g.fillText("▲", FASE3_TOWER.x * sx, FASE3_TOWER.y * sy + 7);
+    }
+    if (f3.caveFound || poiKnown("cave", "tunel")) {
+      g.fillStyle = f3.caveFound ? "#b8c8ff" : "#7dd8ff";
+      g.fillText("▼", FASE3_CAVE_ENTRY.x * sx, FASE3_CAVE_ENTRY.y * sy + 7);
+    }
+  }
   if (sv.shortcuts.indexOf(def.shortcutId) >= 0) {
     g.fillStyle = "#7dd87d";
     g.fillText("⚿", def.gatePoint.x * sx, def.gatePoint.y * sy + 7);
@@ -149,7 +185,16 @@ function exploreRenderMap() {
     sv.chests.length + "/" + EXPLORE_CHESTS.length + "</b> · descansos <b>" +
     sv.rests.length + "/" + EXPLORE_RESTS.length + "</b><br>" + todName +
     " · moedas da sessão: <b>" + G.coins + "</b>" +
-    (sv.boss ? " · " + m.boss + " derrotado ✓" : "");
+    (sv.boss ? " · " + m.boss + " derrotado ✓" : "") +
+    (typeof exploreScale === "function"
+      ? "<br>Escala: <b>" + exploreScale(EXPLORE.mapIdx).label +
+        "</b> · você: <b>" +
+        exploreCoordText(EXPLORE.mapIdx, G.player.x, G.player.y) + "</b>"
+      : "") +
+    (EXPLORE.mapIdx === 1 && sv.fase3
+      ? " · ▲ torre " + (sv.fase3.tower ? "✓" : "—") +
+        " · ▼ túnel " + (sv.fase3.caveFound ? "✓" : "—")
+      : "");
 }
 function exploreMapTap(clientX, clientY) {
   var cv = $("exploreMapCanvas"), r = cv.getBoundingClientRect();
