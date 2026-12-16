@@ -989,7 +989,8 @@
   .camp-card { border:3px solid #0d0704; background:rgba(24,13,7,.72); color:#fff3dd;
     padding:12px; cursor:pointer; font-family:inherit; text-align:left; width:100%; }
   .camp-card:hover:not(:disabled) { filter:brightness(1.18); }
-  .camp-card:disabled { opacity:.48; cursor:not-allowed; }
+  .camp-card:disabled { opacity:.82; cursor:not-allowed; }
+  .camp-intro-short { display:none; }
   .camp-card .camp-num { font-family:"Press Start 2P",monospace; font-size:10px; color:#ffd166; }
   .camp-card h3 { margin:6px 0 4px; font-size:16px; line-height:1.25; }
   .camp-card p { margin:3px 0; font-size:12.5px; line-height:1.45; color:#f0e2c8; }
@@ -1971,6 +1972,356 @@
     #colheitaEnd .colheita-actions { flex-wrap:nowrap; align-items:stretch; }
     #colheitaEnd .colheita-actions > button { flex:1 1 0; min-width:0;
       width:auto; margin-top:0; padding:10px 8px; }
+  }
+  /* ===== Menus em tela virada (paisagem, celular deitado) =====
+     Correção dos prints reais: painel em tela cheia opaco (nada vaza por
+     trás), título e VOLTAR na mesma faixa sem se atropelar, cards baixos
+     e largos com o texto inteiro, campanha em grade 5x3 com os 15 mapas
+     visíveis sem rolagem e cadeado legível. Telas longas por natureza
+     (build, guia, configurações, Poeira, conquistas) rolam por dentro,
+     com VOLTAR/confirmar sempre visíveis e sem aviso flutuando sobre o
+     conteúdo. Retrato não muda. */
+  @media (orientation:landscape) and (max-height:540px) {
+    .overlay { align-items:stretch; justify-content:stretch;
+      background:#0a0605 !important;
+      padding:calc(6px + env(safe-area-inset-top, 0px))
+        calc(8px + env(safe-area-inset-right, 0px))
+        calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))
+        calc(8px + env(safe-area-inset-left, 0px)); }
+    #startScreen { padding:0; }
+    .overlay .panel { width:100%; max-width:none !important; height:100%;
+      max-height:none; margin:0; padding:8px 16px 10px; position:relative;
+      overflow:hidden; display:flex; flex-direction:column; }
+    .overlay .panel .big-btn, .overlay .panel .choice-actions,
+    .overlay .panel #mapHint { position:static; }
+    .scroll-hint { display:none !important; }
+    .overlay .panel h2 { font-size:clamp(19px, 5.6vh, 24px); line-height:1.15;
+      min-height:38px; margin:0; text-align:center;
+      display:flex; align-items:center; justify-content:center; flex:none; }
+    .overlay .panel .kicker { display:none; }
+    #merchantKicker, #relicKicker, #choiceKicker, #resultKicker,
+    #mapKicker, #colheitaKicker, #exploreMapKicker {
+      display:block; text-align:center; margin:0; font-size:10px; flex:none; }
+    .overlay .panel .sub { font-size:12.5px; line-height:1.4; margin-top:6px; }
+    /* faixa do topo: VOLTAR à esquerda, título centrado com respiro */
+    .back-row { position:absolute; top:8px; left:12px; z-index:6;
+      width:auto; padding:0; margin:0; background:none !important; }
+    .overlay .panel .back-btn { min-height:38px; padding:7px 14px; font-family:var(--serif);
+      font-size:12.5px; letter-spacing:.14em; color:var(--gold-hi);
+      background:rgba(10,6,4,.94); border:1px solid var(--gold-dim);
+      box-shadow:none; }
+    .back-btn .ui-ico { width:18px; height:18px; margin-right:6px; }
+    #journeyScreen h2, #guideScreen h2, #creditsScreen h2 { padding:0 156px; }
+    #campaignScreen h2, #buildScreen h2 { padding:0 238px; }
+
+    /* menu principal */
+    .title-stage { flex-direction:row; align-items:center; gap:3.5vw;
+      padding:calc(10px + env(safe-area-inset-top, 0px))
+        calc(18px + env(safe-area-inset-right, 0px))
+        calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))
+        calc(18px + env(safe-area-inset-left, 0px)); overflow:hidden; }
+    .title-block { margin:0; flex:1 1 44%; min-width:0; }
+    .title-emblem { width:34px; height:34px; }
+    .game-title { font-size:clamp(29px, 8.2vh, 44px); margin-top:8px; }
+    .title-rule { margin-top:8px; font-size:13px; }
+    .title-phrase { font-size:13px; margin-top:7px; }
+    .main-menu { margin:0; flex:0 1 min(384px, 47vw); gap:6px; padding-top:0; }
+    .menu-item { --cut:12px; min-height:38px; padding:3px 8px; font-size:13.5px;
+      grid-template-columns:44px 1fr 44px; }
+    .menu-item.primary { min-height:42px; font-size:14.5px; }
+    .menu-item .menu-sub { font-size:10px; margin-top:1px; }
+    .menu-ico, .menu-item.primary .menu-ico { width:22px; height:22px; }
+    .menu-footer { position:absolute; left:50%; transform:translateX(-50%);
+      bottom:calc(3px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      margin:0; gap:0; white-space:nowrap; }
+    .menu-footer .title-rule { display:none; }
+    .menu-version { font-size:10px; }
+    #startScreen #saveNotice { position:absolute; left:50%;
+      transform:translateX(-50%); margin:0; width:min(92vw, 560px);
+      bottom:calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      font-size:11.5px; }
+
+    /* Nova Jornada: 4 modos + desafio do dia, tudo na tela */
+    .journey-options { display:grid; grid-template-columns:1fr 1fr; gap:8px;
+      flex:1; min-height:0; margin-top:8px; }
+    .journey-opt { display:flex; flex-direction:column; align-items:center;
+      justify-content:center; min-height:0; padding:8px 16px; font-size:15px;
+      letter-spacing:.08em; text-indent:0; line-height:1.2; }
+    .journey-opt .ui-ico { width:20px; height:20px; margin-right:7px;
+      vertical-align:-4px; }
+    .journey-opt .menu-sub { font-size:11.5px; line-height:1.35; margin-top:4px; }
+    #journeyScreen #dailyInfo { flex:none; margin:8px auto 0; max-width:none;
+      font-size:11.5px; line-height:1.35; text-align:center; }
+
+    /* Mapas/campanha: grade 5x3, 15 visíveis, sem rolagem */
+    #campaignIntro { flex:none; margin-top:4px; font-size:11px;
+      line-height:1.3; text-align:center; }
+    .camp-intro-long { display:none; }
+    .camp-intro-short { display:inline; }
+    .campaign-grid { flex:1; min-height:0; margin-top:6px; gap:6px;
+      grid-template-columns:repeat(5, minmax(0, 1fr));
+      grid-template-rows:repeat(3, minmax(0, 1fr)); }
+    .camp-wrap { display:grid; grid-template-columns:1fr 1fr;
+      grid-template-rows:minmax(0, 1fr) 24px; gap:3px; min-height:0; }
+    .camp-wrap .camp-card { grid-column:1 / -1; }
+    .camp-card { position:relative; min-height:0; height:100%;
+      padding:6px 8px 3px; overflow:hidden; display:flex;
+      flex-direction:column; justify-content:center; }
+    .camp-swatch { position:absolute; top:0; left:0; right:0; height:4px;
+      margin:0; border:0; }
+    .camp-card .camp-num { font-size:8px; letter-spacing:.03em; line-height:1.1; }
+    .camp-card h3 { font-size:10.5px; line-height:1.1; margin:2px 0 1px; }
+    .camp-card .camp-boss, .camp-card .camp-detail { display:none; }
+    .camp-card .camp-state { font-size:9px; line-height:1.2; margin-top:2px; }
+    .camp-wrap .camp-state { display:none; }
+    .camp-card.next .camp-state { color:var(--gold-hi); }
+    .camp-card.done .camp-state { color:#7dd8c8; }
+    .camp-card:disabled { opacity:1; background:rgba(22,15,10,.94);
+      color:#d8cbb2; border-color:rgba(201,168,106,.38); }
+    .camp-card:disabled h3 { color:#e9dcbc; }
+    .camp-card:disabled .camp-num { color:#c9b48c; }
+    .camp-card:disabled .camp-state { color:var(--gold-hi); font-weight:800; }
+    .camp-card .camp-state .ui-ico { width:12px; height:12px; vertical-align:-2px; }
+    .camp-explore-btn { min-height:0; padding:3px 4px; font-family:"Sora",sans-serif;
+      font-weight:800; font-size:9.5px; letter-spacing:.03em; line-height:1.1;
+      box-shadow:none; }
+    .camp-explore-btn small, .camp-explore-label { display:none; }
+    .camp-explore-btn .ui-ico { display:none; }
+
+    /* Créditos: 2 colunas, tudo na tela */
+    #creditsScreen .panel { display:grid; grid-template-columns:1fr 1fr;
+      gap:8px 22px; align-content:center; }
+    #creditsScreen h2, #creditsScreen .title-rule,
+    #creditsScreen .guide-note { grid-column:1 / -1; }
+    #creditsScreen .title-emblem { display:none; }
+    .credits-panel .credit-line { margin:0; padding:9px 12px; font-size:13px;
+      line-height:1.45; background:rgba(0,0,0,.28);
+      border:1px solid rgba(201,168,106,.28); }
+    #creditsScreen .title-rule { margin:2px auto 0; }
+    #creditsScreen .guide-note { margin:0; text-align:center; font-size:13px; }
+
+    /* Guia: abas fixas, corpo rola por dentro, ações no rodapé */
+    .guide-tabs { flex:none; flex-wrap:nowrap; gap:6px; margin-top:6px; }
+    .guide-tab { flex:1 1 0; min-height:36px; padding:6px 4px; font-size:11.5px;
+      letter-spacing:.07em; }
+    .guide-body { flex:1; min-height:0; overflow-y:auto; margin-top:8px;
+      padding-right:6px; font-size:13px; line-height:1.5;
+      touch-action:pan-y; overscroll-behavior:contain; }
+    .guide-body h3 { font-size:14px; margin:14px 0 6px; }
+    .guide-grid { grid-template-columns:1fr 1fr; gap:8px; }
+    .guide-card { padding:9px 11px; }
+    .guide-card p { font-size:12px; line-height:1.45; }
+    .guide-actions { flex:none; flex-wrap:nowrap; gap:8px; margin-top:8px; }
+    .guide-actions button { flex:1 1 0; min-height:40px; padding:8px 10px;
+      font-size:13px; letter-spacing:.08em; }
+
+    /* telas longas: rolam por dentro, confirmar/VOLTAR sempre visível */
+    #buildScreen .panel, #settingsScreen .panel, #metaScreen .panel,
+    #achScreen .panel { display:block; overflow-y:auto;
+      padding-bottom:0; touch-action:pan-y; overscroll-behavior:contain;
+      scrollbar-color:var(--gold) rgba(0,0,0,.4); }
+    #buildScreen .panel::-webkit-scrollbar-thumb,
+    #settingsScreen .panel::-webkit-scrollbar-thumb,
+    #metaScreen .panel::-webkit-scrollbar-thumb,
+    #achScreen .panel::-webkit-scrollbar-thumb,
+    .guide-body::-webkit-scrollbar-thumb { background:var(--gold); }
+    .guide-body { scrollbar-width:thin;
+      scrollbar-color:var(--gold) rgba(0,0,0,.4); }
+    .guide-body::-webkit-scrollbar { width:8px; }
+    #buildScreen .back-row { position:sticky; top:0; left:0; float:none;
+      margin:-8px -16px 0; padding:6px 16px 10px; z-index:7;
+      background:linear-gradient(180deg, #17100b 72%, rgba(23,16,11,0)) !important; }
+    #buildScreen h2 { margin-top:-42px; position:relative; z-index:6;
+      pointer-events:none; }
+    #buildModeNote { max-width:880px; margin:6px auto 0; text-align:center;
+      font-size:11.5px; line-height:1.35; clear:both; }
+    .build-step { margin:11px 0 5px; font-size:10.5px; letter-spacing:.18em; }
+    .char-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;
+      margin-top:0; }
+    .build-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px;
+      margin-top:0; }
+    .ability-grid { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px;
+      margin-top:0; }
+    .build-card { min-height:0; padding:8px 10px; text-align:left; }
+    .build-card > .ui-ico, .char-card .portrait { float:left; width:36px;
+      height:36px; margin:1px 9px 4px 0; }
+    .char-card .portrait { height:42px; }
+    .build-card h3 { font-size:12.5px; margin:0 0 3px; line-height:1.2; }
+    .build-card p { font-size:10.8px; line-height:1.32; }
+    .build-card .nums { font-size:9.8px; margin-top:4px; clear:both; }
+    .char-card .trivia { display:none; }
+    .char-card .lock-line { font-size:10px; margin-top:4px; clear:both; }
+    #buildScreen .big-btn, #settingsScreen .big-btn, #metaScreen .big-btn,
+    #achScreen .big-btn { position:sticky; bottom:0; z-index:6;
+      margin-top:12px; padding:11px 16px; font-size:14px;
+      background:#17100b; box-shadow:0 -18px 22px rgba(0,0,0,.92); }
+    #settingsScreen .sub, #metaScreen .sub, #achScreen .sub {
+      max-width:840px; margin-left:auto; margin-right:auto; text-align:center;
+      font-size:12px; }
+    .set-row, .vol-row { margin-top:7px; gap:8px; }
+    .set-row .lab, .vol-row .lab { flex:1 1 230px; font-size:12.5px;
+      line-height:1.35; }
+    .set-row button, .set-row select, .vol-row button { min-height:40px;
+      padding:8px 13px; font-size:12.5px; }
+    .vol-row input[type="range"] { min-height:36px; }
+    .audio-note, .pad-map-line { font-size:11.5px; line-height:1.45;
+      margin-top:6px; }
+    #padStatus, #padTest { font-size:12px; line-height:1.5; padding:9px 11px;
+      margin-top:8px; }
+    .save-code { min-height:52px; margin-top:6px; font-size:11px; }
+    .dust-line { font-size:11px; margin-top:8px; text-align:center; }
+    .earn-table { font-size:12px; line-height:1.5; padding:9px 12px;
+      margin-top:8px; }
+    .unlock-grid { grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+    .unlock-card { padding:10px 12px; }
+    .unlock-card h3 { font-size:13.5px; margin-bottom:3px; }
+    .unlock-card p { font-size:11.5px; line-height:1.4; }
+    .unlock-card .buy-btn { min-height:40px; margin-top:7px; padding:8px; }
+    #achScreen .stats { grid-template-columns:repeat(11, minmax(0, 1fr));
+      gap:6px; margin-top:8px; }
+    #achScreen .stat { padding:6px 2px; }
+    #achScreen .stat b { font-size:13px; margin-bottom:2px; }
+    #achScreen .stat span { font-size:8px; line-height:1.25; letter-spacing:0; }
+    .ach-list { grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
+    .ach-item { grid-template-columns:32px 1fr; gap:9px; padding:8px 10px; }
+    .ach-item h3 { font-size:12.5px; }
+    .ach-item p { font-size:11px; line-height:1.4; }
+    .hist-list { grid-template-columns:1fr 1fr; gap:7px; margin-top:8px; }
+    .hist-item { font-size:11.5px; line-height:1.45; padding:8px 10px; }
+
+    /* Pausa: resumo à esquerda, botões à direita, tudo na tela */
+    #pauseScreen .panel { padding:6px 16px 8px; display:grid; grid-template-columns:1fr 1fr;
+      gap:5px 16px; align-content:center; }
+    #pauseScreen .logo-emblem, #pauseScreen .mini-brand { display:none; }
+    #pauseScreen h2, #pauseScreen .sub, #pauseScreen .credit,
+    #explorePauseInfo { grid-column:1 / -1; }
+    #pauseScreen h2 { min-height:30px; }
+    #pauseScreen .sub { margin:0; text-align:center; font-size:12px; }
+    #buildSummary { grid-column:1; grid-row:3 / span 4; margin:0;
+      padding:9px 12px; font-size:11.5px; line-height:1.5; align-self:stretch; }
+    #pauseScreen .big-btn, #pauseScreen .ghost-btn { grid-column:2; margin:0;
+      min-height:38px; padding:8px 12px; font-size:12.5px; }
+    #pauseScreen .big-btn { font-size:13px; }
+    #pauseScreen .sub:last-of-type { font-size:10.5px !important;
+      line-height:1.4 !important; }
+    #pauseScreen .credit { margin:0; text-align:center; font-size:11px; }
+    #explorePauseInfo { margin:0; font-size:12px; line-height:1.5;
+      padding:9px 12px; }
+
+    /* Vitória/derrota: estatísticas numa faixa, botões numa linha */
+    #endScreen .panel { display:grid; grid-template-columns:repeat(3, 1fr);
+      gap:6px 10px; align-content:center; }
+    #endScreen .logo-emblem, #endScreen .mini-brand { display:none; }
+    #endScreen h2, #endScreen .sub, #endScreen .stats, #endRelics,
+    #endMissions, #endMeta, #endBuild, #copyReportStatus {
+      grid-column:1 / -1; }
+    #endTitle { font-size:clamp(24px, 7vh, 32px); }
+    #endScreen .sub { margin:0; text-align:center; }
+    #endScreen .stats { grid-template-columns:repeat(7, minmax(0, 1fr));
+      gap:6px; margin-top:4px; }
+    #endScreen .stat { padding:6px 3px; }
+    #endScreen .stat b { font-size:14px; margin-bottom:2px; }
+    #endScreen .stat span { font-size:9px; line-height:1.25; }
+    #endRelics, #endMissions, #endMeta, #endBuild { margin:0;
+      text-align:center; font-size:11.5px; line-height:1.4; }
+    #endRelics:empty, #endMissions:empty, #endMeta:empty, #endBuild:empty,
+    #copyReportStatus:empty { display:none; }
+    #endBuild { padding:7px 10px; }
+    #endScreen .big-btn, #endScreen .ghost-btn { margin:0; min-height:42px;
+      padding:9px 8px; font-size:12px; }
+    #copyReportStatus { font-size:11px; text-align:center; }
+
+    /* Resultado, confirmação e fim da Colheita */
+    #resultScreen .panel, #confirmScreen .panel, #colheitaEnd .panel {
+      justify-content:center; }
+    #resultText { font-size:13px; line-height:1.45; text-align:center;
+      margin-top:6px; }
+    .result-lines { width:min(640px, 100%); align-self:center; margin-top:9px;
+      padding:10px 14px; font-size:12.5px; line-height:1.55; }
+    #resultScreen .big-btn { width:min(420px, 100%); align-self:center;
+      margin-top:11px; padding:11px 16px; font-size:13px; }
+    #confirmScreen .sub { max-width:640px; align-self:center;
+      text-align:center; }
+    #confirmScreen .big-btn, #confirmScreen .ghost-btn {
+      width:min(540px, 100%); align-self:center; margin-top:8px;
+      min-height:42px; padding:10px 14px; font-size:12.5px; }
+    #colheitaTitle { font-size:clamp(24px, 7vh, 34px); }
+    #colheitaText { margin-top:4px; text-align:center; }
+    #colheitaStats { width:min(620px, 100%); align-self:center; gap:7px;
+      margin:10px 0 6px; }
+    #colheitaStats .stat { padding:7px 4px; }
+    #colheitaStats .stat b { font-size:18px; }
+    #colheitaStats .stat span { font-size:10.5px; }
+    #colheitaReward { margin:4px 0 9px; text-align:center; }
+    .colheita-actions { flex-wrap:nowrap; width:min(620px, 100%);
+      align-self:center; gap:8px; }
+    .colheita-actions .big-btn, .colheita-actions .ghost-btn { flex:1 1 0;
+      margin:0; min-height:42px; padding:10px 8px; font-size:12px; }
+
+    /* Escolha, relíquias e comerciante: 3 cards baixos e largos */
+    #choiceScreen .sub { text-align:center; margin-top:4px; }
+    .choice-grid, .relic-grid { flex:1; min-height:0; margin-top:9px; gap:8px;
+      grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .choice-card, .relic-card { min-height:0; padding:10px 12px;
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:center; text-align:center; }
+    .choice-card .ico { font-size:24px; }
+    .choice-card .ico .ui-ico { width:36px; height:36px; }
+    .relic-card > .ui-ico { width:36px; height:36px; margin:0 auto; }
+    .choice-card h3, .relic-card h3 { font-size:13.5px; margin:6px 0 4px;
+      line-height:1.2; }
+    .choice-card p, .relic-card p { font-size:11px; line-height:1.38; }
+    .choice-card .risk { font-size:10.5px; margin-top:6px; }
+    .relic-meta { margin-top:6px; gap:4px; }
+    .relic-meta span { font-size:9.5px; padding:2px 7px; }
+    .set-line { font-size:11px; margin-top:5px; }
+    .price-tag { margin-top:7px; padding:5px 9px; font-size:10.5px; }
+    .ban-btn { min-height:38px; margin-top:7px; padding:7px; font-size:11px; }
+    .choice-actions { flex:none; flex-wrap:nowrap; gap:8px; margin-top:9px;
+      padding:0; background:none; }
+    .choice-actions button { flex:1 1 0; min-height:40px; padding:8px 10px;
+      font-size:12.5px; }
+    .choice-coins { flex:none; margin-top:6px; font-size:10.5px;
+      text-align:center; }
+    .merchant-portrait { display:none; }
+    .merchant-say { flex:none; max-width:none; margin-top:4px; font-size:12.5px;
+      line-height:1.4; text-align:center; }
+    #choiceOutcome { text-align:center; font-size:13px; line-height:1.45;
+      margin-top:8px; }
+    #choiceScreen .big-btn { width:min(420px, 100%); align-self:center;
+      margin-top:10px; padding:11px 16px; font-size:13px; }
+
+    /* Mapa da run e mapa de exploração */
+    #mapScreen, #exploreMapScreen { padding:calc(6px + env(safe-area-inset-top, 0px))
+        calc(8px + env(safe-area-inset-right, 0px))
+        calc(6px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)))
+        calc(8px + env(safe-area-inset-left, 0px)); }
+    .map-head { flex:none; flex-wrap:nowrap; align-items:center;
+      padding-left:218px; }
+    .map-head h2 { text-align:left; justify-content:flex-start; min-height:0;
+      font-size:20px; padding:0; }
+    #mapKicker { text-align:left; }
+    #mapMeta { font-size:11px; line-height:1.4; max-width:48%; }
+    .chapter-tabs { flex:none; margin-top:6px; gap:5px; }
+    .chapter-tabs span { font-size:10.5px; padding:4px 8px; }
+    #mapBoard { flex:1; min-height:0; height:auto; margin-top:8px; }
+    .map-node { width:46px; min-height:46px; }
+    .map-node.boss { width:54px; min-height:54px; }
+    .map-legend { flex:none; margin-top:7px; gap:4px 10px; font-size:10.5px; }
+    #mapHint { flex:none; margin-top:5px; padding:0; background:none;
+      font-size:11.5px; }
+    .explore-map-head { flex:none; flex-wrap:nowrap; align-items:center; }
+    .explore-map-head h2 { text-align:left; justify-content:flex-start;
+      min-height:0; font-size:20px; }
+    #exploreMapKicker { text-align:left; }
+    #exploreMapMeta { font-size:11px; line-height:1.4; }
+    #exploreMapCanvas { flex:1; min-height:0; width:auto; max-width:100%;
+      margin:8px auto 0; }
+    .explore-map-actions { flex:none; flex-wrap:nowrap; gap:8px;
+      margin-top:8px; }
+    .explore-map-actions button { flex:1 1 0; min-height:40px;
+      padding:8px 10px; font-size:12.5px; }
+    #exploreMapHint { display:none; }
   }
 </style>
 </head>
@@ -18948,7 +19299,9 @@ function renderCampaignScreen() {
     "Progresso salvo neste aparelho: <b>" + camp.completed.length +
     " de 15 mapas vencidos</b>" +
     (camp.prologueDone ? " · prólogo vencido ✓" : " · prólogo ainda aberto na Run Clássica") +
-    ". Cada mapa tem bioma, mecânica ambiental, 5 comuns, 2 elites, 1 mini-chefe e um chefe " +
+    "<span class='camp-intro-short'> · toque num mapa liberado para jogar; " +
+    "EXPLORAR e EXPLORAR 2.5D abrem a exploração livre do mapa.</span>" +
+    "<span class='camp-intro-long'>. Cada mapa tem bioma, mecânica ambiental, 5 comuns, 2 elites, 1 mini-chefe e um chefe " +
     "que destrói a arena em fases. Vença o chefe para desbloquear o próximo; " +
     "mapas liberados podem ser revisitados por recompensa menor. " +
     "<b>" + uiIco("mapa", "", "🗺") + "Exploração livre:</b> todo mapa desbloqueado também pode ser " +
@@ -18956,7 +19309,7 @@ function renderCampaignScreen() {
     "ao lado da run de nós, sem apagar sua run salva. Derrotar o chefe na " +
     "exploração rende Poeira, mas <b>não desbloqueia o próximo mapa</b>. " +
     "<b>" + uiIco("portal", "", "◆") + "EXPLORAR 2.5D (piloto):</b> o mesmo mundo em perspectiva inclinada, " +
-    "com alturas, ponte, oclusão e minimapa — progresso próprio, ao lado dos outros modos.";
+    "com alturas, ponte, oclusão e minimapa — progresso próprio, ao lado dos outros modos.</span>";
   var grid = $("campaignGrid");
   grid.innerHTML = "";
   CAMPAIGN_MAPS.forEach(function (m) {
@@ -18975,8 +19328,8 @@ function renderCampaignScreen() {
       "<span class='camp-num'>MAPA " + m.idx + " DE 15</span>" +
       "<h3>" + m.name + "</h3>" +
       "<p class='camp-boss'>" + uiIco("boss", "", "♛") + m.boss + "</p>" +
-      "<p><b>Inimigos:</b> " + m.enemies.map(function (e) { return e[0]; }).join(" · ") + "</p>" +
-      "<p><b>" + m.mechName + ".</b> " + m.mechDesc + "</p>" +
+      "<p class='camp-detail'><b>Inimigos:</b> " + m.enemies.map(function (e) { return e[0]; }).join(" · ") + "</p>" +
+      "<p class='camp-detail'><b>" + m.mechName + ".</b> " + m.mechDesc + "</p>" +
       "<div class='camp-state'>" + (locked
         ? uiIco("cadeado", "", "🔒") + "Vença o mapa " + (m.idx - 1) + " para desbloquear"
         : done ? uiIco("check", "", "✓") + "Vencido — tocar para revisitar"
@@ -19002,8 +19355,8 @@ function renderCampaignScreen() {
       var exSave = (SAVE.explore && SAVE.explore[m.idx]) || null;
       var found = exSave ? [1, 2, 4, 8, 16, 32].filter(function (bit) {
         return exSave.regions & bit; }).length : 0;
-      ex.innerHTML = uiIco("mapa", "", "🗺") + "EXPLORAR O MAPA " + m.idx +
-        "<small>Exploração livre · " + regionTotal + " regiões" +
+      ex.innerHTML = uiIco("mapa", "", "🗺") + "EXPLORAR" +
+        "<small>Mapa " + m.idx + " · exploração livre · " + regionTotal + " regiões" +
         (found ? " · " + found + "/" + regionTotal + " descobertas" : "") +
         (exSave && exSave.boss ? " · " + m.boss + " derrotado ✓" : "") + "</small>";
       (function (mapIdx) {
@@ -19023,8 +19376,8 @@ function renderCampaignScreen() {
       var ex25Save = (SAVE.explore25 && SAVE.explore25[m.idx]) || null;
       var found25 = ex25Save ? [1, 2, 4, 8, 16, 32].filter(function (bit) {
         return ex25Save.regions & bit; }).length : 0;
-      ex25.innerHTML = uiIco("portal", "", "◆") + "EXPLORAR 2.5D · MAPA " + m.idx +
-        "<small>Piloto inclinado · alturas, ponte e minimapa" +
+      ex25.innerHTML = uiIco("portal", "", "◆") + "<span class='camp-explore-label'>EXPLORAR </span>2.5D" +
+        "<small>Mapa " + m.idx + " · piloto inclinado · alturas, ponte e minimapa" +
         (found25 ? " · " + found25 + "/" + (m.idx === 4 ? 6 : regionTotal) + " regiões" : "") +
         (ex25Save && ex25Save.boss ? " · " + m.boss + " derrotado ✓" : "") + "</small>";
       (function (mapIdx) {
