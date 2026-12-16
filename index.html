@@ -2771,7 +2771,7 @@
         <output id="sfxVolOut" for="sfxVol">90%</output></div>
       <p class="audio-note">Trilha por capítulo e na luta de chefe, vento da praça e água do rio — tudo gerado por código, sem arquivo de música. Os efeitos são montados em camadas (impacto, corpo e cauda) no frame do golpe: metal e faísca no robô, impacto surdo no bicho, hum e crackle nas armas de energia. Nada toca antes do seu primeiro toque.</p>
       <div class="set-row"><span class="lab">Sprites (personagens e inimigos)</span>
-        <button type="button" id="setSpritesBtn">Novos (pixel art)</button></div>
+        <button type="button" id="setSpritesBtn">Detalhado (16/32-bit)</button></div>
       <div class="set-row"><span class="lab">Tremida de tela e clarões</span>
         <button type="button" id="setFxBtn">Normais</button></div>
       <div class="set-row"><span class="lab">Qualidade gráfica</span>
@@ -3184,7 +3184,8 @@ var shake = 0;
 /* Fase 1: opção de reduzir tremida/clarões (pausa). Começa reduzido se o
    aparelho pede menos movimento. Vale só nesta sessão, nada é salvo. */
 var SETTINGS = {
-  spritesNew: true, /* pixel art nova; classicos pelo toggle em Configuracoes */
+  spritesNew: true, /* legado: espelho de spriteStyle !== "classicos" */
+  spriteStyle: "detalhado", /* detalhado (16/32-bit) | novos | classicos */
   reducedFx: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches),
   aimIndicator: true /* indicador discreto do alvo do estilingue (debug desliga) */
 };
@@ -18385,8 +18386,12 @@ var PAL_DOUBLE = ["#2a0a08", "#5e140e", "#a01f16", "#e0382a", "#ff8a5a", "#ffd2b
 var PAL_POOF = ["#4a3421", "#7a5a38", "#a9825a", "#cfa878", "#ecd9b8", "#fff6e0"];
 var PAL_EMBER = ["#2a0f08", "#5c1e0e", "#a33a14", "#e06a1e", "#ffa03d", "#ffd166", "#fff3dd", "#ffffff"];
 function fxSlash(p, combo) {
-  if (combo % 3 === 0)
-    spawnFx("doubleSlash", p.x, p.y + 17, { scale: 0.88, angle: p.facing, fxOpts: { palette: PAL_DOUBLE } });
+  if (combo % 3 === 0) {
+    spawnFx("doubleSlash", p.x, p.y + 17, { scale: 1.02, angle: p.facing, fxOpts: { palette: PAL_DOUBLE } });
+    if (!SETTINGS.reducedFx)
+      spawnFx("dirt", p.x + Math.cos(p.facing) * 52, p.y + 26 + Math.sin(p.facing) * 20,
+        { scale: 0.8, tScale: 1.4, fps: 20 });
+  }
   else
     spawnFx("slash", p.x, p.y + 17, { scale: 1.05, angle: p.facing, flipY: combo % 2 === 0,
       fxOpts: { palette: PAL_SLASH, radius: 46 } });
@@ -18991,7 +18996,10 @@ function applySettingsFromSave() {
   setElIco($("muteIco"), AudioSys.muted ? "som_off" : "som", "♪");
   $("muteTxt").textContent = AudioSys.muted ? "MUDO" : "SOM";
   ui.mute.setAttribute("aria-label", AudioSys.muted ? "Ligar o som" : "Desligar o som");
-  SETTINGS.spritesNew = st.spritesNew !== false;
+  SETTINGS.spriteStyle = (st.spriteStyle === "novos" || st.spriteStyle === "classicos" ||
+    st.spriteStyle === "detalhado") ? st.spriteStyle
+    : (st.spritesNew === false ? "classicos" : "detalhado");
+  SETTINGS.spritesNew = SETTINGS.spriteStyle !== "classicos";
   SETTINGS.reducedFx = st.reducedFx === null
     ? !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
     : !!st.reducedFx;
@@ -19639,7 +19647,9 @@ function renderSettings() {
   $("sfxVol").value = Math.round(SAVE.settings.sfxVol * 100);
   $("sfxVolOut").textContent = Math.round(SAVE.settings.sfxVol * 100) + "%";
   $("setFxBtn").textContent = SETTINGS.reducedFx ? "Reduzidos" : "Normais";
-  $("setSpritesBtn").textContent = SETTINGS.spritesNew ? "Novos (pixel art)" : "Clássicos";
+  $("setSpritesBtn").textContent = SETTINGS.spriteStyle === "detalhado"
+    ? "Detalhado (16/32-bit)" : SETTINGS.spriteStyle === "novos"
+    ? "Novos (pixel art)" : "Clássicos";
   $("setQualitySel").value = SAVE.settings.quality || "auto";
   if (typeof syncCameraUI === "function") syncCameraUI();
   $("setTouchSizeSel").value = SAVE.settings.touchSize || "normal";
@@ -19738,7 +19748,10 @@ $("sfxVol").addEventListener("input", function () {
 });
 $("sfxVol").addEventListener("change", function () { AudioSys.coin(); });
 $("setSpritesBtn").addEventListener("click", function () {
-  SETTINGS.spritesNew = !SETTINGS.spritesNew;
+  var order = ["detalhado", "novos", "classicos"];
+  SETTINGS.spriteStyle = order[(order.indexOf(SETTINGS.spriteStyle) + 1) % 3];
+  SETTINGS.spritesNew = SETTINGS.spriteStyle !== "classicos";
+  SAVE.settings.spriteStyle = SETTINGS.spriteStyle;
   SAVE.settings.spritesNew = SETTINGS.spritesNew;
   persistSave(); renderSettings();
   if (typeof applySpritePortraits === "function") applySpritePortraits(document);
@@ -23089,30 +23102,2018 @@ SPRITE_SHEETS.firmino = "data:image/png;base64," +
   "f05xRADkTZ9aolVvSnzdAf/6O/GW2WeQFg20YO7XFpj5U2oZ2ioGnPBvtT3G0TbgQEAACgkMxXAEw+t0VcxEqb0E6N4OqeDe2x0iYAAAAAAAAA" +
   "AAAAAAAAAABgI/8/Q8LCH7tUs1cAAAAASUVORK5CYII=";
 var SPRITE_IMGS = {};
+/* ===== Estilo DETALHADO 16/32-bit (padrao) — REDESENHO =====
+   Sprites redesenhados por codigo em maior resolucao (personagem
+   celula 128, criatura celula 112): rosto/cabelo/chapeu, roupa com
+   dobras e costura, cinto/fivela, ombreira, arma detalhada, botas;
+   criaturas com anatomia por familia (olhos, chifres, escamas/pelo,
+   placas, garras, brilho). Sombreamento pintado POR FORMA (faixas
+   de luz em cada peca), nao filtro sobre os pixels antigos.
+   Gerado 1x por folha/atlas e cacheado (inimigos: LRU de 3);
+   enquanto pinta (fatias via setTimeout), a folha base desenha.
+   Toggle: Detalhado -> Novos (pixel art) -> Classicos. */
+function spriteStyle() {
+  return (typeof SETTINGS !== "undefined" && SETTINGS.spriteStyle) || "detalhado";
+}
+function spritesNewOn() { return spriteStyle() !== "classicos"; }
+
+/* ---------- cor / material ---------- */
+var DET_RGB = {};
+function dRgb(hex) {
+  var c = DET_RGB[hex];
+  if (!c) {
+    c = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16),
+         parseInt(hex.slice(5, 7), 16)];
+    DET_RGB[hex] = c;
+  }
+  return c;
+}
+function dCss(r, g, b, a) {
+  return "rgba(" + Math.max(0, Math.min(255, Math.round(r))) + "," +
+    Math.max(0, Math.min(255, Math.round(g))) + "," +
+    Math.max(0, Math.min(255, Math.round(b))) + "," +
+    (a === undefined ? 1 : a) + ")";
+}
+function dShade(hex, f, a) {
+  var c = dRgb(hex);
+  return dCss(c[0] * f, c[1] * f, c[2] * f, a);
+}
+function dMix(hexA, hexB, t, a) {
+  var A = dRgb(hexA), B = dRgb(hexB);
+  return dCss(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t,
+              A[2] + (B[2] - A[2]) * t, a);
+}
+function dHex(hex, f) {
+  var c = dRgb(hex), h = "#";
+  for (var i = 0; i < 3; i++) {
+    var v = Math.max(0, Math.min(255, Math.round(c[i] * f))).toString(16);
+    h += (v.length < 2 ? "0" : "") + v;
+  }
+  return h;
+}
+/* rampa de material 16/32-bit: fundo, sombra, base, luz, brilho */
+function dRamp(hex) {
+  return [dMix(hex, "#2a1408", 0.48), dShade(hex, 0.66), hex,
+          dMix(hex, "#fff3dd", 0.20), dMix(hex, "#fff3dd", 0.45)];
+}
+
+/* ---------- formas pintadas ---------- */
+function dPoly(g, pts) {
+  g.beginPath();
+  g.moveTo(pts[0][0], pts[0][1]);
+  for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.closePath();
+}
+function dEll(g, cx, cy, rx, ry) {
+  g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+}
+function dRR(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+/* Forma com luz pintada em faixas (alto-esquerda), AO embaixo,
+   dobras (o.folds: [x,y0,y1]) e contorno marrom. bbox=[x,y,w,h] */
+function dForm(g, pathFn, base, bbox, o) {
+  o = o || {};
+  var ramp = dRamp(base), x = bbox[0], y = bbox[1], w = bbox[2], h = bbox[3];
+  g.save();
+  pathFn(g);
+  var gr = g.createLinearGradient(x, y, x + w, y + h * 0.72);
+  if (o.flat) { gr.addColorStop(0, ramp[3]); gr.addColorStop(1, ramp[1]); }
+  else {
+    gr.addColorStop(0, ramp[4]); gr.addColorStop(0.26, ramp[3]);
+    gr.addColorStop(0.30, ramp[2]); gr.addColorStop(0.60, ramp[2]);
+    gr.addColorStop(0.64, ramp[1]); gr.addColorStop(0.86, ramp[1]);
+    gr.addColorStop(0.90, ramp[0]); gr.addColorStop(1, ramp[0]);
+  }
+  g.fillStyle = gr; g.fill();
+  g.clip();
+  var ao = g.createLinearGradient(0, y + h * 0.68, 0, y + h);
+  ao.addColorStop(0, "rgba(30,14,6,0)");
+  ao.addColorStop(1, "rgba(30,14,6," + (o.ao === undefined ? 0.30 : o.ao) + ")");
+  g.fillStyle = ao; g.fillRect(x - 2, y - 2, w + 4, h + 4);
+  if (o.folds) {
+    g.lineCap = "round";
+    for (var i = 0; i < o.folds.length; i++) {
+      var f = o.folds[i];
+      g.strokeStyle = "rgba(30,14,6,0.28)"; g.lineWidth = f[3] || 3;
+      g.beginPath(); g.moveTo(f[0], f[1]);
+      g.quadraticCurveTo(f[0] + (f[4] || 0), (f[1] + f[2]) / 2, f[0], f[2]);
+      g.stroke();
+      g.strokeStyle = "rgba(255,243,221,0.20)"; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(f[0] + 3, f[1] + 2);
+      g.quadraticCurveTo(f[0] + 3 + (f[4] || 0), (f[1] + f[2]) / 2, f[0] + 3, f[2] - 2);
+      g.stroke();
+    }
+  }
+  if (o.inside) o.inside(g);
+  g.restore();
+  if (!o.noOutline) {
+    g.save(); pathFn(g);
+    g.strokeStyle = o.outline || "rgba(34,18,9,0.92)";
+    g.lineWidth = o.lw || 3; g.lineJoin = "round"; g.stroke();
+    g.restore();
+  }
+}
+function dLine(g, pts, color, w) {
+  g.save(); g.strokeStyle = color; g.lineWidth = w || 3;
+  g.lineCap = "round"; g.lineJoin = "round";
+  g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+  g.stroke(); g.restore();
+}
+function dDot(g, x, y, r, color) {
+  g.save(); g.fillStyle = color;
+  g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore();
+}
+function dStitch(g, x0, y0, x1, y1, color) {
+  g.save(); g.strokeStyle = color || "rgba(255,243,221,0.55)";
+  g.lineWidth = 1.8; g.setLineDash([4, 3]); g.lineCap = "round";
+  g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore();
+}
+function dDiamond(g, cx, cy, w, h, color) {
+  dPoly(g, [[cx, cy - h / 2], [cx + w / 2, cy], [cx, cy + h / 2], [cx - w / 2, cy]]);
+  g.save(); g.fillStyle = color; g.fill(); g.restore();
+}
+/* olho detalhado: branco, iris, pupila, brilho, palpebra */
+function dEye(g, cx, cy, w, iris, angry) {
+  var h = w * 1.25;
+  g.save();
+  dEll(g, cx, cy, w / 2, h / 2);
+  g.fillStyle = "#fff6e8"; g.fill();
+  g.clip();
+  dDot(g, cx, cy + 1, w * 0.30, iris || "#3a2415");
+  dDot(g, cx, cy + 1, w * 0.16, "#180d06");
+  dDot(g, cx - w * 0.12, cy - h * 0.16, w * 0.11, "#ffffff");
+  g.fillStyle = "rgba(120,70,40,0.35)";
+  g.fillRect(cx - w / 2, cy - h / 2, w, h * 0.28);
+  g.restore();
+  g.save(); dEll(g, cx, cy, w / 2, h / 2);
+  g.strokeStyle = "rgba(34,18,9,0.85)"; g.lineWidth = 2; g.stroke(); g.restore();
+  if (angry) dLine(g, [[cx - w * 0.62, cy - h * 0.62], [cx + w * 0.55, cy - h * 0.38]],
+                   "rgba(34,18,9,0.9)", 3.4);
+}
+/* garra / dente curvo */
+function dClaw(g, x, y, len, ang, color) {
+  var dx = Math.cos(ang), dy = Math.sin(ang), px = -dy, py = dx;
+  dForm(g, function (gg) {
+    dPoly(gg, [[x + px * 3.4, y + py * 3.4], [x + dx * len, y + dy * len],
+               [x - px * 3.4, y - py * 3.4]]);
+  }, color || "#f0e2c8", [x - len, y - len, len * 2, len * 2], { lw: 2 });
+}
+
+/* ================= PERSONAGENS (celula 128, footY 116) ================= */
+var DET_CHARS = {
+  peao: { kind: "poncho", main: "#b93a2b", stripe: "#e8a13a", pants: "#2e4a5a",
+    skin: "#d99a68", hat: "#e8c87a", band: "#b93a2b", scarf: "#1f6f66",
+    hair: "#3a2415", boot: "#4a2c18", iris: "#4a2c14" },
+  benzedeira: { kind: "skirt", main: "#2e6b4f", stripe: "#f0e2c8", pants: "#5a4a8a",
+    skin: "#c98a5e", hat: "#f0e2c8", band: "#2e6b4f", scarf: "#d96b8a",
+    hair: "#cfcfcf", boot: "#3a2415", iris: "#3a2c1c" },
+  cacador: { kind: "poncho", slim: 1, main: "#1f5a6b", stripe: "#ffd166",
+    pants: "#4a3826", skin: "#8a5a3a", hat: "#5b3a22", band: "#ffd166",
+    scarf: "#e8a13a", hair: "#170d06", boot: "#2e1c0e", iris: "#241408" },
+  cida: { kind: "dress", main: "#5a4a8a", stripe: "#d96b8a", pants: "#4a3d73",
+    skin: "#c98a5e", hat: "#cfcfcf", band: "#d96b8a", scarf: "#d96b8a",
+    hair: "#cfcfcf", boot: "#3a2415", iris: "#3a2c1c" },
+  firmino: { kind: "vest", main: "#7a4a26", stripe: "#b93a2b", pants: "#3d4a3a",
+    skin: "#c98a5e", hat: "#8a6a3a", band: "#5a2e1e", scarf: "#b93a2b",
+    hair: "#6b5a4a", boot: "#2e1c0e", iris: "#3a2c14" }
+};
+function dMotion(anim, frame) {
+  if (anim === 0) return { ph: frame / 4 * Math.PI * 2, amp: 0,
+    bob: [0, 1.6, 2.2, 0.8][frame % 4], run: false };
+  var ph = frame / 8 * Math.PI * 2;
+  return { ph: ph, amp: anim === 2 ? 1 : 0.72,
+    bob: Math.abs(Math.cos(ph)) * (anim === 2 ? 4.6 : 3.2), run: anim === 2 };
+}
+function dBoot(g, x, y, c, dir) { /* bota: cano, pala, sola, fivela */
+  dForm(g, function (gg) {
+    dPoly(gg, [[x - 8, y - 12], [x + 8, y - 12], [x + 9, y - 2],
+               [x + 12, y + 2], [x + 12, y + 6], [x - 9, y + 6], [x - 9, y - 2]]);
+  }, c.boot, [x - 9, y - 12, 21, 18], { lw: 2.6 });
+  dLine(g, [[x - 9, y + 3.5], [x + 12, y + 3.5]], "rgba(20,10,5,0.8)", 2.4);
+  dLine(g, [[x - 6, y - 10], [x - 6, y + 1]], "rgba(255,220,170,0.35)", 2.6);
+  g.save(); g.strokeStyle = "#c9973f"; g.lineWidth = 2;
+  g.strokeRect(x + 2, y - 7.5, 5, 4.4); g.restore();
+}
+function dHand(g, x, y, skin, flip) {
+  dForm(g, function (gg) { dRR(gg, x - 6, y - 4, 12, 13, 5); },
+        skin, [x - 6, y - 4, 12, 13], { lw: 2.4 });
+  for (var i = -1; i <= 1; i++)
+    dLine(g, [[x + i * 3.6, y + 4], [x + i * 3.6, y + 8]],
+          "rgba(90,50,25,0.55)", 1.8);
+}
+function dBelt(g, x0, x1, y, h, buckle) {
+  dForm(g, function (gg) { dRR(gg, x0, y, x1 - x0, h, 3); },
+        "#4a2c18", [x0, y, x1 - x0, h], { lw: 2.4 });
+  dStitch(g, x0 + 3, y + 2.5, x1 - 3, y + 2.5, "rgba(232,200,122,0.6)");
+  dStitch(g, x0 + 3, y + h - 2.5, x1 - 3, y + h - 2.5, "rgba(232,200,122,0.6)");
+  if (buckle) {
+    var cx = (x0 + x1) / 2;
+    dForm(g, function (gg) { dRR(gg, cx - 8, y - 1.5, 16, h + 3, 3); },
+          "#c9973f", [cx - 8, y - 1.5, 16, h + 3], { lw: 2.2 });
+    dForm(g, function (gg) { dRR(gg, cx - 4.5, y + 1.5, 9, h - 3, 2); },
+          "#4a2c18", [cx - 4.5, y + 1.5, 9, h - 3], { lw: 1.6 });
+    dDot(g, cx, y + h / 2, 1.8, "#ffe9b0");
+  }
+}
+function dHat(g, c, name, cx, cy, back, sway) {
+  sway = sway || 0;
+  if (name === "benzedeira" || name === "cida") { /* lenco */
+    dForm(g, function (gg) { dRR(gg, cx - 19, cy - 15, 38, 22, 10); },
+        c.hat, [cx - 19, cy - 15, 38, 22], { lw: 2.6,
+        folds: [[cx - 9, cy - 12, cy + 4], [cx + 8, cy - 12, cy + 4]],
+        inside: function (gg) {
+          for (var i = 0; i < 7; i++)
+            dDot(gg, cx - 14 + i * 4.6, cy - 8 + (i % 2) * 5, 1.5,
+                 dShade(c.band, 0.95, 0.8));
+        } });
+    dForm(g, function (gg) { dRR(gg, cx - 20, cy + 2, 40, 7, 3); },
+          name === "benzedeira" ? c.band : c.hair,
+          [cx - 20, cy + 2, 40, 7], { lw: 2.2 });
+    dDot(g, cx + 17, cy + 5, 3.4, dShade(c.band, 0.8)); /* nozinho */
+    return;
+  }
+  var brim = name === "cacador" ? 27 : 34;
+  dForm(g, function (gg) { dEll(gg, cx + sway, cy + 3, brim, 8.5); },
+        c.hat, [cx + sway - brim, cy - 5, brim * 2, 17], { lw: 2.8,
+        inside: function (gg) { /* trama da palha */
+          gg.strokeStyle = "rgba(120,85,35,0.35)"; gg.lineWidth = 1.6;
+          for (var i = 1; i <= 3; i++) {
+            gg.beginPath();
+            gg.ellipse(cx + sway, cy + 3, brim - i * 6, 8.5 - i * 1.8,
+                       0, 0.15, Math.PI - 0.15);
+            gg.stroke();
+          }
+        } });
+  dForm(g, function (gg) {
+    dPoly(gg, [[cx - 16 + sway, cy + 3], [cx - 12 + sway, cy - 17],
+               [cx + 12 + sway, cy - 17], [cx + 16 + sway, cy + 3]]);
+  }, dHex(c.hat, 0.92), [cx - 16 + sway, cy - 17, 32, 20],
+    { lw: 2.6, folds: [[cx - 6 + sway, cy - 15, cy - 4]] });
+  dForm(g, function (gg) { dRR(gg, cx - 15 + sway, cy - 5, 30, 8, 2); },
+        c.band, [cx - 15 + sway, cy - 5, 30, 8], { lw: 2.2,
+        inside: function (gg) {
+          dDiamond(gg, cx + sway, cy - 1, 7, 6, "rgba(255,243,221,0.75)");
+        } });
+  if (name === "cacador") { /* pena com barbas */
+    var fx = cx + 14 + sway, fy = cy - 6;
+    dForm(g, function (gg) {
+      dPoly(gg, [[fx, fy + 8], [fx + 11, fy - 8], [fx + 15, fy - 4],
+                 [fx + 5, fy + 9]]);
+    }, c.stripe, [fx, fy - 15, 15, 24], { lw: 2.2 });
+    for (var i = 0; i < 3; i++)
+      dLine(g, [[fx + 3 + i * 2.6, fy + 3 - i * 3.2],
+                [fx + 9 + i * 1.2, fy + 0.6 - i * 3.2]],
+            "rgba(120,80,20,0.55)", 1.6);
+  }
+}
+function dFace(g, c, name, cx, cy, back) { /* cabeca frente/costas; cy=topo */
+  if (name === "benzedeira" || name === "cida")
+    dForm(g, function (gg) { dEll(gg, cx + 16, cy + 1, 9, 9); },
+          c.hair, [cx + 7, cy - 8, 18, 18], { lw: 2.4 });
+  for (var s = -1; s <= 1; s += 2) /* orelhas */
+    dForm(g, function (gg) { dEll(gg, cx + s * 17, cy + 17, 4.6, 6.4); },
+          c.skin, [cx + s * 17 - 5, cy + 11, 10, 13], { lw: 2.2,
+          inside: function (gg) {
+            dDot(gg, cx + s * 17, cy + 17, 2.2, "rgba(140,80,45,0.6)");
+          } });
+  if (name === "cida") for (var s2 = -1; s2 <= 1; s2 += 2)
+    dDot(g, cx + s2 * 17, cy + 25, 2.6, "#e8b84a"); /* brincos */
+  dForm(g, function (gg) { dRR(gg, cx - 17, cy, 34, 34, 11); },
+        c.skin, [cx - 17, cy, 34, 34], { lw: 2.8,
+        inside: function (gg) { /* bochechas / queixo */
+          gg.fillStyle = "rgba(200,110,70,0.20)";
+          gg.beginPath(); gg.ellipse(cx - 11, cy + 24, 5.4, 3.6, 0, 0, 7); gg.fill();
+          gg.beginPath(); gg.ellipse(cx + 11, cy + 24, 5.4, 3.6, 0, 0, 7); gg.fill();
+        } });
+  if (back) { /* cabelo atras, mechas */
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 17, cy + 2], [cx + 17, cy + 2], [cx + 16, cy + 30],
+                 [cx + 9, cy + 25], [cx + 3, cy + 31], [cx - 4, cy + 25],
+                 [cx - 10, cy + 31], [cx - 16, cy + 27]]);
+    }, c.hair, [cx - 17, cy + 2, 34, 29], { lw: 2.4,
+        folds: [[cx - 10, cy + 5, cy + 26], [cx, cy + 5, cy + 27],
+                [cx + 10, cy + 5, cy + 26]] });
+    return;
+  }
+  /* franja sob o chapeu/lenco */
+  dForm(g, function (gg) {
+    dPoly(gg, [[cx - 17, cy + 1], [cx + 17, cy + 1], [cx + 17, cy + 8],
+               [cx + 9, cy + 5], [cx + 2, cy + 9], [cx - 6, cy + 5],
+               [cx - 13, cy + 9], [cx - 17, cy + 7]]);
+  }, c.hair, [cx - 17, cy + 1, 34, 8], { lw: 2 });
+  dLine(g, [[cx - 13, cy + 13.5], [cx - 4, cy + 12.5]],
+        dShade(c.hair, 0.9), 3.4); /* sobrancelhas */
+  dLine(g, [[cx + 4, cy + 12.5], [cx + 13, cy + 13.5]],
+        dShade(c.hair, 0.9), 3.4);
+  dEye(g, cx - 8.5, cy + 18, 7.6, c.iris, false);
+  dEye(g, cx + 8.5, cy + 18, 7.6, c.iris, false);
+  dLine(g, [[cx + 1, cy + 20], [cx - 1.6, cy + 25.5], [cx + 2.4, cy + 26.5]],
+        "rgba(120,65,35,0.75)", 2.4); /* nariz */
+  if (name === "firmino") { /* barba + bigode, mechas */
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 16, cy + 20], [cx + 16, cy + 20], [cx + 13, cy + 40],
+                 [cx + 5, cy + 44], [cx - 5, cy + 44], [cx - 13, cy + 40]]);
+    }, c.hair, [cx - 16, cy + 20, 32, 24], { lw: 2.4,
+        folds: [[cx - 9, cy + 24, cy + 40], [cx - 3, cy + 25, cy + 42],
+                [cx + 4, cy + 25, cy + 42], [cx + 10, cy + 24, cy + 40]] });
+    dForm(g, function (gg) { dEll(gg, cx, cy + 27.5, 9, 3.6); },
+          dHex(c.hair, 0.82), [cx - 9, cy + 24, 18, 7], { lw: 1.8 });
+    dLine(g, [[cx - 4, cy + 31], [cx + 4, cy + 31]],
+          "rgba(90,45,30,0.9)", 2.6);
+  } else {
+    var smile = name === "benzedeira" || name === "cida";
+    g.save(); g.strokeStyle = "rgba(120,55,35,0.9)"; g.lineWidth = 2.6;
+    g.lineCap = "round"; g.beginPath();
+    if (smile) g.arc(cx, cy + 27.5, 5.4, 0.25, Math.PI - 0.25);
+    else { g.moveTo(cx - 4.4, cy + 30); g.quadraticCurveTo(cx, cy + 32.4, cx + 4.4, cy + 30); }
+    g.stroke(); g.restore();
+    if (smile) { /* rugas de sorriso */
+      dLine(g, [[cx - 13, cy + 21], [cx - 11, cy + 25]], "rgba(120,65,35,0.45)", 1.8);
+      dLine(g, [[cx + 13, cy + 21], [cx + 11, cy + 25]], "rgba(120,65,35,0.45)", 1.8);
+    }
+  }
+}
+function dScarf(g, c, name, cx, y, back, flutter) {
+  if (name === "cida") return;
+  dForm(g, function (gg) { dRR(gg, cx - 17, y, 34, 11, 5); },
+        c.scarf, [cx - 17, y, 34, 11], { lw: 2.4,
+        folds: [[cx - 8, y + 2, y + 9], [cx + 7, y + 2, y + 9]] });
+  if (back) {
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 6, y + 9], [cx + 7, y + 9], [cx + 4, y + 26 + flutter],
+                 [cx - 3, y + 24 + flutter]]);
+    }, dHex(c.scarf, 0.85), [cx - 6, y + 9, 13, 17], { lw: 2.2 });
+  } else if (name === "benzedeira") { /* terco: contas + cruz */
+    for (var i = 0; i < 9; i++) {
+      var bx = cx - 13 + i * 3.25, by = y + 13 + (4 - Math.abs(i - 4)) * 1.7;
+      dDot(g, bx, by, 2.3, "#f0e2c8");
+      dDot(g, bx - 0.7, by - 0.7, 0.8, "#ffffff");
+    }
+    dForm(g, function (gg) { dRR(gg, cx - 2, y + 20, 4.4, 13, 1.6); },
+          "#e8dcc0", [cx - 2, y + 20, 4.4, 13], { lw: 1.8 });
+    dForm(g, function (gg) { dRR(gg, cx - 6, y + 24, 12.4, 4.2, 1.6); },
+          "#e8dcc0", [cx - 6, y + 24, 12.4, 4.2], { lw: 1.8 });
+  } else { /* no + pontas com franja */
+    dDot(g, cx + 11, y + 7, 4.6, dShade(c.scarf, 0.78));
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx + 8, y + 9], [cx + 16, y + 9],
+                 [cx + 15, y + 24 + flutter], [cx + 9, y + 22 + flutter]]);
+    }, dHex(c.scarf, 0.88), [cx + 8, y + 9, 8, 15], { lw: 2.2 });
+    for (var j = 0; j < 3; j++)
+      dLine(g, [[cx + 10 + j * 2.4, y + 23 + flutter],
+                [cx + 10 + j * 2.4, y + 27 + flutter]],
+            dShade(c.scarf, 0.7), 1.8);
+  }
+}
+function dPonchoPattern(g, c, cx, y, w, back) {
+  /* faixa tecida: listras + losangos */
+  dForm(g, function (gg) { dRR(gg, cx - w / 2, y, w, 9, 2); },
+        c.stripe, [cx - w / 2, y, w, 9], { lw: 2 });
+  for (var i = 0; i < 7; i++)
+    dDiamond(g, cx - w / 2 + 6 + i * (w - 12) / 6, y + 4.5, 6.4, 6.4,
+             dShade(c.main, 0.75));
+  if (back) {
+    dDiamond(g, cx, y - 17, 20, 24, dShade(c.stripe, 0.95));
+    dDiamond(g, cx, y - 17, 11, 14, dShade(c.main, 0.7));
+    dDot(g, cx, y - 17, 2.6, "#fff3dd");
+  }
+}
+function dTorsoFront(g, c, name, cx, y, back, sway) {
+  var slim = c.slim ? 5 : 0;
+  if (c.kind === "skirt" || c.kind === "dress") {
+    var skirtCol = c.kind === "skirt" ? c.pants : c.main;
+    var hemY = y + 56, hemW = 37;
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 19, y + 12], [cx + 19, y + 12],
+                 [cx + hemW + sway, hemY], [cx - hemW + sway, hemY]]);
+    }, skirtCol, [cx - hemW, y + 12, hemW * 2, 44], { lw: 2.8,
+        folds: [[cx - 22, y + 18, hemY - 4, 3.4, -3], [cx - 8, y + 16, hemY - 3, 3.4, -1],
+                [cx + 8, y + 16, hemY - 3, 3.4, 1], [cx + 22, y + 18, hemY - 4, 3.4, 3]],
+        inside: function (gg) { /* barra bordada */
+          gg.fillStyle = dShade(skirtCol, 0.62);
+          gg.fillRect(cx - hemW - 2, hemY - 9, hemW * 2 + 4, 9);
+          for (var i = 0; i < 9; i++)
+            dDiamond(gg, cx - hemW + 8 + i * (hemW * 2 - 16) / 8 + sway * 0.6,
+                     hemY - 4.5, 6, 6, dShade(c.stripe, 0.95));
+        } });
+    if (c.kind === "dress" && !back) { /* avental com bolso e costura */
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx - 15, y + 14], [cx + 15, y + 14],
+                   [cx + 19 + sway * 0.5, hemY - 12], [cx - 19 + sway * 0.5, hemY - 12]]);
+      }, "#f0e2c8", [cx - 19, y + 14, 38, 32], { lw: 2.4,
+          folds: [[cx - 7, y + 18, hemY - 16], [cx + 7, y + 18, hemY - 16]] });
+      dStitch(g, cx - 15, y + 17, cx + 15, y + 17, "rgba(160,120,80,0.7)");
+      dForm(g, function (gg) { dRR(gg, cx - 9, y + 32, 18, 13, 3); },
+            "#e2d2ae", [cx - 9, y + 32, 18, 13], { lw: 2 });
+      dStitch(g, cx - 7, y + 34.5, cx + 7, y + 34.5, "rgba(160,120,80,0.8)");
+      dDiamond(g, cx, y + 38.5, 7, 7, dShade(c.stripe, 0.9));
+    }
+    /* blusa/xale */
+    var shawlH = c.kind === "dress" ? 19 : 24;
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 23, y], [cx + 23, y], [cx + 26, y + shawlH], [cx - 26, y + shawlH]]);
+    }, c.kind === "skirt" ? c.main : c.scarf,
+      [cx - 26, y, 52, shawlH], { lw: 2.8,
+        folds: [[cx - 14, y + 3, y + 21], [cx + 14, y + 3, y + 21]],
+        inside: function (gg) {
+          if (c.kind === "dress") for (var i = 0; i < 8; i++)
+            dDot(gg, cx - 19 + i * 5.4, y + 8 + (i % 2) * 6, 1.7,
+                 "rgba(255,243,221,0.8)");
+          else for (var j = 0; j < 8; j++)
+            dDiamond(gg, cx - 19 + j * 5.4, y + 18, 5, 5,
+                     "rgba(240,226,200,0.85)");
+        } });
+    if (c.kind === "dress") /* franja do xale */
+      for (var k = 0; k < 9; k++)
+        dLine(g, [[cx - 22 + k * 5.5, y + 19], [cx - 22 + k * 5.5, y + 25]],
+              dShade(c.scarf, 0.75), 2.2);
+    dBelt(g, cx - 20, cx + 20, y + 22, 7, false);
+    return;
+  }
+  if (c.kind === "vest") {
+    dForm(g, function (gg) { /* camisa */
+      dPoly(gg, [[cx - 23, y], [cx + 23, y], [cx + 24, y + 38], [cx - 24, y + 38]]);
+    }, "#e8dcc0", [cx - 24, y, 48, 38], { lw: 2.8,
+        folds: [[cx - 6, y + 4, y + 34], [cx + 6, y + 4, y + 34]] });
+    for (var v = -1; v <= 1; v += 2) /* colete aberto */
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + v * 23, y], [cx + v * 7, y + 3],
+                   [cx + v * 9, y + 38], [cx + v * 24, y + 38]]);
+      }, c.main, [cx + (v < 0 ? -24 : 7), y, 17, 38], { lw: 2.6,
+          folds: [[cx + v * 17, y + 5, y + 34]],
+          inside: function (gg) {
+            dStitch(gg, cx + v * 11, y + 6, cx + v * 12, y + 34,
+                    "rgba(255,233,196,0.55)");
+            dForm(gg, function (g2) { dRR(g2, cx + v * 15 - 6, y + 24, 12, 9, 2); },
+                  dHex(c.main, 0.8), [cx + v * 15 - 6, y + 24, 12, 9], { lw: 1.8 });
+          } });
+    if (back) { /* mochila de mascate detalhada */
+      dForm(g, function (gg) { dRR(gg, cx - 27, y - 6, 54, 52, 9); },
+            "#6b4426", [cx - 27, y - 6, 54, 52], { lw: 3,
+            folds: [[cx - 14, y, y + 42], [cx + 14, y, y + 42]] });
+      dForm(g, function (gg) { dRR(gg, cx - 23, y - 17, 46, 15, 7); },
+            c.scarf, [cx - 23, y - 17, 46, 15], { lw: 2.6,
+            inside: function (gg) {
+              dLine(gg, [cx - 23, y - 9], [cx + 23, y - 9],
+                    "rgba(60,20,14,0.5)", 3);
+              dLine(gg, [cx - 8, y - 17], [cx - 8, y - 2],
+                    "rgba(60,20,14,0.45)", 3.4);
+              dLine(gg, [cx + 9, y - 17], [cx + 9, y - 2],
+                    "rgba(60,20,14,0.45)", 3.4);
+            } });
+      dForm(g, function (gg) { dRR(gg, cx - 27, y - 2, 54, 13, 5); },
+            "#8a5f34", [cx - 27, y - 2, 54, 13], { lw: 2.4 });
+      for (var s = -1; s <= 1; s += 2) { /* fivelas das alças */
+        dLine(g, [[cx + s * 15, y - 2], [cx + s * 15, y + 44]],
+              "rgba(46,28,14,0.85)", 5);
+        g.save(); g.strokeStyle = "#c9973f"; g.lineWidth = 2.4;
+        g.strokeRect(cx + s * 15 - 4.5, y + 14, 9, 8); g.restore();
+        dForm(g, function (gg) { dRR(gg, cx + s * 15 - 10, y + 26, 20, 17, 4); },
+              s < 0 ? "#a97744" : "#96602f",
+              [cx + s * 15 - 10, y + 26, 20, 17], { lw: 2.2 });
+        dStitch(g, cx + s * 15 - 8, y + 29, cx + s * 15 + 8, y + 29,
+                "rgba(255,233,196,0.6)");
+      }
+      dForm(g, function (gg) { dEll(gg, cx + 21, y + 8, 8, 8); },
+            "#9aa4ac", [cx + 13, y, 16, 16], { lw: 2.2,
+            inside: function (gg) { /* panelinha */
+              dDot(gg, cx + 18, y + 5, 2.4, "rgba(255,255,255,0.8)");
+              dLine(gg, [cx + 14, y + 8], [cx + 28, y + 8],
+                    "rgba(70,80,88,0.7)", 2);
+            } });
+    }
+    if (!back) for (var b = 0; b < 3; b++) /* botoes */
+      dDot(g, cx, y + 12 + b * 10, 2.6, "#8a5a2e");
+    dBelt(g, cx - 25, cx + 25, y + 37, 9, true);
+    for (var p = -1; p <= 1; p += 2) /* alforjes */
+      dForm(g, function (gg) { dRR(gg, cx + p * 17 - 8, y + 46, 16, 13, 4); },
+            "#8a5f34", [cx + p * 17 - 8, y + 46, 16, 13], { lw: 2.2,
+            inside: function (gg) {
+              dLine(gg, [cx + p * 17 - 8, y + 51], [cx + p * 17 + 8, y + 51],
+                    "rgba(60,36,18,0.7)", 2.4);
+              dDot(gg, cx + p * 17, y + 54, 2, "#c9973f");
+            } });
+    return;
+  }
+  /* poncho */
+  var topW = 25 - slim, hemW2 = 33 - slim, hemY2 = y + 42;
+  dForm(g, function (gg) {
+    dPoly(gg, [[cx - topW, y], [cx + topW, y],
+               [cx + hemW2, hemY2], [cx - hemW2, hemY2]]);
+  }, c.main, [cx - hemW2, y, hemW2 * 2, 42], { lw: 3,
+      folds: [[cx - 20, y + 5, hemY2 - 5, 3.6, -2], [cx - 8, y + 4, hemY2 - 4, 3.6, -1],
+              [cx + 9, y + 4, hemY2 - 4, 3.6, 1], [cx + 21, y + 5, hemY2 - 5, 3.6, 2]],
+      inside: function (gg) { /* gola em V tecida */
+        if (!back) {
+          dPoly(gg, [[cx - 10, y], [cx + 10, y], [cx, y + 15]]);
+          gg.fillStyle = dShade(c.stripe, 0.9); gg.fill();
+          dPoly(gg, [[cx - 6, y], [cx + 6, y], [cx, y + 10]]);
+          gg.fillStyle = dShade(c.main, 0.62); gg.fill();
+        }
+      } });
+  dPonchoPattern(g, c, cx, hemY2 - 13, hemW2 * 2 - 6, back);
+  for (var f = 0; f < 11; f++) { /* franja fio a fio */
+    var fx = cx - hemW2 + 4 + f * (hemW2 * 2 - 8) / 10;
+    dLine(g, [[fx, hemY2], [fx + (f % 2 ? 1.6 : -1.6), hemY2 + 8]],
+          dShade(c.main, 0.6), 2.6);
+  }
+  if (name === "peao") { /* ombreira de couro + cinto sobre o poncho */
+    dForm(g, function (gg) { dEll(gg, cx - topW + 2, y + 7, 13, 10); },
+          "#6b4426", [cx - topW - 11, y - 3, 26, 20], { lw: 2.6,
+          inside: function (gg) {
+            gg.strokeStyle = "rgba(40,22,10,0.65)"; gg.lineWidth = 2.2;
+            gg.beginPath(); gg.ellipse(cx - topW + 2, y + 7, 9, 6.4, 0, 0.2, 2.9); gg.stroke();
+            gg.beginPath(); gg.ellipse(cx - topW + 2, y + 7, 5.4, 3.6, 0, 0.2, 2.9); gg.stroke();
+            dDot(gg, cx - topW - 4, y + 4, 1.9, "#c9973f");
+            dDot(gg, cx - topW + 8, y + 3, 1.9, "#c9973f");
+          } });
+    dBelt(g, cx - hemW2 + 3, cx + hemW2 - 3, y + 24, 9, true);
+    /* bainha da faca */
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx + hemW2 - 12, y + 33], [cx + hemW2 - 3, y + 33],
+                 [cx + hemW2 - 5, y + 50], [cx + hemW2 - 11, y + 50]]);
+    }, "#5b3a22", [cx + hemW2 - 12, y + 33, 9, 17], { lw: 2.2 });
+    dDot(g, cx + hemW2 - 7.5, y + 38, 1.8, "#c9973f");
+  }
+  if (name === "cacador" && !back) { /* bandoleira com cartuchos */
+    g.save();
+    dPoly(g, [[cx - topW + 2, y + 2], [cx - topW + 13, y],
+              [cx + hemW2 - 6, y + 30], [cx + hemW2 - 15, y + 33]]);
+    g.fillStyle = "#4a2c18"; g.fill();
+    g.strokeStyle = "rgba(34,18,9,0.9)"; g.lineWidth = 2.2; g.stroke();
+    g.restore();
+    for (var i2 = 0; i2 < 5; i2++) {
+      var t = i2 / 4, bx2 = cx - topW + 9 + t * (hemW2 * 2 - 26),
+          by2 = y + 5 + t * 24;
+      dForm(g, function (gg) { dRR(gg, bx2 - 2.6, by2 - 5, 5.2, 10, 2); },
+            "#c9973f", [bx2 - 2.6, by2 - 5, 5.2, 10], { lw: 1.6 });
+      dLine(g, [[bx2 - 2.6, by2 - 1], [bx2 + 2.6, by2 - 1]],
+            "rgba(90,55,20,0.8)", 1.8);
+    }
+    dBelt(g, cx - hemW2 + 4, cx + hemW2 - 4, y + 31, 8, true);
+  }
+}
+function dCharFront(g, c, name, m, back) {
+  var cx = 64, bob = m.bob, sw = Math.sin(m.ph) * m.amp;
+  var skirt = c.kind === "skirt" || c.kind === "dress";
+  /* pernas */
+  for (var s = -1; s <= 1; s += 2) {
+    var sg = s < 0 ? sw : -sw;
+    var lift = Math.max(0, sg) * 7 * m.amp;
+    var lx = cx + s * 12 + sg * 5;
+    if (skirt) {
+      dForm(g, function (gg) { dRR(gg, lx - 6, 100 - lift, 12, 10, 4); },
+            c.skin, [lx - 6, 100 - lift, 12, 10], { lw: 2.2 });
+      dBoot(g, lx, 110 - lift, c, s);
+    } else {
+      dForm(g, function (gg) {
+        dPoly(gg, [[lx - 8, 82 - bob * 0.4], [lx + 8, 82 - bob * 0.4],
+                   [lx + 7, 106 - lift], [lx - 7, 106 - lift]]);
+      }, s < 0 ? c.pants : dHex(c.pants, 0.85),
+        [lx - 8, 82 - bob * 0.4, 16, 24], { lw: 2.6,
+          folds: [[lx - 2, 86 - bob * 0.4, 102 - lift]],
+          inside: function (gg) { /* joelho / barra */
+            gg.fillStyle = "rgba(255,243,221,0.13)";
+            gg.beginPath(); gg.ellipse(lx, 94 - lift * 0.5, 6, 4.4, 0, 0, 7); gg.fill();
+            gg.fillStyle = "rgba(20,12,6,0.35)";
+            gg.fillRect(lx - 8, 101 - lift, 16, 4);
+          } });
+      dBoot(g, lx, 110 - lift, c, s);
+    }
+  }
+  /* bracos (atras do tronco nas laterais) */
+  for (var a = -1; a <= 1; a += 2) {
+    var asg = a < 0 ? -sw : sw;
+    var ax = cx + a * (c.slim ? 27 : 30), ay = 56 - bob + asg * 6;
+    var sleeve = c.kind === "vest" ? "#e8dcc0" : c.main;
+    dForm(g, function (gg) {
+      dPoly(gg, [[ax - 7, ay], [ax + 7, ay + 2],
+                 [ax + 6 + a * 2, ay + 26], [ax - 6 + a * 2, ay + 26]]);
+    }, a < 0 ? dHex(sleeve, 0.88) : sleeve, [ax - 7, ay, 14, 28],
+      { lw: 2.6, folds: [[ax, ay + 5, ay + 22]] });
+    dForm(g, function (gg) { dRR(gg, ax - 7 + a * 2, ay + 23, 14, 7, 3); },
+          c.kind === "vest" ? c.main : c.stripe,
+          [ax - 7 + a * 2, ay + 23, 14, 7], { lw: 2.2 }); /* punho */
+    dHand(g, ax + a * 2, ay + 34, c.skin, a);
+  }
+  dTorsoFront(g, c, name, cx, 50 - bob, back, sw * 3);
+  dScarf(g, c, name, cx, 45 - bob, back, Math.sin(m.ph * 2) * 1.6 * m.amp);
+  dFace(g, c, name, cx, 15 - bob, back);
+  dHat(g, c, name, cx, 17 - bob, back, sw * 1.2);
+}
+function dCharSide(g, c, name, m) {
+  var bob = m.bob, sw = Math.sin(m.ph) * m.amp, lean = m.run ? 5 : 2;
+  var skirt = c.kind === "skirt" || c.kind === "dress";
+  var cx = 62 + lean;
+  /* pernas em passada (coxa+perna) */
+  for (var s = -1; s <= 1; s += 2) {
+    var sg = s < 0 ? -sw : sw;
+    var fx = 62 + sg * 21, lift = Math.max(0, -sg) * 8 * m.amp;
+    var fy = 108 - lift, kx = 62 + sg * 11 + 4, ky = 94 - lift * 0.4;
+    if (!skirt) {
+      dLine(g, [[62, 84 - bob * 0.4], [kx, ky]],
+            dShade(s < 0 ? dHex(c.pants, 0.8) : c.pants, 1), 15);
+      dLine(g, [[kx, ky], [fx, fy - 4]],
+            dShade(s < 0 ? dHex(c.pants, 0.8) : c.pants, 1), 12);
+      dLine(g, [[62, 84 - bob * 0.4], [kx, ky], [fx, fy - 4]],
+            "rgba(255,243,221,0.16)", 4);
+    } else {
+      dLine(g, [[62, 98], [fx, fy - 2]], dShade(c.skin, 0.95), 10);
+    }
+    dBoot(g, fx, fy + 2, c, 1);
+  }
+  /* braco de tras */
+  var bax = cx - 4 + sw * 15, bay = 58 - bob;
+  dLine(g, [[cx - 6, bay], [bax, bay + 24]],
+        dShade(c.kind === "vest" ? "#d8c8a8" : dHex(c.main, 0.78), 1), 13);
+  dHand(g, bax, bay + 28, dHex(c.skin, 0.9), -1);
+  if (name === "firmino") { /* mochila perfil */
+    dForm(g, function (gg) { dRR(gg, cx - 34, 42 - bob, 24, 44, 8); },
+          "#6b4426", [cx - 34, 42 - bob, 24, 44], { lw: 2.8,
+          folds: [[cx - 24, 48 - bob, 80 - bob]] });
+    dForm(g, function (gg) { dRR(gg, cx - 32, 33 - bob, 22, 13, 6); },
+          c.scarf, [cx - 32, 33 - bob, 22, 13], { lw: 2.4 });
+    dForm(g, function (gg) { dRR(gg, cx - 31, 64 - bob, 17, 15, 4); },
+          "#a97744", [cx - 31, 64 - bob, 17, 15], { lw: 2.2 });
+    dLine(g, [[cx - 12, 46 - bob], [cx - 12, 82 - bob]],
+          "rgba(46,28,14,0.85)", 5);
+  }
+  if (name === "cacador") { /* lenco voando */
+    var fl = Math.sin(m.ph * 2) * 3 * (0.4 + m.amp);
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 8, 47 - bob], [cx - 30, 50 - bob + fl],
+                 [cx - 40, 57 - bob + fl], [cx - 31, 61 - bob + fl],
+                 [cx - 8, 58 - bob]]);
+    }, c.scarf, [cx - 38, 48 - bob, 30, 16], { lw: 2.4,
+        folds: [[cx - 24, 52 - bob + fl * 0.6, 60 - bob + fl * 0.6]] });
+  }
+  /* tronco perfil */
+  var y = 50 - bob;
+  if (skirt) {
+    var sway = -sw * 4 - (m.run ? 5 : 2);
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 16, y + 12], [cx + 16, y + 12],
+                 [cx + 24 + sway * 0.3, y + 56], [cx - 26 + sway, y + 56]]);
+    }, c.kind === "skirt" ? c.pants : c.main, [cx - 26, y + 12, 52, 44],
+      { lw: 2.8, folds: [[cx - 10, y + 18, y + 52], [cx + 6, y + 18, y + 52]] });
+    if (c.kind === "dress")
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + 4, y + 14], [cx + 16, y + 14],
+                   [cx + 22, y + 46], [cx + 8, y + 46]]);
+      }, "#f0e2c8", [cx + 4, y + 14, 18, 32], { lw: 2.2 });
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 18, y], [cx + 18, y], [cx + 19, y + 24], [cx - 19, y + 24]]);
+    }, c.kind === "skirt" ? c.main : c.scarf, [cx - 19, y, 38, 24],
+      { lw: 2.8, folds: [[cx, y + 3, y + 21]] });
+  } else if (c.kind === "vest") {
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 17, y], [cx + 17, y], [cx + 18, y + 38], [cx - 18, y + 38]]);
+    }, "#e8dcc0", [cx - 18, y, 36, 38], { lw: 2.8,
+        folds: [[cx + 4, y + 4, y + 34]] });
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx + 4, y], [cx + 17, y], [cx + 18, y + 38], [cx + 6, y + 38]]);
+    }, c.main, [cx + 4, y, 14, 38], { lw: 2.4 });
+    dBelt(g, cx - 19, cx + 19, y + 37, 9, false);
+    dForm(g, function (gg) { dRR(gg, cx + 6, y + 46, 15, 12, 4); },
+          "#8a5f34", [cx + 6, y + 46, 15, 12], { lw: 2.2 });
+  } else {
+    var slim = c.slim ? 4 : 0;
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx - 18 + slim, y], [cx + 18 - slim, y],
+                 [cx + 25 - slim, y + 42], [cx - 25 + slim, y + 42]]);
+    }, c.main, [cx - 25, y, 50, 42], { lw: 3,
+        folds: [[cx - 10, y + 5, y + 37], [cx + 8, y + 5, y + 37]] });
+    dPonchoPattern(g, c, cx, y + 29, 44 - slim * 2, false);
+    for (var f = 0; f < 8; f++) {
+      var fx2 = cx - 21 + f * 6;
+      dLine(g, [[fx2, y + 42], [fx2 - 2 - m.amp * 2, y + 50]],
+            dShade(c.main, 0.6), 2.6);
+    }
+    if (name === "peao") {
+      dForm(g, function (gg) { dEll(gg, cx + 12, y + 7, 11, 9); },
+            "#6b4426", [cx + 1, y - 2, 22, 18], { lw: 2.4 });
+      dBelt(g, cx - 23, cx + 23, y + 24, 9, false);
+    }
+    if (name === "cacador") dBelt(g, cx - 22, cx + 22, y + 31, 8, false);
+  }
+  /* braco da frente */
+  var fax = cx + 8 - sw * 15, fay = 58 - bob;
+  dLine(g, [[cx + 10, fay], [fax, fay + 24]],
+        dShade(c.kind === "vest" ? "#e8dcc0" : c.main, 1), 14);
+  dLine(g, [[cx + 10, fay], [fax, fay + 24]], "rgba(255,243,221,0.18)", 4);
+  dDot(g, fax, fay + 22, 5.2, dShade(c.kind === "vest" ? c.main : c.stripe, 1));
+  dHand(g, fax, fay + 29, c.skin, 1);
+  /* pescoco/lenco + cabeca perfil */
+  if (name !== "cida")
+    dForm(g, function (gg) { dRR(gg, cx - 13, 45 - bob, 28, 11, 5); },
+          c.scarf, [cx - 13, 45 - bob, 28, 11], { lw: 2.4 });
+  var hy = 15 - bob, hx = cx - 14;
+  if (name === "benzedeira" || name === "cida")
+    dForm(g, function (gg) { dEll(gg, hx - 3, hy + 6, 10, 10); },
+          c.hair, [hx - 13, hy - 4, 20, 20], { lw: 2.4 });
+  dForm(g, function (gg) { dRR(gg, hx, hy, 32, 34, 11); },
+        c.skin, [hx, hy, 32, 34], { lw: 2.8 });
+  dForm(g, function (gg) { /* nariz */
+    dPoly(gg, [[hx + 29, hy + 17], [hx + 37, hy + 22], [hx + 29, hy + 25]]);
+  }, c.skin, [hx + 29, hy + 17, 8, 8], { lw: 2.2 });
+  dForm(g, function (gg) { /* cabelo atras da cabeca */
+    dPoly(gg, [[hx, hy + 1], [hx + 20, hy + 1], [hx + 14, hy + 8],
+               [hx + 8, hy + 6], [hx + 6, hy + 26], [hx, hy + 28]]);
+  }, c.hair, [hx, hy + 1, 20, 27], { lw: 2.2,
+      folds: [[hx + 5, hy + 8, hy + 24]] });
+  dLine(g, [[hx + 19, hy + 13], [hx + 28, hy + 14]], dShade(c.hair, 0.9), 3.4);
+  dEye(g, hx + 23, hy + 18, 7.2, c.iris, false);
+  dDot(g, hx + 10, hy + 19, 4.4, dShade(c.skin, 0.92)); /* orelha */
+  dDot(g, hx + 10, hy + 19, 2, "rgba(140,80,45,0.6)");
+  if (name === "cida") dDot(g, hx + 10, hy + 26, 2.6, "#e8b84a");
+  if (name === "firmino") {
+    dForm(g, function (gg) {
+      dPoly(gg, [[hx + 18, hy + 23], [hx + 33, hy + 23],
+                 [hx + 30, hy + 42], [hx + 20, hy + 40]]);
+    }, c.hair, [hx + 18, hy + 23, 15, 19], { lw: 2.4,
+        folds: [[hx + 23, hy + 26, hy + 38], [hx + 28, hy + 26, hy + 38]] });
+  } else {
+    dLine(g, [[hx + 24, hy + 29], [hx + 30, hy + 28.4]],
+          "rgba(120,55,35,0.9)", 2.6);
+  }
+  dHat(g, c, name, cx + 1, 17 - bob, false, 0);
+}
+function paintDetailedChar(g, id, dir, anim, frame) {
+  var c = DET_CHARS[id] || DET_CHARS.peao;
+  var m = dMotion(anim, frame);
+  g.save(); g.translate(1.3, 7); g.scale(0.98, 0.94); /* margem da celula */
+  if (dir === 0) dCharFront(g, c, id, m, false);
+  else if (dir === 2) dCharFront(g, c, id, m, true);
+  else if (dir === 1) dCharSide(g, c, id, m);
+  else { /* W = espelho de E */
+    g.save(); g.translate(128, 0); g.scale(-1, 1);
+    dCharSide(g, c, id, m); g.restore();
+  }
+  g.restore();
+}
+
+/* ================= CRIATURAS (celula 112, footY 100) ================= */
+/* DET_ENEMY[key] = [forma, categoria, seed, "tracos",
+   [corpo, cabeca, barriga, acento, brilho, elemento, olho]] */
+function dPal(data) {
+  var c = data[4];
+  return { body: c[0], head: c[1], belly: c[2], accent: c[3], glow: c[4],
+           el: c[5], eye: c[6], dark: dHex(c[0], 0.62),
+           darker: dHex(c[0], 0.42), light: dHex(c[0], 1.22) };
+}
+function dFeats(data) {
+  var f = {}, list = (data[3] || "").split(" ");
+  for (var i = 0; i < list.length; i++) if (list[i]) f[list[i]] = 1;
+  return f;
+}
+function dPattern(g, pal, feats, x, y, w, h, sd) {
+  g.save();
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  var c = dShade(pal.body, 0.72, 0.55), i;
+  if (feats.stripes) {
+    g.fillStyle = c;
+    for (i = 0; i < 4; i++) {
+      g.save(); g.translate(x + 4 + i * w / 3.4, y);
+      g.rotate(0.22); g.fillRect(-2.6, -4, 5.2, h + 8); g.restore();
+    }
+  } else if (feats.spots) {
+    for (i = 0; i < 8; i++) {
+      var px = x + 4 + ((sd >> (i * 3)) % Math.max(6, w - 10));
+      var py = y + 4 + ((sd >> (i * 2 + 1)) % Math.max(6, h - 10));
+      dDot(g, px, py, 2.6 + (i % 3), c);
+    }
+  } else if (feats.rings) {
+    g.strokeStyle = c; g.lineWidth = 3.4;
+    g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.30, h * 0.32, 0, 0, 7);
+    g.stroke();
+    g.strokeStyle = dShade(pal.glow, 1, 0.5); g.lineWidth = 2;
+    g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.17, h * 0.18, 0, 0, 7);
+    g.stroke();
+  }
+  if (feats.spores) {
+    for (i = 0; i < 7; i++) {
+      var sx = x + 5 + ((sd >> (i * 3 + 2)) % Math.max(6, w - 12));
+      var sy = y + 5 + ((sd >> (i * 2)) % Math.max(6, h - 12));
+      dDot(g, sx, sy, 3.4, dShade(pal.glow, 1, 0.85));
+      dDot(g, sx - 1.1, sy - 1.1, 1.3, "#ffffff");
+    }
+  }
+  g.restore();
+}
+/* escamas: fileiras de arcos */
+function dScales(g, pal, x, y, w, h) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.strokeStyle = "rgba(24,14,8,0.34)"; g.lineWidth = 2;
+  for (var r = 0; r < Math.ceil(h / 7); r++)
+    for (var i = 0; i < Math.ceil(w / 9); i++) {
+      g.beginPath();
+      g.arc(x + i * 9 + (r % 2) * 4.5, y + r * 7, 5.2, 0.15, Math.PI - 0.15);
+      g.stroke();
+    }
+  g.strokeStyle = "rgba(255,243,221,0.20)";
+  for (var r2 = 0; r2 < Math.ceil(h / 7); r2++)
+    for (var j = 0; j < Math.ceil(w / 9); j++) {
+      g.beginPath();
+      g.arc(x + j * 9 + (r2 % 2) * 4.5, y + r2 * 7 - 1.6, 5.2, 0.4, 2.2);
+      g.stroke();
+    }
+  g.restore();
+}
+/* pelo: tufos triangulares ao longo de uma borda */
+function dFur(g, x0, y0, x1, y1, n, len, color, dirY) {
+  for (var i = 0; i < n; i++) {
+    var t = n === 1 ? 0.5 : i / (n - 1);
+    var x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    dPoly(g, [[x - 4, y], [x + 4, y], [x + (i % 2 ? 1.6 : -1.6),
+              y + len * (dirY || 1)]]);
+    g.save(); g.fillStyle = color; g.fill(); g.restore();
+  }
+}
+function dPlates(g, pal, x, y, w, rows, rh) {
+  for (var i = 0; i < rows; i++) {
+    var py = y + i * rh;
+    dForm(g, function (gg) { dRR(gg, x + i * 1.5, py, w - i * 3, rh + 3, 4); },
+          pal.accent, [x, py, w, rh + 3], { lw: 2.4 });
+    dDot(g, x + 6, py + rh / 2, 1.9, "rgba(255,255,255,0.75)");
+    dDot(g, x + w - 6, py + rh / 2, 1.9, "rgba(30,20,14,0.6)");
+    dLine(g, [[x + 4, py + 2.4], [x + w - 4, py + 2.4]],
+          "rgba(255,255,255,0.4)", 2);
+  }
+}
+function dHeadgear(g, pal, feats, cx, top, w, back) {
+  var i, dx;
+  if (feats.crown) {
+    for (i = 0; i < 4; i++) {
+      var px = cx - w / 2 + i * w / 3;
+      dForm(g, function (gg) {
+        dPoly(gg, [[px, top + 2], [px + w / 6, top - 11], [px + w / 3, top + 2]]);
+      }, "#e8a13a", [px, top - 13, w / 3, 15], { lw: 2.2 });
+      dDot(g, px + w / 6, top - 11, 2.6, "#ffd166");
+    }
+    dForm(g, function (gg) { dRR(gg, cx - w / 2, top, w, 9, 3); },
+          "#ffd166", [cx - w / 2, top, w, 9], { lw: 2.4 });
+    dDiamond(g, cx, top + 4.5, 8, 7, pal.accent);
+    dDot(g, cx - w / 3, top + 4.5, 2.2, pal.glow);
+    dDot(g, cx + w / 3, top + 4.5, 2.2, pal.glow);
+  } else if (feats.crystals) {
+    [-11, 0, 11].forEach(function (ox, k) {
+      var hh = k === 1 ? 15 : 12;
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + ox - 5, top + 6], [cx + ox, top - hh],
+                   [cx + ox + 5, top + 6], [cx + ox, top + 1]]);
+      }, pal.glow, [cx + ox - 5, top - hh, 10, hh + 6], { lw: 2.2 });
+      dLine(g, [[cx + ox, top - hh + 3], [cx + ox, top + 3]],
+            "rgba(255,255,255,0.75)", 2);
+    });
+  } else if (feats.flames) {
+    [-12, -4, 4, 12].forEach(function (ox, k) {
+      var hh = 11 + (k % 2) * 4;
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + ox - 5, top + 7], [cx + ox - 1, top - hh * 0.5],
+                   [cx + ox + 3, top - hh], [cx + ox + 5, top + 7]]);
+      }, k % 2 ? pal.accent : pal.glow, [cx + ox - 5, top - hh, 10, hh + 7],
+        { lw: 2 });
+      dDot(g, cx + ox, top + 1, 2.4, "rgba(255,246,220,0.9)");
+    });
+  } else if (feats.leaves) {
+    for (i = 0; i < 5; i++) {
+      dx = -14 + i * 7;
+      dForm(g, function (gg) {
+        dEll(gg, cx + dx, top - 3 - (i % 2) * 4, 7, 5.4);
+      }, i % 2 ? pal.accent : pal.glow, [cx + dx - 7, top - 12, 14, 12],
+        { lw: 2 });
+      dLine(g, [[cx + dx - 5, top - 1 - (i % 2) * 4],
+                [cx + dx + 5, top - 5 - (i % 2) * 4]],
+            "rgba(24,40,20,0.5)", 1.8);
+    }
+  } else if (feats.horns) {
+    for (var s = -1; s <= 1; s += 2) {
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + s * (w / 2 - 2), top + 8],
+                   [cx + s * (w / 2 + 11), top - 11],
+                   [cx + s * (w / 2 + 3), top + 1],
+                   [cx + s * (w / 2 - 6), top - 2]]);
+      }, "#f0e2c8", [cx + s * w / 2 - 12, top - 13, 24, 21], { lw: 2.4 });
+      dLine(g, [[cx + s * (w / 2 + 1), top + 2], [cx + s * (w / 2 + 6), top - 6]],
+            "rgba(140,110,70,0.65)", 2.2);
+      dLine(g, [[cx + s * (w / 2 - 2), top + 5], [cx + s * (w / 2 + 3), top - 2]],
+            "rgba(140,110,70,0.5)", 2);
+    }
+  } else if (feats.antenna) {
+    for (var s2 = -1; s2 <= 1; s2 += 2) {
+      dLine(g, [[cx + s2 * 8, top + 3], [cx + s2 * 15, top - 9.6]],
+            pal.darker, 3.4);
+      dDot(g, cx + s2 * 15, top - 10, 3.6, dShade(s2 < 0 ? pal.glow : pal.accent, 1, 0.35));
+      dDot(g, cx + s2 * 15, top - 10, 3.2, s2 < 0 ? pal.glow : pal.accent);
+      dDot(g, cx + s2 * 15 - 1.2, top - 12.4, 1.3, "#ffffff");
+    }
+  } else if (feats.ears) {
+    for (var s3 = -1; s3 <= 1; s3 += 2) {
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + s3 * (w / 2 - 6), top + 6],
+                   [cx + s3 * (w / 2 - 2), top - 10.5],
+                   [cx + s3 * (w / 2 + 4), top + 4]]);
+      }, pal.dark, [cx + s3 * w / 2 - 8, top - 13, 16, 19], { lw: 2.4 });
+      dPoly(g, [[cx + s3 * (w / 2 - 3), top + 2],
+                [cx + s3 * (w / 2 - 1), top - 7],
+                [cx + s3 * (w / 2 + 1), top + 2]]);
+      g.save(); g.fillStyle = dShade(pal.belly, 0.9); g.fill(); g.restore();
+    }
+  } else if (feats.crest) {
+    for (i = 0; i < 4; i++) {
+      dx = -13 + i * 8.6;
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + dx - 4.4, top + 5], [cx + dx, top - 10 - (i === 1 || i === 2 ? 2.4 : 0)],
+                   [cx + dx + 4.4, top + 5]]);
+      }, pal.accent, [cx + dx - 4.4, top - 15, 8.8, 20], { lw: 2.2 });
+    }
+  } else if (feats.hood) {
+    dForm(g, function (gg) { dEll(gg, cx, top + 5, w / 2 + 5, 13); },
+          pal.dark, [cx - w / 2 - 5, top - 8, w + 10, 26], { lw: 2.6,
+          folds: [[cx - 10, top - 4, top + 12], [cx + 10, top - 4, top + 12]] });
+  }
+  if (feats.halo) {
+    g.save(); g.strokeStyle = dShade(pal.glow, 1, 0.85); g.lineWidth = 3.4;
+    g.beginPath(); g.ellipse(cx, top - 10, 17, 5, 0, 0, 7); g.stroke();
+    g.strokeStyle = "rgba(255,255,255,0.7)"; g.lineWidth = 1.6;
+    g.beginPath(); g.ellipse(cx, top - 11, 17, 5, 0, Math.PI, Math.PI * 1.7);
+    g.stroke(); g.restore();
+  }
+}
+function dWeapon(g, pal, feats, x, y, side, atk) {
+  var lift = atk === 1 ? -9 : atk === 2 ? 7 : 0;
+  if (feats.gun || feats.longgun) {
+    var ln = feats.longgun ? 27 : 21;
+    dForm(g, function (gg) { dRR(gg, side > 0 ? x : x - ln, y + lift - 3, ln, 7, 2.4); },
+          "#3a2e28", [side > 0 ? x : x - ln, y + lift - 3, ln, 7], { lw: 2.2 });
+    dForm(g, function (gg) {
+      dRR(gg, x + side * (ln - 7) - 3, y + lift - 7, 7, 5, 2);
+    }, pal.glow, [x + side * (ln - 7) - 3, y + lift - 7, 7, 5], { lw: 1.8 });
+    dForm(g, function (gg) { dRR(gg, x + side * 5 - 3, y + lift + 3, 6, 11, 2); },
+          pal.dark, [x + side * 5 - 3, y + lift + 3, 6, 11], { lw: 2 });
+    dLine(g, [[x + side * 3, y + lift - 1], [x + side * (ln - 3), y + lift - 1]],
+          "rgba(255,255,255,0.35)", 2);
+    dDot(g, x + side * 11, y + lift - 5.4, 2, pal.el);
+  } else if (feats.blade) {
+    var tipX = x + side * 24, tipY = y - 17 + lift;
+    dForm(g, function (gg) {
+      dPoly(gg, [[x, y + 8 + lift], [tipX, tipY], [x + side * 6, y + 1 + lift]]);
+    }, "#dfe6ea", [Math.min(x, tipX), tipY, 26, 26], { lw: 2.2 });
+    dLine(g, [[x + side * 3, y + 4 + lift], [tipX - side * 3, tipY + 3]],
+          "rgba(120,140,150,0.8)", 2.2); /* sulco da lamina */
+    dLine(g, [[x - side * 2, y + 10 + lift], [x + side * 8, y - 1 + lift]],
+          "#c9973f", 4.4); /* guarda */
+    dLine(g, [[x - side * 6, y + 13 + lift], [x, y + 7 + lift]], "#5b3a22", 5.4);
+  } else if (feats.staff || feats.cross) {
+    dLine(g, [[x, y + 22], [x + side * 5, y - 24 + lift]], "#5b3a22", 5);
+    dLine(g, [[x + side * 1, y + 14], [x + side * 4, y - 16 + lift]],
+          "rgba(255,220,170,0.4)", 2);
+    if (feats.cross) {
+      dForm(g, function (gg) { dRR(gg, x + side * 5 - 3.4, y - 36 + lift, 6.8, 19, 2); },
+            "#f0e2c8", [x + side * 5 - 3.4, y - 36 + lift, 6.8, 19], { lw: 2 });
+      dForm(g, function (gg) { dRR(gg, x + side * 5 - 9, y - 31 + lift, 18, 6, 2); },
+            "#f0e2c8", [x + side * 5 - 9, y - 31 + lift, 18, 6], { lw: 2 });
+      dDot(g, x + side * 5, y - 28 + lift, 2.6, pal.glow);
+    } else {
+      dDot(g, x + side * 5, y - 26 + lift, 10, dShade(pal.glow, 1, 0.30));
+      dForm(g, function (gg) { dEll(gg, x + side * 5, y - 26 + lift, 7.4, 7.4); },
+            pal.glow, [x + side * 5 - 7.4, y - 33.4 + lift, 14.8, 14.8], { lw: 2.2 });
+      dDot(g, x + side * 5 - 2.4, y - 29 + lift, 2.4, "#ffffff");
+      dDiamond(g, x + side * 5, y - 26 + lift, 6, 9, "rgba(255,255,255,0.55)");
+    }
+  } else if (feats.shield) {
+    dForm(g, function (gg) {
+      dPoly(gg, [[x, y - 14], [x + side * 19, y - 11], [x + side * 17, y + 14],
+                 [x + side * 8, y + 24], [x, y + 14]]);
+    }, pal.accent, [Math.min(x, x + side * 19), y - 14, 19, 38], { lw: 2.6 });
+    dForm(g, function (gg) {
+      dPoly(gg, [[x + side * 3, y - 9], [x + side * 15, y - 7],
+                 [x + side * 14, y + 12], [x + side * 8, y + 19],
+                 [x + side * 3, y + 11]]);
+    }, dHex(pal.accent, 1.18), [Math.min(x, x + side * 15), y - 9, 15, 28],
+      { lw: 2 });
+    dDot(g, x + side * 8.6, y + 2, 4.6, pal.glow);
+    dDot(g, x + side * 8.6, y + 2, 2.2, "#ffffff");
+    dDot(g, x + side * 4, y - 7, 1.8, "rgba(255,255,255,0.8)");
+    dDot(g, x + side * 14, y - 5, 1.8, "rgba(255,255,255,0.8)");
+  } else if (feats.horn) {
+    dForm(g, function (gg) {
+      dPoly(gg, [[x, y + lift], [x + side * 26, y - 10 + lift],
+                 [x + side * 26, y + 12 + lift]]);
+    }, "#e8c87a", [Math.min(x, x + side * 26), y - 10 + lift, 26, 22], { lw: 2.4 });
+    dForm(g, function (gg) { dEll(gg, x + side * 25, y + 1 + lift, 5, 11.4); },
+          "#c9a45c", [x + side * 25 - 5, y - 10.4 + lift, 10, 22.8], { lw: 2.2 });
+    dLine(g, [[x + side * 8, y - 2 + lift], [x + side * 8, y + 5 + lift]],
+          "rgba(140,100,50,0.7)", 2.4);
+  } else if (feats.claw) {
+    for (var i = 0; i < 3; i++)
+      dClaw(g, x, y - 4 + i * 6, 15, (side > 0 ? -0.5 : Math.PI + 0.5) + i * 0.42 * side,
+            "#f0e2c8");
+  } else if (feats.pack) {
+    dForm(g, function (gg) { dRR(gg, x - 4, y - 8, 19, 23, 5); },
+          pal.accent, [x - 4, y - 8, 19, 23], { lw: 2.4,
+          folds: [[x + 5, y - 4, y + 12]] });
+    dForm(g, function (gg) { dEll(gg, x + 5.5, y - 13, 6.4, 6.4); },
+          pal.glow, [x - 1, y - 19.4, 12.8, 12.8], { lw: 2 });
+    dLine(g, [[x + 1, y - 19], [x + 10, y - 7]], "rgba(60,40,20,0.8)", 2.4);
+  } else if (feats.drill) {
+    dForm(g, function (gg) {
+      dPoly(gg, [[x, y - 6 + lift], [x + side * 29, y + 3 + lift],
+                 [x, y + 12 + lift]]);
+    }, "#b9c4cc", [Math.min(x, x + side * 29), y - 6 + lift, 29, 18], { lw: 2.4 });
+    for (var j = 0; j < 3; j++)
+      dLine(g, [[x + side * (7 + j * 7), y - 2 + lift + j],
+                [x + side * (11 + j * 7), y + 8 + lift - j]],
+            "rgba(70,85,95,0.8)", 2.6);
+  } else if (feats.lantern) {
+    dLine(g, [[x, y - 12 + lift], [x + side * 6, y - 4 + lift]], pal.darker, 3);
+    dForm(g, function (gg) { dRR(gg, x + side * 6 - 6, y - 4 + lift, 12, 17, 3); },
+          "#3a2a1c", [x + side * 6 - 6, y - 4 + lift, 12, 17], { lw: 2.2 });
+    dDot(g, x + side * 6, y + 4.5 + lift, 6.4, dShade(pal.glow, 1, 0.4));
+    dForm(g, function (gg) { dRR(gg, x + side * 6 - 3.4, y + lift, 6.8, 10, 2); },
+          pal.glow, [x + side * 6 - 3.4, y + lift, 6.8, 10], { lw: 1.6 });
+  } else if (feats.key) {
+    g.save(); g.strokeStyle = "#ffd166"; g.lineWidth = 4.4;
+    g.beginPath(); g.arc(x + 2, y - 10 + lift, 7, 0, 7); g.stroke(); g.restore();
+    dLine(g, [[x + 5, y - 4 + lift], [x + 5, y + 18 + lift]], "#ffd166", 4.4);
+    dLine(g, [[x + 5, y + 12 + lift], [x + 13, y + 12 + lift]], "#ffd166", 4);
+    dLine(g, [[x + 5, y + 18 + lift], [x + 11, y + 18 + lift]], "#ffd166", 4);
+  } else if (feats.scroll) {
+    dForm(g, function (gg) { dRR(gg, x - 3, y - 8 + lift, 17, 24, 4); },
+          "#f0e2c8", [x - 3, y - 8 + lift, 17, 24], { lw: 2.2 });
+    dForm(g, function (gg) { dRR(gg, x - 3, y - 8 + lift, 17, 6, 3); },
+          pal.accent, [x - 3, y - 8 + lift, 17, 6], { lw: 2 });
+    for (var k = 0; k < 3; k++)
+      dLine(g, [[x + 1, y + 3 + k * 5 + lift], [x + 10, y + 3 + k * 5 + lift]],
+            "rgba(90,70,50,0.75)", 2);
+  } else if (feats.spit) {
+    dDot(g, x + side * 6, y + lift, 8.6, dShade(pal.el, 1, 0.35));
+    dForm(g, function (gg) { dEll(gg, x + side * 6, y + lift, 6.4, 6.4); },
+          pal.el, [x + side * 6 - 6.4, y - 6.4 + lift, 12.8, 12.8], { lw: 2 });
+    dDot(g, x + side * 6 - 2, y - 2.4 + lift, 2.2, "#ffffff");
+  }
+}
+function dCreatureFace(g, pal, feats, cx, cy, w, back) {
+  if (back) return;
+  if (feats.manyeyes) {
+    [[-11, -3], [0, -6], [11, -3], [-6, 5], [6, 5]].forEach(function (o) {
+      dDot(g, cx + o[0], cy + o[1], 4.6, pal.eye);
+      dDot(g, cx + o[0], cy + o[1], 2.1, "#180d06");
+      dDot(g, cx + o[0] - 1.4, cy + o[1] - 1.6, 1.2, "#ffffff");
+    });
+  } else if (feats.lantern) {
+    dDot(g, cx, cy, 11, dShade(pal.glow, 1, 0.35));
+    dForm(g, function (gg) { dEll(gg, cx, cy, 8.6, 8.6); },
+          pal.glow, [cx - 8.6, cy - 8.6, 17.2, 17.2], { lw: 2.4 });
+    dDot(g, cx, cy + 1, 4, "#180d06");
+    dDot(g, cx - 2.6, cy - 3, 1.9, "#ffffff");
+  } else {
+    dEye(g, cx - w * 0.30, cy, 8.6, pal.eye, true);
+    dEye(g, cx + w * 0.30, cy, 8.6, pal.eye, true);
+  }
+  /* boca + presas */
+  var my = cy + 11;
+  dForm(g, function (gg) { dRR(gg, cx - 9, my - 2, 18, 7, 3.4); },
+        "#2a140c", [cx - 9, my - 2, 18, 7], { lw: 2 });
+  if (feats.fangs || feats.claw || feats.horns) {
+    dClaw(g, cx - 6, my + 1, 8, Math.PI / 2 + 0.16, "#ffffff");
+    dClaw(g, cx + 6, my + 1, 8, Math.PI / 2 - 0.16, "#ffffff");
+    dClaw(g, cx - 2.4, my + 4.4, 5.4, -Math.PI / 2, "#f0e2c8");
+    dClaw(g, cx + 2.4, my + 4.4, 5.4, -Math.PI / 2, "#f0e2c8");
+  } else {
+    dLine(g, [[cx - 6, my + 1.4], [cx + 6, my + 1.4]],
+          "rgba(255,243,221,0.75)", 2.2);
+  }
+}
+function dTrim(g, pal, feats, x, y, w) {
+  if (!feats.trim) return;
+  dForm(g, function (gg) { dRR(gg, x, y, w, 5.4, 2.6); },
+        "#ffd166", [x, y, w, 5.4], { lw: 2 });
+  dDiamond(g, x + w / 2, y + 2.7, 8, 8, pal.glow);
+}
+function dEMotion(anim, frame) {
+  if (anim === 1) {
+    var ph = frame / 4 * Math.PI * 2;
+    return { bob: Math.abs(Math.sin(ph)) * 4.6, sw: Math.sin(ph), atk: 0, ph: ph };
+  }
+  if (anim === 2) return { bob: frame === 0 ? 3 : -2, sw: 0,
+                           atk: frame === 0 ? 1 : 2, ph: 0 };
+  return { bob: Math.sin(frame / 2 * Math.PI * 2) * 1.8, sw: 0, atk: 0,
+           ph: frame / 2 * Math.PI * 2 };
+}
+function dBiped(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var bulk = feats.bulk ? 6 : 0;
+  if (dir === 1) { /* perfil */
+    var cx = 50 + (m.atk === 2 ? 7 : m.atk === 1 ? -4 : 0);
+    for (var s = -1; s <= 1; s += 2) {
+      var lx = cx + m.sw * 13 * s, lift = Math.max(0, m.sw * s) * 6;
+      dLine(g, [[cx, 72 - m.bob], [lx, 92 - lift]],
+            s < 0 ? pal.darker : pal.dark, 13);
+      dForm(g, function (gg) { dRR(gg, lx - 4, 90 - lift, 17, 8, 3.4); },
+            pal.darker, [lx - 4, 90 - lift, 17, 8], { lw: 2.4 });
+      dClaw(g, lx + 12, 95 - lift, 7, 0.25, "#f0e2c8");
+    }
+    if (feats.cape)
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx - 12, 30 - m.bob], [cx - 34, 84], [cx - 12, 88],
+                   [cx - 4, 38 - m.bob]]);
+      }, dHex(pal.accent, 0.72), [cx - 34, 30 - m.bob, 30, 58], { lw: 2.6,
+          folds: [[cx - 20, 40 - m.bob, 80]] });
+    if (feats.wings) {
+      var flap = Math.sin(m.ph * 2) * 7;
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx - 8, 38 - m.bob], [cx - 40, 14 - m.bob - flap],
+                   [cx - 26, 34 - m.bob - flap * 0.5], [cx - 34, 46 - m.bob],
+                   [cx - 6, 50 - m.bob]]);
+      }, pal.dark, [cx - 40, 10 - m.bob, 36, 42], { lw: 2.6 });
+    }
+    if (feats.pack)
+      dForm(g, function (gg) { dRR(gg, cx - 28, 38 - m.bob, 18, 30, 6); },
+            dHex(pal.accent, 0.8), [cx - 28, 38 - m.bob, 18, 30], { lw: 2.6 });
+    dForm(g, function (gg) { dRR(gg, cx - 17 - bulk / 2, 36 - m.bob, 34 + bulk, 40, 11); },
+          pal.body, [cx - 17 - bulk / 2, 36 - m.bob, 34 + bulk, 40], { lw: 3,
+          folds: [[cx - 6, 42 - m.bob, 70 - m.bob]],
+          inside: function (gg) {
+            dPattern(gg, pal, feats, cx - 14, 44 - m.bob, 28, 26, sd);
+            if (feats.plates) dPlates(gg, pal, cx - 14, 40 - m.bob, 30, 2, 11);
+          } });
+    dTrim(g, pal, feats, cx - 17 - bulk / 2, 69 - m.bob, 34 + bulk);
+    dLine(g, [[cx - 12, 44 - m.bob], [cx - 16, 66 - m.bob + m.sw * 5]],
+          pal.dark, 12);
+    dDot(g, cx - 16, 69 - m.bob + m.sw * 5, 6.4, pal.belly);
+    var hy = 17 - m.bob * 0.55 + (m.atk === 1 ? 4 : 0);
+    dForm(g, function (gg) { dRR(gg, cx - 6, hy, 34, 32, 11); },
+          pal.head, [cx - 6, hy, 34, 32], { lw: 3 });
+    dForm(g, function (gg) { dRR(gg, cx + 17, hy + 17, 13, 12, 5); },
+          pal.belly, [cx + 17, hy + 17, 13, 12], { lw: 2.4 });
+    dDot(g, cx + 29, hy + 21, 2.2, pal.darker);
+    dClaw(g, cx + 27, hy + 27, 7, Math.PI / 2, "#ffffff");
+    dEye(g, cx + 15, hy + 14, 8.6, pal.eye, true);
+    dHeadgear(g, pal, feats, cx + 10, hy, 30, false);
+    var ay = 44 - m.bob - m.sw * 5 - (m.atk ? 9 : 0);
+    dLine(g, [[cx + 12, ay], [cx + 20, ay + 24]], pal.body, 13);
+    dDot(g, cx + 21, ay + 27, 7, pal.belly);
+    dWeapon(g, pal, feats, cx + 24, ay + 24, 1, m.atk);
+    return;
+  }
+  var back = dir === 2, cx2 = 56;
+  for (var s2 = -1; s2 <= 1; s2 += 2) {
+    var lx2 = cx2 + s2 * 13 + m.sw * 8 * s2;
+    var lift2 = Math.max(0, m.sw * s2) * 6;
+    dForm(g, function (gg) { dRR(gg, lx2 - 7.4, 70 - m.bob, 14.8, 24 - lift2, 6); },
+          s2 < 0 ? pal.dark : pal.darker, [lx2 - 7.4, 70 - m.bob, 14.8, 24],
+      { lw: 2.6, folds: [[lx2, 74 - m.bob, 88 - lift2]] });
+    dForm(g, function (gg) { dRR(gg, lx2 - 9, 90 - lift2, 19, 9, 4); },
+          pal.darker, [lx2 - 9, 90 - lift2, 19, 9], { lw: 2.4 });
+    dClaw(g, lx2 - 5, 97 - lift2, 6.4, Math.PI / 2 + 0.3, "#f0e2c8");
+    dClaw(g, lx2 + 4, 97 - lift2, 6.4, Math.PI / 2 - 0.3, "#f0e2c8");
+  }
+  if (feats.cape)
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx2 - 24, 32 - m.bob], [cx2 + 24, 32 - m.bob],
+                 [cx2 + 32, 92], [cx2 - 32, 92]]);
+    }, dHex(pal.accent, 0.72), [cx2 - 32, 32 - m.bob, 64, 60], { lw: 2.8,
+        folds: [[cx2 - 16, 40 - m.bob, 86], [cx2, 42 - m.bob, 88],
+                [cx2 + 16, 40 - m.bob, 86]] });
+  if (feats.wings) {
+    var flap2 = Math.sin(m.ph * 2) * 6;
+    for (var w = -1; w <= 1; w += 2)
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx2 + w * 16, 40 - m.bob], [cx2 + w * 50, 18 - m.bob - flap2],
+                   [cx2 + w * 42, 44 - m.bob - flap2 * 0.4],
+                   [cx2 + w * 48, 58 - m.bob], [cx2 + w * 16, 58 - m.bob]]);
+      }, pal.dark, [cx2 + w * 16 - (w < 0 ? 34 : 0), 14 - m.bob, 36, 46],
+        { lw: 2.6 });
+  }
+  for (var a = -1; a <= 1; a += 2) {
+    var ay2 = 42 - m.bob + m.sw * 8 * a - (m.atk && a > 0 ? 13 : 0);
+    dLine(g, [[cx2 + a * (22 + bulk / 2), ay2],
+              [cx2 + a * (28 + bulk / 2), ay2 + 27]],
+          a < 0 ? pal.dark : pal.body, 14);
+    if (feats.plates || feats.bulk)
+      dForm(g, function (gg) { dEll(gg, cx2 + a * (23 + bulk / 2), ay2 + 1, 11, 9); },
+            pal.accent, [cx2 + a * (23 + bulk / 2) - 11, ay2 - 8, 22, 18],
+        { lw: 2.4 });
+    dDot(g, cx2 + a * (28 + bulk / 2), ay2 + 30, 7.4, pal.belly);
+    if (feats.claw || feats.fists)
+      for (var ci = 0; ci < 3; ci++)
+        dClaw(g, cx2 + a * (28 + bulk / 2) + (ci - 1) * 5, ay2 + 35, 8,
+              Math.PI / 2 + (ci - 1) * 0.4, "#f0e2c8");
+  }
+  dForm(g, function (gg) { dRR(gg, cx2 - 23 - bulk / 2, 36 - m.bob, 46 + bulk, 40, 13); },
+        pal.body, [cx2 - 23 - bulk / 2, 36 - m.bob, 46 + bulk, 40], { lw: 3.2,
+        folds: [[cx2 - 16, 42 - m.bob, 70 - m.bob], [cx2 + 16, 42 - m.bob, 70 - m.bob]],
+        inside: function (gg) {
+          if (back) {
+            dPattern(gg, pal, feats, cx2 - 18, 42 - m.bob, 36, 28, sd);
+            if (feats.pack) {
+              dForm(gg, function (g2) { dRR(g2, cx2 - 15, 40 - m.bob, 30, 30, 7); },
+                    dHex(pal.accent, 0.82), [cx2 - 15, 40 - m.bob, 30, 30], { lw: 2.6 });
+              dDot(gg, cx2, 52 - m.bob, 5.4, pal.glow);
+            }
+            if (feats.plates) dPlates(gg, pal, cx2 - 19, 40 - m.bob, 38, 3, 11);
+          } else {
+            dForm(gg, function (g2) { dRR(g2, cx2 - 15, 48 - m.bob, 30, 25, 10); },
+                  pal.belly, [cx2 - 15, 48 - m.bob, 30, 25], { lw: 2.4,
+                  inside: function (g3) {
+                    for (var i = 0; i < 3; i++)
+                      dLine(g3, [[cx2 - 11, 55 - m.bob + i * 7],
+                                 [cx2 + 11, 55 - m.bob + i * 7]],
+                            "rgba(90,60,35,0.4)", 2.4);
+                  } });
+            dPattern(gg, pal, feats, cx2 - 22, 38 - m.bob, 10, 32, sd);
+            dPattern(gg, pal, feats, cx2 + 13, 38 - m.bob, 10, 32, sd + 7);
+            if (feats.core) {
+              dDot(gg, cx2, 56 - m.bob, 12, dShade(pal.glow, 1, 0.35));
+              dForm(gg, function (g2) { dEll(g2, cx2, 56 - m.bob, 9, 9); },
+                    pal.glow, [cx2 - 9, 47 - m.bob, 18, 18], { lw: 2.4 });
+              dDot(gg, cx2 - 3, 52 - m.bob, 2.8, "#ffffff");
+            }
+            if (feats.plates) {
+              dPlates(gg, pal, cx2 - 21 - bulk / 2, 37 - m.bob, 42 + bulk, 1, 10);
+              dPlates(gg, pal, cx2 - 19 - bulk / 2, 62 - m.bob, 38 + bulk, 1, 9);
+            }
+          }
+        } });
+  dTrim(g, pal, feats, cx2 - 23 - bulk / 2, 70 - m.bob, 46 + bulk);
+  var hy2 = 17 - m.bob * 0.55 + (m.atk === 1 ? 4 : 0);
+  dForm(g, function (gg) { dRR(gg, cx2 - 19, hy2, 38, 34, 12); },
+        pal.head, [cx2 - 19, hy2, 38, 34], { lw: 3.2,
+        inside: function (gg) {
+          if (back) {
+            dPattern(gg, pal, feats, cx2 - 15, hy2 + 6, 30, 22, sd);
+            dFur(gg, cx2 - 14, hy2 + 30, cx2 + 14, hy2 + 30, 7, 7,
+                 dShade(pal.dark, 1), 1);
+          } else {
+            gg.fillStyle = "rgba(255,243,221,0.16)";
+            gg.beginPath(); gg.ellipse(cx2 - 9, hy2 + 9, 10, 6, -0.4, 0, 7);
+            gg.fill();
+          }
+        } });
+  if (!back) dCreatureFace(g, pal, feats, cx2, hy2 + 15, 34, false);
+  dHeadgear(g, pal, feats, cx2, hy2, 34, back);
+  if (!back) dWeapon(g, pal, feats, cx2 + 26, 66 - m.bob, 1, m.atk);
+  else if (feats.shield) dWeapon(g, pal, feats, cx2 - 30, 62 - m.bob, -1, 0);
+}
+function dQuad(g, data, pal, feats, dir, anim, frame, dino) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  if (dir === 1) { /* perfil: corpo, 4 patas, rabo, cabeca */
+    var bob = m.bob, lunge = m.atk === 2 ? 6 : m.atk === 1 ? -4 : 0;
+    dLine(g, [[24, 52 - bob], [8, 40 - bob + Math.sin(m.ph * 2) * 4]],
+          pal.dark, 9); /* rabo */
+    dDot(g, 8, 39 - bob + Math.sin(m.ph * 2) * 4, 5.4,
+         feats.flames ? pal.glow : pal.darker);
+    [[34, -1], [44, 1], [70, 1], [80, -1]].forEach(function (leg) {
+      var lx = leg[0] + m.sw * 10 * leg[1];
+      var lift = Math.max(0, m.sw * leg[1]) * 5;
+      dLine(g, [[leg[0], 68 - bob], [lx, 90 - lift]],
+            leg[1] < 0 ? pal.darker : pal.dark, 11);
+      dForm(g, function (gg) { dRR(gg, lx - 3, 88 - lift, 15, 8, 3.4); },
+            pal.darker, [lx - 3, 88 - lift, 15, 8], { lw: 2.2 });
+      dClaw(g, lx + 11, 93 - lift, 6.4, 0.25, "#f0e2c8");
+    });
+    dForm(g, function (gg) { dRR(gg, 22, 38 - bob, 62, 36, 16); },
+          pal.body, [22, 38 - bob, 62, 36], { lw: 3.2,
+          folds: [[38, 44 - bob, 68 - bob], [66, 44 - bob, 68 - bob]],
+          inside: function (gg) {
+            dPattern(gg, pal, feats, 28, 44 - bob, 50, 24, sd);
+            dScales(gg, pal, 26, 42 - bob, 54, 20);
+            gg.fillStyle = dShade(pal.belly, 0.95, 0.85);
+            gg.beginPath(); gg.ellipse(54, 70 - bob, 24, 8, 0, 0, 7); gg.fill();
+            if (feats.plates) dPlates(gg, pal, 34, 40 - bob, 40, 2, 10);
+          } });
+    if (dino || feats.crest || feats.spikes)
+      for (var i = 0; i < 5; i++)
+        dForm(g, function (gg) {
+          dPoly(gg, [[30 + i * 12, 40 - bob], [36 + i * 12, 24 - bob - (i === 2 ? 5 : 0)],
+                     [42 + i * 12, 40 - bob]]);
+        }, pal.accent, [30 + i * 12, 20 - bob, 12, 20], { lw: 2.2 });
+    else dFur(g, 30, 40 - bob, 78, 40 - bob, 9, -9, dShade(pal.dark, 1), 1);
+    var hx = 73 + lunge, hy = 26 - bob + (m.atk === 1 ? 5 : 0);
+    dForm(g, function (gg) { dRR(gg, hx - 14, hy, 32, 30, 11); },
+          pal.head, [hx - 14, hy, 32, 30], { lw: 3 });
+    dForm(g, function (gg) { dRR(gg, hx + 10, hy + 15, 18, 13, 6); },
+          pal.belly, [hx + 10, hy + 15, 18, 13], { lw: 2.4 });
+    dDot(g, hx + 25, hy + 19, 2.4, pal.darker);
+    dClaw(g, hx + 22, hy + 26, 8, Math.PI / 2, "#ffffff");
+    dClaw(g, hx + 14, hy + 26, 6.4, Math.PI / 2, "#ffffff");
+    if (m.atk === 2) dLine(g, [[hx + 12, hy + 27], [hx + 28, hy + 27]],
+                           "#2a140c", 4.4);
+    dEye(g, hx + 8, hy + 12, 8.4, pal.eye, true);
+    dHeadgear(g, pal, feats, hx + 2, hy, 30, false);
+    dTrim(g, pal, feats, 40, 70 - bob, 30);
+    return;
+  }
+  var back = dir === 2, cx = 56, bob2 = m.bob;
+  if (back) { /* garupa + rabo */
+    dLine(g, [[cx, 52 - bob2], [cx + Math.sin(m.ph * 2) * 8, 84]],
+          pal.dark, 10);
+    dDot(g, cx + Math.sin(m.ph * 2) * 8, 86, 6,
+         feats.flames ? pal.glow : pal.darker);
+  }
+  for (var s = -1; s <= 1; s += 2) {
+    var lx2 = cx + s * 17 + m.sw * 7 * s;
+    var lift2 = Math.max(0, m.sw * s) * 6;
+    dForm(g, function (gg) { dRR(gg, lx2 - 8, 66 - bob2, 16, 26 - lift2, 7); },
+          s < 0 ? pal.dark : pal.darker, [lx2 - 8, 66 - bob2, 16, 26],
+      { lw: 2.6 });
+    dForm(g, function (gg) { dRR(gg, lx2 - 10, 88 - lift2, 20, 10, 4); },
+          pal.darker, [lx2 - 10, 88 - lift2, 20, 10], { lw: 2.4 });
+    dClaw(g, lx2 - 5, 96 - lift2, 6.4, Math.PI / 2 + 0.3, "#f0e2c8");
+    dClaw(g, lx2 + 5, 96 - lift2, 6.4, Math.PI / 2 - 0.3, "#f0e2c8");
+  }
+  dForm(g, function (gg) { dRR(gg, cx - 27, 42 - bob2, 54, 38, 16); },
+        pal.body, [cx - 27, 42 - bob2, 54, 38], { lw: 3.2,
+        folds: [[cx - 16, 48 - bob2, 74 - bob2], [cx + 16, 48 - bob2, 74 - bob2]],
+        inside: function (gg) {
+          dPattern(gg, pal, feats, cx - 22, 48 - bob2, 44, 26, sd);
+          if (!back) {
+            dForm(gg, function (g2) { dRR(g2, cx - 16, 56 - bob2, 32, 21, 10); },
+                  pal.belly, [cx - 16, 56 - bob2, 32, 21], { lw: 2.4 });
+            dFur(gg, cx - 20, 50 - bob2, cx + 20, 50 - bob2, 8, 9,
+                 dShade(pal.dark, 0.9), 1); /* juba/peito */
+          }
+          if (feats.plates) dPlates(gg, pal, cx - 20, 46 - bob2, 40, 2, 11);
+        } });
+  var hy2 = 17 - bob2 * 0.55 + (m.atk === 1 ? 5 : 0);
+  dForm(g, function (gg) { dRR(gg, cx - 21, hy2, 42, 36, 13); },
+        pal.head, [cx - 21, hy2, 42, 36], { lw: 3.2 });
+  if (!back) {
+    dForm(g, function (gg) { dRR(gg, cx - 13, hy2 + 21, 26, 15, 7); },
+          pal.belly, [cx - 13, hy2 + 21, 26, 15], { lw: 2.4 });
+    dDot(g, cx - 6, hy2 + 26, 2.6, pal.darker);
+    dDot(g, cx + 6, hy2 + 26, 2.6, pal.darker);
+    dClaw(g, cx - 9, hy2 + 34, 8.4, Math.PI / 2 + 0.14, "#ffffff");
+    dClaw(g, cx + 9, hy2 + 34, 8.4, Math.PI / 2 - 0.14, "#ffffff");
+    dEye(g, cx - 12, hy2 + 14, 8.8, pal.eye, true);
+    dEye(g, cx + 12, hy2 + 14, 8.8, pal.eye, true);
+  } else {
+    dPattern(g, pal, feats, cx - 16, hy2 + 6, 32, 24, sd);
+    dFur(g, cx - 16, hy2 + 32, cx + 16, hy2 + 32, 7, 8, dShade(pal.dark, 1), 1);
+  }
+  dHeadgear(g, pal, feats, cx, hy2, 38, back);
+  dTrim(g, pal, feats, cx - 20, 74 - bob2, 40);
+}
+function dSerpent(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var sway = Math.sin(m.ph * 2) * (anim === 1 ? 6 : 3);
+  var back = dir === 2, side = dir === 1;
+  var cx = side ? 62 : 56;
+  /* rolo da base: aneis segmentados */
+  for (var i = 2; i >= 0; i--) {
+    var ry = 88 - i * 11, rx = 34 - i * 7;
+    dForm(g, function (gg) { dEll(gg, cx + (i % 2 ? 3 : -3), ry, rx, 13); },
+          i % 2 ? pal.dark : pal.body, [cx - rx, ry - 13, rx * 2, 26],
+      { lw: 2.8, inside: function (gg) {
+          dScales(gg, pal, cx - rx + 4, ry - 10, rx * 2 - 8, 18);
+          dPattern(gg, pal, feats, cx - rx + 6, ry - 8, rx * 2 - 12, 14, sd + i);
+        } });
+  }
+  /* pescoco erguido */
+  var nx = cx + sway + (m.atk === 2 ? (side ? 12 : 0) : 0);
+  var ny = 30 - m.bob + (m.atk === 1 ? 7 : 0);
+  dLine(g, [[cx, 72], [cx + sway * 0.5, 52], [nx, ny + 16]], pal.body, 21);
+  dLine(g, [[cx - 4, 70], [cx + sway * 0.5 - 4, 52], [nx - 4, ny + 16]],
+        dShade(pal.belly, 0.95), 8);
+  for (var b = 0; b < 4; b++) /* faixas da barriga */
+    dLine(g, [[nx - 9 + b * 1.4, ny + 26 + b * 9],
+              [nx + 5 + b * 1.4, ny + 26 + b * 9]],
+          "rgba(90,60,35,0.45)", 2.6);
+  if (feats.crest || feats.spikes)
+    for (var sp = 0; sp < 3; sp++)
+      dForm(g, function (gg) {
+        dPoly(gg, [[nx - 10, ny + 12 + sp * 13], [nx - 22, ny + 4 + sp * 13],
+                   [nx - 8, ny + 22 + sp * 13]]);
+      }, pal.accent, [nx - 22, ny + 4 + sp * 13, 14, 18], { lw: 2.2 });
+  /* capuz / cabeca */
+  if (!side)
+    dForm(g, function (gg) { dEll(gg, nx, ny + 12, 25, 21); },
+          pal.dark, [nx - 25, ny - 9, 50, 42], { lw: 2.8,
+          inside: function (gg) {
+            dPattern(gg, pal, feats, nx - 20, ny - 2, 40, 26, sd);
+            dDiamond(gg, nx, ny + 8, 13, 17, dShade(pal.glow, 0.95, 0.8));
+          } });
+  dForm(g, function (gg) { dRR(gg, nx - 16, ny - 6, 32, 30, 12); },
+        pal.head, [nx - 16, ny - 6, 32, 30], { lw: 3 });
+  if (!back) {
+    if (side) {
+      dForm(g, function (gg) { dRR(gg, nx + 8, ny + 10, 18, 12, 6); },
+            pal.belly, [nx + 8, ny + 10, 18, 12], { lw: 2.4 });
+      dEye(g, nx + 7, ny + 7, 8.4, pal.eye, true);
+      dClaw(g, nx + 21, ny + 20, 8, Math.PI / 2, "#ffffff");
+    } else {
+      dEye(g, nx - 9, ny + 7, 8.4, pal.eye, true);
+      dEye(g, nx + 9, ny + 7, 8.4, pal.eye, true);
+      dClaw(g, nx - 7, ny + 19, 8.4, Math.PI / 2 + 0.14, "#ffffff");
+      dClaw(g, nx + 7, ny + 19, 8.4, Math.PI / 2 - 0.14, "#ffffff");
+      dLine(g, [[nx - 8, ny + 18], [nx + 8, ny + 18]], "#2a140c", 3.6);
+    }
+    /* lingua bifurcada */
+    var tx = side ? nx + 22 : nx, ty = ny + 21;
+    dLine(g, [[tx, ty], [tx + (side ? 9 : 0), ty + 8]], "#d94a5a", 3.2);
+    dLine(g, [[tx + (side ? 9 : 0), ty + 8],
+              [tx + (side ? 12 : -5), ty + 13]], "#d94a5a", 2.6);
+    dLine(g, [[tx + (side ? 9 : 0), ty + 8],
+              [tx + (side ? 11 : 5), ty + 14]], "#d94a5a", 2.6);
+  } else dPattern(g, pal, feats, nx - 12, ny, 24, 18, sd);
+  dHeadgear(g, pal, feats, nx, ny - 6, 30, back);
+  dTrim(g, pal, feats, cx - 18, 92, 36);
+}
+function dFlyer(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var flap = Math.sin(m.ph * 2 + (anim === 1 ? 0 : 1)) * 9;
+  var hover = -4 - Math.abs(Math.sin(m.ph * 2)) * 4 - m.bob * 0.4;
+  var back = dir === 2, side = dir === 1, cx = side ? 54 : 56;
+  var cy = 57 + hover + (m.atk === 2 ? 6 : 0);
+  function wing(s, far) {
+    var wx = cx + s * 14, wy = cy - 12;
+    var tipX = cx + s * (side ? 44 : 50), tipY = wy - 22 - flap;
+    dForm(g, function (gg) {
+      dPoly(gg, [[wx, wy], [tipX, tipY], [tipX - s * 8, tipY + 20],
+                 [cx + s * 34, wy + 12], [cx + s * 40, wy + 24],
+                 [wx, wy + 18]]);
+    }, far ? pal.darker : pal.dark,
+      [Math.min(wx, tipX), tipY, Math.abs(tipX - wx) + 8, 48], { lw: 2.8,
+        inside: function (gg) { /* penas em camadas */
+          for (var i = 0; i < 4; i++)
+            dLine(gg, [[wx + s * 4, wy + 4 + i * 5],
+                       [tipX - s * (6 + i * 7), tipY + 12 + i * 7]],
+                  "rgba(20,12,8,0.4)", 2.6);
+          gg.fillStyle = dShade(pal.accent, 0.95, 0.5);
+          gg.beginPath();
+          gg.ellipse(wx + s * 12, wy + 4, 13, 7, s * 0.5, 0, 7); gg.fill();
+        } });
+  }
+  if (side) wing(-1, true);
+  else { wing(-1, false); wing(1, false); }
+  /* cauda */
+  for (var t = -1; t <= 1; t++)
+    dForm(g, function (gg) {
+      dPoly(gg, [[cx + t * 7 - 4, cy + 22], [cx + t * 11, cy + 42],
+                 [cx + t * 7 + 5, cy + 22]]);
+    }, pal.accent, [cx + t * 11 - 6, cy + 22, 14, 20], { lw: 2.2 });
+  dForm(g, function (gg) { dEll(gg, cx, cy + 4, 21, 27); },
+        pal.body, [cx - 21, cy - 23, 42, 54], { lw: 3.2,
+        folds: [[cx - 10, cy - 12, cy + 22], [cx + 10, cy - 12, cy + 22]],
+        inside: function (gg) {
+          if (!back) {
+            dForm(gg, function (g2) { dEll(g2, cx, cy + 12, 13, 17); },
+                  pal.belly, [cx - 13, cy - 5, 26, 34], { lw: 2.4,
+                  inside: function (g3) {
+                    for (var i = 0; i < 4; i++)
+                      dLine(g3, [[cx - 8, cy + 2 + i * 8], [cx + 8, cy + 2 + i * 8]],
+                            "rgba(90,60,35,0.35)", 2.2);
+                  } });
+          } else dPattern(gg, pal, feats, cx - 15, cy - 14, 30, 34, sd);
+          if (feats.plates) dPlates(gg, pal, cx - 14, cy - 16, 28, 2, 10);
+        } });
+  /* garras */
+  for (var s = -1; s <= 1; s += 2) {
+    dLine(g, [[cx + s * 9, cy + 26], [cx + s * 11, cy + 36]], pal.darker, 6);
+    for (var ci = 0; ci < 3; ci++)
+      dClaw(g, cx + s * 11 + (ci - 1) * 5, cy + 37, 7.4,
+            Math.PI / 2 + (ci - 1) * 0.45, "#f0e2c8");
+  }
+  var hy = cy - 34 + (m.atk === 1 ? 4 : 0);
+  dForm(g, function (gg) { dEll(gg, cx + (side ? 8 : 0), hy + 12, 17, 16); },
+        pal.head, [cx - 17 + (side ? 8 : 0), hy - 4, 34, 32], { lw: 3 });
+  if (!back) {
+    if (side) {
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + 20, hy + 10], [cx + 38, hy + 16], [cx + 20, hy + 21]]);
+      }, "#e8a13a", [cx + 20, hy + 10, 18, 11], { lw: 2.4 });
+      dEye(g, cx + 14, hy + 10, 8.6, pal.eye, true);
+    } else {
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx - 8, hy + 15], [cx + 8, hy + 15], [cx, hy + 27]]);
+      }, "#e8a13a", [cx - 8, hy + 15, 16, 12], { lw: 2.4 });
+      dLine(g, [[cx - 8, hy + 18], [cx + 8, hy + 18]],
+            "rgba(120,70,20,0.7)", 2.2);
+      if (feats.manyeyes) {
+        [[-11, 4], [0, 1], [11, 4], [-6, 12], [6, 12]].forEach(function (o) {
+          dDot(g, cx + o[0], hy + o[1], 4.2, pal.eye);
+          dDot(g, cx + o[0], hy + o[1], 1.9, "#180d06");
+          dDot(g, cx + o[0] - 1.3, hy + o[1] - 1.5, 1.1, "#ffffff");
+        });
+      } else {
+        dEye(g, cx - 10, hy + 10, 8.6, pal.eye, true);
+        dEye(g, cx + 10, hy + 10, 8.6, pal.eye, true);
+      }
+    }
+  }
+  dHeadgear(g, pal, feats, cx + (side ? 8 : 0), hy, 30, back);
+  dTrim(g, pal, feats, cx - 15, cy + 24, 30);
+}
+function dBlob(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var squash = anim === 1 ? Math.sin(m.ph * 2) * 0.10 : Math.sin(m.ph) * 0.05;
+  var back = dir === 2, cx = 56, baseY = 98;
+  var w = 38 * (1 + squash), h = 62 * (1 - squash) + (m.atk === 2 ? 6 : 0);
+  for (var s = -1; s <= 1; s += 2) { /* bracinhos */
+    var ay = baseY - h * 0.52 + m.sw * 6 * s - (m.atk ? 10 : 0);
+    dLine(g, [[cx + s * (w - 6), ay], [cx + s * (w + 8), ay + 14]],
+          pal.dark, 11);
+    dDot(g, cx + s * (w + 9), ay + 16, 6.4, pal.body);
+  }
+  dForm(g, function (gg) {
+    gg.beginPath();
+    gg.moveTo(cx - w, baseY);
+    gg.bezierCurveTo(cx - w, baseY - h * 0.72, cx - w * 0.55, baseY - h,
+                     cx, baseY - h);
+    gg.bezierCurveTo(cx + w * 0.55, baseY - h, cx + w, baseY - h * 0.72,
+                     cx + w, baseY);
+    gg.quadraticCurveTo(cx + w * 0.6, baseY - 7, cx + w * 0.3, baseY - 1);
+    gg.quadraticCurveTo(cx, baseY - 8, cx - w * 0.3, baseY - 1);
+    gg.quadraticCurveTo(cx - w * 0.6, baseY - 7, cx - w, baseY);
+    gg.closePath();
+  }, pal.body, [cx - w, baseY - h, w * 2, h], { lw: 3.2, ao: 0.2,
+      inside: function (gg) {
+        dPattern(gg, pal, feats, cx - w + 8, baseY - h + 10, w * 2 - 16, h - 24, sd);
+        gg.fillStyle = "rgba(255,255,255,0.35)"; /* brilho molhado */
+        gg.beginPath();
+        gg.ellipse(cx - w * 0.42, baseY - h * 0.78, 11, 6.4, -0.6, 0, 7);
+        gg.fill();
+        for (var i = 0; i < 5; i++) /* bolhas */
+          dDot(gg, cx - w * 0.6 + ((sd >> (i * 4)) % Math.max(8, w)),
+               baseY - 14 - ((sd >> (i * 3 + 1)) % Math.max(8, h - 30)),
+               2 + (i % 3), "rgba(255,255,255,0.4)");
+        if (feats.core || feats.exploder) {
+          dDot(gg, cx, baseY - h * 0.33, 14, dShade(pal.glow, 1, 0.35));
+          dForm(gg, function (g2) { dEll(g2, cx, baseY - h * 0.33, 10.4, 10.4); },
+                pal.glow, [cx - 10.4, baseY - h * 0.33 - 10.4, 20.8, 20.8],
+            { lw: 2.4 });
+          dDot(gg, cx - 3.4, baseY - h * 0.33 - 3.4, 3, "#ffffff");
+        }
+      } });
+  if (!back) {
+    var ey = baseY - h * 0.68;
+    if (feats.manyeyes) dCreatureFace(g, pal, feats, cx, ey, 36, false);
+    else {
+      dEye(g, cx - 13, ey, 9.4, pal.eye, true);
+      dEye(g, cx + 13, ey, 9.4, pal.eye, true);
+      dForm(g, function (gg) { dRR(gg, cx - 10, ey + 12, 20, 8, 4); },
+            "#2a140c", [cx - 10, ey + 12, 20, 8], { lw: 2 });
+      dClaw(g, cx - 6, ey + 15, 7.4, Math.PI / 2, "#ffffff");
+      dClaw(g, cx + 6, ey + 15, 7.4, Math.PI / 2, "#ffffff");
+    }
+  }
+  dHeadgear(g, pal, feats, cx, baseY - h + 4, 34, back);
+  dTrim(g, pal, feats, cx - 18, baseY - 12, 36);
+}
+function dCrab(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var back = dir === 2, side = dir === 1, cx = 56, cy = 58 - m.bob;
+  /* pernas articuladas */
+  for (var s = -1; s <= 1; s += 2)
+    for (var i = 0; i < 3; i++) {
+      var lx = cx + s * (22 + i * 3), ly = cy + 14 + i * 7;
+      var step = Math.sin(m.ph * 2 + i * 2.1 + (s > 0 ? Math.PI : 0)) * 4 *
+                 (anim === 1 ? 1 : 0.3);
+      dLine(g, [[lx, ly], [lx + s * 16, ly + 8],
+                [lx + s * 16, 96 - Math.max(0, step)]],
+            i % 2 ? pal.darker : pal.dark, 7.4);
+      dDot(g, lx + s * 16, ly + 8, 4.4, pal.dark);
+    }
+  /* garras grandes */
+  for (var c = -1; c <= 1; c += 2) {
+    var raise = m.atk === 1 ? -14 : m.atk === 2 ? 8 : Math.sin(m.ph * 2) * 3;
+    var gx = cx + c * 33, gy = cy - 6 + raise;
+    dLine(g, [[cx + c * 24, cy + 8], [gx, gy + 12]], pal.dark, 11);
+    dForm(g, function (gg) { dEll(gg, gx, gy, 13.5, 16); },
+          pal.body, [gx - 13.5, gy - 16, 27, 32], { lw: 3,
+          inside: function (gg) {
+            dScales(gg, pal, gx - 12, gy - 13, 24, 24);
+          } });
+    dForm(g, function (gg) { /* pinca */
+      dPoly(gg, [[gx + c * 6, gy - 12], [gx + c * 20, gy - 23],
+                 [gx + c * 13, gy - 4]]);
+    }, pal.head, [gx - 24, gy - 24, 48, 22], { lw: 2.6 });
+    dForm(g, function (gg) {
+      dPoly(gg, [[gx + c * 9, gy - 2], [gx + c * 21, gy - 6],
+                 [gx + c * 11, gy + 5]]);
+    }, pal.belly, [gx - 25, gy - 6, 50, 12], { lw: 2.4 });
+  }
+  /* carapaca em placas */
+  dForm(g, function (gg) { dEll(gg, cx, cy + 6, 34, 27); },
+        pal.body, [cx - 34, cy - 21, 68, 54], { lw: 3.2,
+        inside: function (gg) {
+          dPattern(gg, pal, feats, cx - 28, cy - 12, 56, 36, sd);
+          gg.strokeStyle = "rgba(24,14,8,0.45)"; gg.lineWidth = 2.6;
+          [-18, 0, 18].forEach(function (ox) {
+            gg.beginPath();
+            gg.ellipse(cx + ox * 0.4, cy + 6, 15 - Math.abs(ox) * 0.22, 24,
+                       0, 0, 7);
+            gg.stroke();
+          });
+          if (feats.plates) dPlates(gg, pal, cx - 24, cy - 14, 48, 2, 11);
+          if (feats.spikes || feats.crest)
+            for (var i = 0; i < 5; i++)
+              dForm(gg, function (g2) {
+                dPoly(g2, [[cx - 24 + i * 12, cy - 14],
+                           [cx - 18 + i * 12, cy - 30],
+                           [cx - 12 + i * 12, cy - 14]]);
+              }, pal.accent, [cx - 24 + i * 12, cy - 30, 12, 16], { lw: 2.2 });
+        } });
+  if (!back) { /* olhos em haste + boca */
+    for (var e = -1; e <= 1; e += 2) {
+      dLine(g, [[cx + e * 11, cy - 14], [cx + e * 14, cy - 30]], pal.dark, 5.4);
+      dDot(g, cx + e * 14, cy - 33, 7, pal.eye);
+      dDot(g, cx + e * 14, cy - 33, 3.2, "#180d06");
+      dDot(g, cx + e * 14 - 2, cy - 35.4, 1.7, "#ffffff");
+    }
+    dLine(g, [[cx - 10, cy + 16], [cx + 10, cy + 16]], "#2a140c", 4);
+    dClaw(g, cx - 6, cy + 17, 6.4, Math.PI / 2, "#ffffff");
+    dClaw(g, cx + 6, cy + 17, 6.4, Math.PI / 2, "#ffffff");
+  }
+  dHeadgear(g, pal, feats, cx, cy - 20, 32, back);
+  dTrim(g, pal, feats, cx - 20, cy + 24, 40);
+}
+function dMachine(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var back = dir === 2, side = dir === 1, cx = side ? 52 : 56;
+  var bulk = feats.bulk ? 7 : 0;
+  /* pernas-pistao / esteira */
+  if (feats.bulk && !side) {
+    dForm(g, function (gg) { dRR(gg, cx - 30, 82, 60, 17, 8); },
+          pal.darker, [cx - 30, 82, 60, 17], { lw: 3,
+          inside: function (gg) {
+            for (var i = 0; i < 6; i++)
+              dDot(gg, cx - 22 + i * 9, 90.5, 3.6, "#8a949c");
+            dLine(gg, [cx - 28, 86], [cx + 28, 86], "rgba(255,255,255,0.3)", 2.4);
+          } });
+  } else {
+    for (var s = -1; s <= 1; s += 2) {
+      var lx = cx + s * 15 + m.sw * 8 * s;
+      var lift = Math.max(0, m.sw * s) * 6;
+      dLine(g, [[cx + s * 13, 70 - m.bob], [lx, 84 - lift]], pal.dark, 12);
+      dLine(g, [[lx, 84 - lift], [lx + s * 2, 92 - lift]], "#9aa4ac", 6.4);
+      dDot(g, lx, 84 - lift, 5, pal.accent);
+      dForm(g, function (gg) { dRR(gg, lx - 10, 90 - lift, 21, 9, 3.4); },
+            pal.darker, [lx - 10, 90 - lift, 21, 9], { lw: 2.4 });
+    }
+  }
+  /* bracos mecanicos */
+  for (var a = -1; a <= 1; a += 2) {
+    if (side && a < 0) continue;
+    var shX = cx + a * (26 + bulk / 2), shY = 42 - m.bob;
+    var elX = shX + a * 9, elY = shY + 18 + m.sw * 6 * a - (m.atk && a > 0 ? 12 : 0);
+    var haX = elX + a * 4, haY = elY + 17;
+    dLine(g, [[shX, shY], [elX, elY]], pal.dark, 13);
+    dLine(g, [[elX, elY], [haX, haY]], pal.body, 11);
+    dDot(g, shX, shY, 8.4, pal.accent);
+    dDot(g, shX, shY, 3.4, "#e8eef2");
+    dDot(g, elX, elY, 6, pal.darker);
+    dForm(g, function (gg) { dRR(gg, haX - 7, haY - 3, 14, 13, 4); },
+          pal.darker, [haX - 7, haY - 3, 14, 13], { lw: 2.4 });
+    for (var ci = 0; ci < 3; ci++)
+      dClaw(g, haX + (ci - 1) * 5, haY + 9, 7, Math.PI / 2 + (ci - 1) * 0.4,
+            "#c4ccd2");
+  }
+  /* tronco blindado */
+  dForm(g, function (gg) { dRR(gg, cx - 26 - bulk / 2, 34 - m.bob, 52 + bulk, 42, 9); },
+        pal.body, [cx - 26 - bulk / 2, 34 - m.bob, 52 + bulk, 42], { lw: 3.2,
+        inside: function (gg) {
+          dPlates(gg, pal, cx - 22 - bulk / 2, 37 - m.bob, 44 + bulk, 1, 11);
+          dPattern(gg, pal, feats, cx - 22, 52 - m.bob, 44, 18, sd);
+          /* respiros */
+          for (var i = 0; i < 3; i++)
+            dLine(gg, [[cx - 20 + i * 3.4, 66 - m.bob],
+                       [cx - 20 + i * 3.4, 72 - m.bob]],
+                  "rgba(20,26,30,0.75)", 2.6);
+          for (var j = 0; j < 3; j++)
+            dLine(gg, [[cx + 14 + j * 3.4, 66 - m.bob],
+                       [cx + 14 + j * 3.4, 72 - m.bob]],
+                  "rgba(20,26,30,0.75)", 2.6);
+          /* rebites */
+          [[-22, 40], [22, 40], [-22, 70], [22, 70]].forEach(function (o) {
+            dDot(gg, cx + o[0] + (o[0] > 0 ? bulk / 2 : -bulk / 2),
+                 o[1] - m.bob, 2.2, "rgba(255,255,255,0.75)");
+          });
+          if (!back) { /* nucleo */
+            dDot(gg, cx, 57 - m.bob, 13, dShade(pal.glow, 1, 0.32));
+            g.save(); g.strokeStyle = pal.darker; g.lineWidth = 4;
+            g.beginPath(); g.arc(cx, 57 - m.bob, 10.4, 0, 7); g.stroke();
+            g.restore();
+            dForm(gg, function (g2) { dEll(g2, cx, 57 - m.bob, 8, 8); },
+                  pal.glow, [cx - 8, 49 - m.bob, 16, 16], { lw: 2.2 });
+            dDot(gg, cx - 2.8, 53.6 - m.bob, 2.6, "#ffffff");
+          } else { /* mochila de energia */
+            dForm(gg, function (g2) { dRR(g2, cx - 15, 42 - m.bob, 30, 28, 6); },
+                  pal.dark, [cx - 15, 42 - m.bob, 30, 28], { lw: 2.6 });
+            for (var k = 0; k < 3; k++)
+              dForm(gg, function (g2) { dRR(g2, cx - 11 + k * 9, 46 - m.bob, 6, 18, 3); },
+                    pal.el, [cx - 11 + k * 9, 46 - m.bob, 6, 18], { lw: 1.8 });
+          }
+        } });
+  dTrim(g, pal, feats, cx - 24 - bulk / 2, 72 - m.bob, 48 + bulk);
+  /* cabeca / visor */
+  var hy = 17 - m.bob * 0.55 + (m.atk === 1 ? 3 : 0);
+  dForm(g, function (gg) { dRR(gg, cx - 18, hy, 36, 27, 8); },
+        pal.head, [cx - 18, hy, 36, 27], { lw: 3,
+        inside: function (gg) {
+          dLine(gg, [cx - 15, hy + 6], [cx + 15, hy + 6],
+                "rgba(255,255,255,0.4)", 2.6);
+          dDot(gg, cx - 13, hy + 22, 2, "rgba(255,255,255,0.7)");
+          dDot(gg, cx + 13, hy + 22, 2, "rgba(255,255,255,0.7)");
+        } });
+  if (!back) {
+    dForm(g, function (gg) { dRR(gg, cx - 14, hy + 10, 28, 10, 5); },
+          "#14181c", [cx - 14, hy + 10, 28, 10], { lw: 2.2 });
+    if (feats.manyeyes || feats.lantern) {
+      dDot(g, cx, hy + 15, 4.6, pal.eye);
+      dDot(g, cx - 9, hy + 15, 2.8, pal.glow);
+      dDot(g, cx + 9, hy + 15, 2.8, pal.glow);
+    } else {
+      dDot(g, cx - 7, hy + 15, 3.8, pal.eye);
+      dDot(g, cx + 7, hy + 15, 3.8, pal.eye);
+      dDot(g, cx - 8.2, hy + 13.6, 1.4, "#ffffff");
+      dDot(g, cx + 5.8, hy + 13.6, 1.4, "#ffffff");
+    }
+    for (var v = 0; v < 4; v++)
+      dLine(g, [[cx - 7 + v * 4.6, hy + 23], [cx - 7 + v * 4.6, hy + 26]],
+            "rgba(20,26,30,0.8)", 2.4);
+  }
+  dHeadgear(g, pal, feats, cx, hy, 32, back);
+  if (!back && !side) dWeapon(g, pal, feats, cx + 27, 62 - m.bob, 1, m.atk);
+  if (side) dWeapon(g, pal, feats, cx + 30, 60 - m.bob, 1, m.atk);
+}
+function dPlant(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var back = dir === 2, cx = 56, sway = Math.sin(m.ph * 2) * 4;
+  /* raizes / base */
+  for (var r = -2; r <= 2; r++)
+    dLine(g, [[cx + r * 6, 84], [cx + r * 15, 98]], pal.darker, 7.4);
+  dForm(g, function (gg) { dEll(gg, cx, 88, 26, 13); },
+        pal.dark, [cx - 26, 75, 52, 26], { lw: 2.8,
+        inside: function (gg) { dPattern(gg, pal, feats, cx - 20, 80, 40, 14, sd); } });
+  /* folhas da base */
+  for (var s = -1; s <= 1; s += 2)
+    for (var i = 0; i < 2; i++) {
+      var lx = cx + s * (22 + i * 9), ly = 82 - i * 8 + Math.sin(m.ph * 2 + i) * 2;
+      dForm(g, function (gg) {
+        dPoly(gg, [[cx + s * 8, 86], [lx, ly - 12], [lx + s * 10, ly + 4],
+                   [cx + s * 14, 90]]);
+      }, i ? pal.accent : pal.body, [Math.min(cx, lx) - 6, ly - 12, 40, 24],
+        { lw: 2.6 });
+      dLine(g, [[cx + s * 10, 86], [lx + s * 4, ly - 4]],
+            "rgba(24,40,20,0.5)", 2.2);
+    }
+  /* caule */
+  dLine(g, [[cx, 86], [cx + sway * 0.5, 62], [cx + sway, 44 - m.bob]],
+        pal.dark, 13);
+  dLine(g, [[cx - 3, 84], [cx + sway * 0.5 - 3, 62], [cx + sway - 3, 46 - m.bob]],
+        dShade(pal.light, 0.9), 4.4);
+  /* bracos-cipo com espinhos */
+  for (var a = -1; a <= 1; a += 2) {
+    var ax = cx + sway * 0.6 + a * 30, ay = 58 - m.bob + m.sw * 7 * a -
+             (m.atk ? 12 : 0);
+    dLine(g, [[cx + sway * 0.6, 62 - m.bob], [cx + a * 20, ay + 8], [ax, ay]],
+          pal.body, 9.4);
+    for (var th = 0; th < 3; th++)
+      dClaw(g, cx + a * (14 + th * 8), ay + 6 - th * 3, 6.4,
+            a > 0 ? -0.7 : Math.PI + 0.7, "#f0e2c8");
+    dForm(g, function (gg) { dEll(gg, ax, ay, 9, 7.4); },
+          pal.accent, [ax - 9, ay - 7.4, 18, 14.8], { lw: 2.4 });
+    if (a > 0 && !back) dWeapon(g, pal, feats, ax, ay + 2, 1, m.atk);
+  }
+  /* cabeca-flor */
+  var hx = cx + sway + (m.atk === 2 ? (dir === 1 ? 10 : 0) : 0);
+  var hy = 34 - m.bob * 0.55 + (m.atk === 1 ? 6 : 0);
+  for (var p = 0; p < 7; p++) {
+    var ang = p / 7 * Math.PI * 2 + Math.sin(m.ph) * 0.08;
+    var px = hx + Math.cos(ang) * 19, py = hy + Math.sin(ang) * 17;
+    dForm(g, function (gg) { dEll(gg, px, py, 11, 8); },
+          p % 2 ? pal.accent : pal.glow, [px - 11, py - 8, 22, 16], { lw: 2.4 });
+  }
+  dForm(g, function (gg) { dEll(gg, hx, hy, 18, 17); },
+        pal.head, [hx - 18, hy - 17, 36, 34], { lw: 3,
+        inside: function (gg) {
+          for (var i = 0; i < 7; i++)
+            dDot(gg, hx - 11 + (i % 4) * 7, hy - 9 + Math.floor(i / 4) * 15,
+                 2.2, "rgba(90,60,20,0.45)");
+        } });
+  if (!back) {
+    dEye(g, hx - 8, hy - 3, 8.4, pal.eye, true);
+    dEye(g, hx + 8, hy - 3, 8.4, pal.eye, true);
+    dForm(g, function (gg) { dRR(gg, hx - 10, hy + 6, 20, 9, 4.4); },
+          "#2a140c", [hx - 10, hy + 6, 20, 9], { lw: 2 });
+    for (var t = 0; t < 4; t++) {
+      dClaw(g, hx - 7.5 + t * 5, hy + 8.4, 6.4, Math.PI / 2, "#ffffff");
+      dClaw(g, hx - 5 + t * 5, hy + 13.4, 5, -Math.PI / 2, "#f0e2c8");
+    }
+  }
+  dHeadgear(g, pal, feats, hx, hy - 15, 30, back);
+  dTrim(g, pal, feats, cx - 17, 92, 34);
+}
+function dGhost(g, data, pal, feats, dir, anim, frame) {
+  var m = dEMotion(anim, frame), sd = data[2];
+  var back = dir === 2, cx = 56;
+  var hover = -6 - Math.abs(Math.sin(m.ph * 2)) * 5;
+  var top = 16 + hover - m.bob * 0.4 + (m.atk === 1 ? 5 : 0);
+  var w = 31, bot = 92 + hover;
+  g.save(); g.globalAlpha = 0.94;
+  /* bracos espectrais */
+  for (var s = -1; s <= 1; s += 2) {
+    var ay = top + 42 + m.sw * 7 * s - (m.atk ? 13 : 0);
+    dLine(g, [[cx + s * (w - 6), top + 40], [cx + s * (w + 13), ay]],
+          dShade(pal.body, 0.92), 12);
+    dDot(g, cx + s * (w + 14), ay, 6.6, dShade(pal.body, 0.95));
+    for (var ci = 0; ci < 3; ci++)
+      dClaw(g, cx + s * (w + 14) + (ci - 1) * 5, ay + 5, 7,
+            Math.PI / 2 + (ci - 1) * 0.4, "#e8f4ff");
+  }
+  dForm(g, function (gg) {
+    gg.beginPath();
+    gg.moveTo(cx - w, bot);
+    gg.bezierCurveTo(cx - w, top + 26, cx - w * 0.6, top, cx, top);
+    gg.bezierCurveTo(cx + w * 0.6, top, cx + w, top + 26, cx + w, bot);
+    for (var i = 0; i < 4; i++) {
+      var x0 = cx + w - i * (w / 2);
+      gg.quadraticCurveTo(x0 - w / 4, bot - 13 - (i % 2) * 4, x0 - w / 2, bot);
+    }
+    gg.closePath();
+  }, pal.body, [cx - w, top, w * 2, bot - top], { lw: 3, ao: 0.14,
+      outline: dShade(pal.darker, 1, 0.75),
+      inside: function (gg) {
+        dPattern(gg, pal, feats, cx - w + 8, top + 26, w * 2 - 16, 34, sd);
+        gg.fillStyle = "rgba(255,255,255,0.30)";
+        gg.beginPath(); gg.ellipse(cx - 13, top + 18, 10, 6, -0.6, 0, 7);
+        gg.fill();
+        if (feats.core) {
+          dDot(gg, cx, top + 52, 11, dShade(pal.glow, 1, 0.4));
+          dDot(gg, cx, top + 52, 6.4, pal.glow);
+          dDot(gg, cx - 2, top + 49.6, 2.2, "#ffffff");
+        }
+      } });
+  g.restore();
+  if (!back) {
+    var ey = top + 30;
+    dDot(g, cx - 12, ey, 8.6, dShade(pal.glow, 1, 0.35));
+    dDot(g, cx + 12, ey, 8.6, dShade(pal.glow, 1, 0.35));
+    dForm(g, function (gg) { dEll(gg, cx - 12, ey, 6.2, 8.4); },
+          "#14101e", [cx - 18.2, ey - 8.4, 12.4, 16.8], { lw: 2.2 });
+    dForm(g, function (gg) { dEll(gg, cx + 12, ey, 6.2, 8.4); },
+          "#14101e", [cx + 5.8, ey - 8.4, 12.4, 16.8], { lw: 2.2 });
+    dDot(g, cx - 12, ey + 1, 2.8, pal.glow);
+    dDot(g, cx + 12, ey + 1, 2.8, pal.glow);
+    dForm(g, function (gg) { dEll(gg, cx, ey + 16, 6.4, 8.6); },
+          "#14101e", [cx - 6.4, ey + 7.4, 12.8, 17.2], { lw: 2.2 });
+    dClaw(g, cx - 3.4, ey + 11, 6, Math.PI / 2, "#e8f4ff");
+    dClaw(g, cx + 3.4, ey + 11, 6, Math.PI / 2, "#e8f4ff");
+  }
+  if (!back) dWeapon(g, pal, feats, cx + 28, top + 48, 1, m.atk);
+  dHeadgear(g, pal, feats, cx, top + 3, 34, back);
+}
+function paintDetailedEnemy(g, data, dir, anim, frame) {
+  var pal = dPal(data), feats = dFeats(data), shape = data[0];
+  g.save(); g.translate(2.5, 5.2); g.scale(0.955, 0.955); /* margem da celula */
+  if (shape === "quad") dQuad(g, data, pal, feats, dir, anim, frame, false);
+  else if (shape === "dino") dQuad(g, data, pal, feats, dir, anim, frame, true);
+  else if (shape === "serpent") dSerpent(g, data, pal, feats, dir, anim, frame);
+  else if (shape === "flyer") dFlyer(g, data, pal, feats, dir, anim, frame);
+  else if (shape === "blob") dBlob(g, data, pal, feats, dir, anim, frame);
+  else if (shape === "crab") dCrab(g, data, pal, feats, dir, anim, frame);
+  else if (shape === "machine") dMachine(g, data, pal, feats, dir, anim, frame);
+  else if (shape === "plant") dPlant(g, data, pal, feats, dir, anim, frame);
+  else if (shape === "ghost") dGhost(g, data, pal, feats, dir, anim, frame);
+  else dBiped(g, data, pal, feats, dir, anim, frame);
+  if (feats.trailfx) { /* brilho elemental na base */
+    g.save(); g.strokeStyle = dShade(pal.el, 1, 0.55); g.lineWidth = 3;
+    g.beginPath(); g.ellipse(56, 99, 30, 7, 0, 0.2, Math.PI - 0.2);
+    g.stroke(); g.restore();
+  }
+  g.restore();
+}
+
+/* ---------- construcao das folhas detalhadas (fatiada) ---------- */
+function whiteSilhouette(src) {
+  try {
+    var cv = document.createElement("canvas");
+    cv.width = src.width; cv.height = src.height;
+    var g = cv.getContext("2d");
+    g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = "source-in";
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
+    return cv;
+  } catch (e) { return null; }
+}
+function buildDetailedCharSheet(id, done) {
+  var cv = document.createElement("canvas");
+  cv.width = 1024; cv.height = 1536;
+  var g = cv.getContext("2d"), row = 0;
+  (function slice() {
+    try {
+      var dir = Math.floor(row / 3), anim = row % 3;
+      var frames = anim === 0 ? 4 : 8;
+      for (var f = 0; f < frames; f++) {
+        g.save(); g.translate(f * 128, row * 128);
+        g.beginPath(); g.rect(0, 0, 128, 128); g.clip();
+        paintDetailedChar(g, id, dir, anim, f);
+        g.restore();
+      }
+    } catch (e) { done(null); return; }
+    row++;
+    if (row < 12) setTimeout(slice, 0);
+    else done(cv);
+  })();
+}
+function buildDetailedEnemyAtlas(name, done) {
+  var keys = [], maxX = 0, maxY = 0, k;
+  for (k in ENEMY_SPRITE_META) {
+    var meta = ENEMY_SPRITE_META[k];
+    if (meta[0] === name && typeof DET_ENEMY !== "undefined" && DET_ENEMY[k]) {
+      keys.push(k);
+      if (meta[1] > maxX) maxX = meta[1];
+      if (meta[2] > maxY) maxY = meta[2];
+    }
+  }
+  if (!keys.length) { done(null); return; }
+  var cv = document.createElement("canvas");
+  cv.width = (maxX + 224) * 2; cv.height = (maxY + 504) * 2;
+  var g = cv.getContext("2d"), idx = 0;
+  (function slice() {
+    try {
+      var key = keys[Math.floor(idx / 3)], meta = ENEMY_SPRITE_META[key];
+      var dir = idx % 3;
+      for (var anim = 0; anim < 3; anim++) {
+          var frames = anim === 0 ? 2 : anim === 1 ? 4 : 2;
+          for (var f = 0; f < frames; f++) {
+            g.save();
+            g.translate((meta[1] + f * 56) * 2,
+                        (meta[2] + (dir * 3 + anim) * 56) * 2);
+            g.beginPath(); g.rect(0, 0, 112, 112); g.clip();
+            paintDetailedEnemy(g, DET_ENEMY[key], dir, anim, f);
+            g.restore();
+          }
+        }
+    } catch (e) { done(null); return; }
+    idx++;
+    if (idx < keys.length * 3) setTimeout(slice, 0);
+    else done(cv);
+  })();
+}
+function scheduleDetailChar(s, id, onDone) {
+  if (s.detImg || s.detPending) return;
+  s.detPending = true;
+  setTimeout(function () {
+    buildDetailedCharSheet(id, function (cv) {
+      s.detPending = false;
+      if (cv) {
+        s.detImg = cv;
+        s.whiteDet = whiteSilhouette(cv);
+        s.portraitDet = null;
+        if (onDone) onDone();
+      }
+    });
+  }, 30);
+}
+function scheduleDetailEnemy(s, name, onDone) {
+  if (s.detImg || s.detPending) return;
+  s.detPending = true;
+  setTimeout(function () {
+    buildDetailedEnemyAtlas(name, function (cv) {
+      s.detPending = false;
+      if (cv) {
+        s.detImg = cv;
+        s.whiteDet = whiteSilhouette(cv);
+        if (onDone) onDone();
+      }
+    });
+  }, 30);
+}
 function spriteSheet(id) {
   var s = SPRITE_IMGS[id];
-  if (s) return s.ready ? s : null;
+  if (s) {
+    if (s.ready && spriteStyle() === "detalhado") scheduleDetailChar(s, id, function () {
+      if (typeof applySpritePortraits === "function") applySpritePortraits(document);
+    });
+    return s.ready ? s : null;
+  }
   if (!SPRITE_SHEETS[id]) return null;
-  s = SPRITE_IMGS[id] = { ready: false, img: new Image(), white: null };
-  s.img.onload = function () {
-    s.ready = true;
-    try { /* silhueta branca p/ flash de dano, igual ao C() classico */
-      var cv = document.createElement("canvas");
-      cv.width = s.img.width; cv.height = s.img.height;
-      var g = cv.getContext("2d");
-      g.drawImage(s.img, 0, 0);
-      g.globalCompositeOperation = "source-in";
-      g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
-      s.white = cv;
-    } catch (e) { s.white = null; }
+  s = SPRITE_IMGS[id] = { ready: false, baseImg: null, detImg: null,
+    whiteBase: null, whiteDet: null, portraitDet: null };
+  var img = new Image();
+  img.onload = function () {
+    s.baseImg = img; s.ready = true;
+    s.whiteBase = whiteSilhouette(img);
     if (typeof applySpritePortraits === "function") applySpritePortraits(document);
+    if (spriteStyle() === "detalhado") scheduleDetailChar(s, id, function () {
+      if (typeof applySpritePortraits === "function") applySpritePortraits(document);
+    });
   };
-  s.img.onerror = function () { s.ready = false; s.failed = true; };
-  s.img.src = SPRITE_SHEETS[id];
+  img.onerror = function () { s.ready = false; s.failed = true; };
+  img.src = SPRITE_SHEETS[id];
   return null;
-}
-function spritesNewOn() {
-  return !(typeof SETTINGS !== "undefined" && SETTINGS.spritesNew === false);
 }
 /* Direção da folha a partir do facing VISUAL suavizado, com histerese:
    só troca de linha quando o ângulo entra de verdade no quadrante
@@ -23153,9 +25154,12 @@ function drawSpriteFrame(id, dir, anim, frame, flash, ent) {
   var s = spriteSheet(id);
   if (!s) return false;
   var row = dir * 3 + anim;
-  var img = (flash && s.white) ? s.white : s.img;
+  var det = spriteStyle() === "detalhado" && s.detImg;
+  var img = flash ? (det ? (s.whiteDet || s.detImg) : (s.whiteBase || s.baseImg))
+                  : (det ? s.detImg : s.baseImg);
+  var cell = det ? 128 : 64, k = cell / 64;
   var S = 1.08, size = 64 * S;
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = !!det; /* detalhado: pintura suave; novo: pixel duro */
   /* overlap por parte: cabeça/torso atrasam atrás das pernas pelos
      canais de mola (appX/appY) — a folha única ganha profundidade.
      Qualidade reduzida volta ao desenho único. */
@@ -23166,12 +25170,12 @@ function drawSpriteFrame(id, dir, anim, frame, flash, ent) {
     var bands = [[0, 23, oxH, oyH], [23, 18, oxT, oyH * 0.4], [41, 23, 0, 0]];
     for (var bi = 0; bi < 3; bi++) {
       var bd = bands[bi];
-      ctx.drawImage(img, (frame % 8) * 64, row * 64 + bd[0], 64, bd[1],
+      ctx.drawImage(img, (frame % 8) * cell, (row * 64 + bd[0]) * k, cell, bd[1] * k,
         -size / 2 + bd[2], 17 - 58 * S + bd[0] * S + bd[3], size, bd[1] * S);
     }
     return true;
   }
-  ctx.drawImage(img, (frame % 8) * 64, row * 64, 64, 64,
+  ctx.drawImage(img, (frame % 8) * cell, row * cell, cell, cell,
     -size / 2, 17 - 58 * S, size, size);
   return true;
 }
@@ -23202,6 +25206,20 @@ function drawNewSpritePlayer(p, flip) {
     ctx.restore();
   }
   ctx.scale(ts[0], ts[1]);
+  /* ataque estilo slam: antecipacao (agacha/recua) -> golpe (estica/
+     avanca) -> retorno suave ao idle; so visual, tempos intactos */
+  if (p.atkT > 0 && !SETTINGS.reducedFx) {
+    var prog = 1 - p.atkT / Math.max(0.01, p.atkDur), ampS = animAmp();
+    var crouch, lunge;
+    if (prog < 0.28) { var u1 = Math.sin(prog / 0.28 * Math.PI); crouch = u1 * 0.10; lunge = -3 * u1; }
+    else if (prog < 0.72) { var u2 = Math.sin((prog - 0.28) / 0.44 * Math.PI); crouch = -u2 * 0.07; lunge = 6 * u2; }
+    else { var u3 = Math.sin((prog - 0.72) / 0.28 * Math.PI); crouch = u3 * 0.04; lunge = 2 * u3; }
+    ctx.translate(Math.cos(p.facing) * lunge * ampS,
+                  Math.sin(p.facing) * lunge * 0.5 * ampS);
+    ctx.translate(0, 17);
+    ctx.scale(1 + crouch * ampS, 1 - crouch * ampS);
+    ctx.translate(0, -17);
+  }
   var ok = drawSpriteFrame(id, dir, anim, frame, p.flash > 0, p);
   ctx.scale(1 / ts[0], 1 / ts[1]);
   ctx.scale(flip, 1);
@@ -23239,26 +25257,35 @@ function drawNewSpriteNPC(n) {
    procedural (animApply), flash de dano e fallback clássico intactos.
    Mesmo toggle Novos/Clássicos dos personagens. */
 var ENEMY_ATLAS_IMGS = {};
+var ENEMY_DET_LRU = []; /* no maximo 3 atlas detalhados vivos (memoria) */
 function enemyAtlas(name) {
   var s = ENEMY_ATLAS_IMGS[name];
-  if (s) return s.ready ? s : null;
+  if (s) {
+    if (s.ready && spriteStyle() === "detalhado" && !s.detImg)
+      scheduleDetailEnemy(s, name, function () { trimEnemyDetail(name); });
+    return s.ready ? s : null;
+  }
   if (typeof ENEMY_ATLAS === "undefined" || !ENEMY_ATLAS[name]) return null;
-  s = ENEMY_ATLAS_IMGS[name] = { ready: false, img: new Image(), white: null };
-  s.img.onload = function () {
-    s.ready = true;
-    try { /* silhueta branca p/ flash de dano, igual aos personagens */
-      var cv = document.createElement("canvas");
-      cv.width = s.img.width; cv.height = s.img.height;
-      var g = cv.getContext("2d");
-      g.drawImage(s.img, 0, 0);
-      g.globalCompositeOperation = "source-in";
-      g.fillStyle = "#ffffff"; g.fillRect(0, 0, cv.width, cv.height);
-      s.white = cv;
-    } catch (err) { s.white = null; }
+  s = ENEMY_ATLAS_IMGS[name] = { ready: false, baseImg: null, detImg: null,
+    whiteBase: null, whiteDet: null };
+  var img = new Image();
+  img.onload = function () {
+    s.baseImg = img; s.ready = true;
+    s.whiteBase = whiteSilhouette(img);
+    if (spriteStyle() === "detalhado")
+      scheduleDetailEnemy(s, name, function () { trimEnemyDetail(name); });
   };
-  s.img.onerror = function () { s.ready = false; s.failed = true; };
-  s.img.src = ENEMY_ATLAS[name];
+  img.onerror = function () { s.ready = false; s.failed = true; };
+  img.src = ENEMY_ATLAS[name];
   return null;
+}
+function trimEnemyDetail(keep) {
+  ENEMY_DET_LRU = ENEMY_DET_LRU.filter(function (n) { return n !== keep; });
+  ENEMY_DET_LRU.push(keep);
+  while (ENEMY_DET_LRU.length > 3) {
+    var old = ENEMY_DET_LRU.shift(), os = ENEMY_ATLAS_IMGS[old];
+    if (os && old !== keep) { os.detImg = null; os.whiteDet = null; }
+  }
 }
 function enemySpriteKey(e) {
   if (!e) return null;
@@ -23307,21 +25334,25 @@ function drawEnemySpriteBody(e, ctxScale, flip) {
   if (e.type === "mut_bull")
     scale *= Math.max(0.52, 1 - (e.gen || 0) * 0.16) *
       (e.variant === "gigante" ? 1.15 : 1);
-  var sx = meta[1] + frame * 56, sy2 = meta[2] + (dir * 3 + anim) * 56;
-  var img = (e.flash > 0 && atlas.white) ? atlas.white : atlas.img;
+  var detE = spriteStyle() === "detalhado" && atlas.detImg;
+  var cellE = detE ? 112 : 56, kE = cellE / 56;
+  var sx = (meta[1] + frame * 56) * kE, sy2 = (meta[2] + (dir * 3 + anim) * 56) * kE;
+  var img = e.flash > 0
+    ? (detE ? (atlas.whiteDet || atlas.detImg) : (atlas.whiteBase || atlas.baseImg))
+    : (detE ? atlas.detImg : atlas.baseImg);
   var size = 56 * scale;
   ctx.save();
   ctx.scale(flip || 1, 1); /* desfaz o espelho clássico */
   if (mirror) ctx.scale(-1, 1);
   var ets = turnSquash(e.anim);
   ctx.scale(ets[0], ets[1]); /* virada comprime, volume preservado */
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = !!detE;
   if (e.type === "wasp") { /* enxame: 3 marimbondos orbitando, como o clássico */
     for (var i = 0; i < 3; i++) {
       var a = G.time * 9 + (e.phase || 0) + i * 2.1;
       var ox = Math.cos(a) * 15, oy = Math.sin(a) * 8 - 12;
       var ss = size * 0.52;
-      ctx.drawImage(img, sx, sy2, 56, 56,
+      ctx.drawImage(img, sx, sy2, cellE, cellE,
         ox - ss / 2, oy + 14 - 50 * scale * 0.52, ss, ss);
     }
   } else if (e.anim && QUALITY.tier < 2 && !SETTINGS.reducedFx &&
@@ -23332,11 +25363,11 @@ function drawEnemySpriteBody(e, ctxScale, flip) {
     var ebands = [[0, 20, eoxH], [20, 16, eoxT], [36, 20, 0]];
     for (var ebi = 0; ebi < 3; ebi++) {
       var ebd = ebands[ebi];
-      ctx.drawImage(img, sx, sy2 + ebd[0], 56, ebd[1],
+      ctx.drawImage(img, sx, sy2 + ebd[0] * kE, cellE, ebd[1] * kE,
         -size / 2 + ebd[2], 14 - 50 * scale + ebd[0] * scale, size, ebd[1] * scale);
     }
   } else {
-    ctx.drawImage(img, sx, sy2, 56, 56, -size / 2, 14 - 50 * scale, size, size);
+    ctx.drawImage(img, sx, sy2, cellE, cellE, -size / 2, 14 - 50 * scale, size, size);
   }
   ctx.restore();
   return true;
@@ -29747,6 +31778,10 @@ ENEMY_ATLAS.touro = "data:image/webp;base64," +
   "0fVdCdH1XQnR9V0JsfRdmbH0Xe2Mpe/KDNfl0nwfUcN1uTTfR/KIxTJ8P9IL8V2kMiG+i1Qm4LlIVUJ8F6lMiO8ilckf9ucipetnEg7W1s/UOd" +
   "d3/ufO9KMvNwA=";
 var ENEMY_SPRITE_META = {"camp1_e0":["map1",0,0,1.12],"camp1_e1":["map1",224,0,1.12],"camp1_e2":["map1",448,0,1.12],"camp1_e3":["map1",0,504,1.12],"camp1_e4":["map1",224,504,1.12],"camp1_x0":["map1",448,504,1.3],"camp1_x1":["map1",0,1008,1.3],"camp1_m0":["map1",224,1008,1.55],"camp1":["map1",448,1008,2.15],"camp2_e0":["map2",0,0,1.12],"camp2_e1":["map2",224,0,1.12],"camp2_e2":["map2",448,0,1.12],"camp2_e3":["map2",0,504,1.12],"camp2_e4":["map2",224,504,1.12],"camp2_x0":["map2",448,504,1.3],"camp2_x1":["map2",0,1008,1.3],"camp2_m0":["map2",224,1008,1.55],"camp2":["map2",448,1008,2.15],"camp3_e0":["map3",0,0,1.12],"camp3_e1":["map3",224,0,1.12],"camp3_e2":["map3",448,0,1.12],"camp3_e3":["map3",0,504,1.12],"camp3_e4":["map3",224,504,1.12],"camp3_x0":["map3",448,504,1.3],"camp3_x1":["map3",0,1008,1.3],"camp3_m0":["map3",224,1008,1.55],"camp3":["map3",448,1008,2.15],"camp4_e0":["map4",0,0,1.12],"camp4_e1":["map4",224,0,1.12],"camp4_e2":["map4",448,0,1.12],"camp4_e3":["map4",0,504,1.12],"camp4_e4":["map4",224,504,1.12],"camp4_x0":["map4",448,504,1.3],"camp4_x1":["map4",0,1008,1.3],"camp4_m0":["map4",224,1008,1.55],"camp4":["map4",448,1008,2.15],"camp5_e0":["map5",0,0,1.12],"camp5_e1":["map5",224,0,1.12],"camp5_e2":["map5",448,0,1.12],"camp5_e3":["map5",0,504,1.12],"camp5_e4":["map5",224,504,1.12],"camp5_x0":["map5",448,504,1.3],"camp5_x1":["map5",0,1008,1.3],"camp5_m0":["map5",224,1008,1.55],"camp5":["map5",448,1008,2.15],"camp6_e0":["map6",0,0,1.12],"camp6_e1":["map6",224,0,1.12],"camp6_e2":["map6",448,0,1.12],"camp6_e3":["map6",0,504,1.12],"camp6_e4":["map6",224,504,1.12],"camp6_x0":["map6",448,504,1.3],"camp6_x1":["map6",0,1008,1.3],"camp6_m0":["map6",224,1008,1.55],"camp6":["map6",448,1008,2.15],"camp7_e0":["map7",0,0,1.12],"camp7_e1":["map7",224,0,1.12],"camp7_e2":["map7",448,0,1.12],"camp7_e3":["map7",0,504,1.12],"camp7_e4":["map7",224,504,1.12],"camp7_x0":["map7",448,504,1.3],"camp7_x1":["map7",0,1008,1.3],"camp7_m0":["map7",224,1008,1.55],"camp7":["map7",448,1008,2.15],"camp8_e0":["map8",0,0,1.12],"camp8_e1":["map8",224,0,1.12],"camp8_e2":["map8",448,0,1.12],"camp8_e3":["map8",0,504,1.12],"camp8_e4":["map8",224,504,1.12],"camp8_x0":["map8",448,504,1.3],"camp8_x1":["map8",0,1008,1.3],"camp8_m0":["map8",224,1008,1.55],"camp8":["map8",448,1008,2.15],"camp9_e0":["map9",0,0,1.12],"camp9_e1":["map9",224,0,1.12],"camp9_e2":["map9",448,0,1.12],"camp9_e3":["map9",0,504,1.12],"camp9_e4":["map9",224,504,1.12],"camp9_x0":["map9",448,504,1.3],"camp9_x1":["map9",0,1008,1.3],"camp9_m0":["map9",224,1008,1.55],"camp9":["map9",448,1008,2.15],"camp10_e0":["map10",0,0,1.12],"camp10_e1":["map10",224,0,1.12],"camp10_e2":["map10",448,0,1.12],"camp10_e3":["map10",0,504,1.12],"camp10_e4":["map10",224,504,1.12],"camp10_x0":["map10",448,504,1.3],"camp10_x1":["map10",0,1008,1.3],"camp10_m0":["map10",224,1008,1.55],"camp10":["map10",448,1008,2.15],"camp11_e0":["map11",0,0,1.12],"camp11_e1":["map11",224,0,1.12],"camp11_e2":["map11",448,0,1.12],"camp11_e3":["map11",0,504,1.12],"camp11_e4":["map11",224,504,1.12],"camp11_x0":["map11",448,504,1.3],"camp11_x1":["map11",0,1008,1.3],"camp11_m0":["map11",224,1008,1.55],"camp11":["map11",448,1008,2.15],"camp12_e0":["map12",0,0,1.12],"camp12_e1":["map12",224,0,1.12],"camp12_e2":["map12",448,0,1.12],"camp12_e3":["map12",0,504,1.12],"camp12_e4":["map12",224,504,1.12],"camp12_x0":["map12",448,504,1.3],"camp12_x1":["map12",0,1008,1.3],"camp12_m0":["map12",224,1008,1.55],"camp12":["map12",448,1008,2.15],"camp13_e0":["map13",0,0,1.12],"camp13_e1":["map13",224,0,1.12],"camp13_e2":["map13",448,0,1.12],"camp13_e3":["map13",0,504,1.12],"camp13_e4":["map13",224,504,1.12],"camp13_x0":["map13",448,504,1.3],"camp13_x1":["map13",0,1008,1.3],"camp13_m0":["map13",224,1008,1.55],"camp13":["map13",448,1008,2.15],"camp14_e0":["map14",0,0,1.12],"camp14_e1":["map14",224,0,1.12],"camp14_e2":["map14",448,0,1.12],"camp14_e3":["map14",0,504,1.12],"camp14_e4":["map14",224,504,1.12],"camp14_x0":["map14",448,504,1.3],"camp14_x1":["map14",0,1008,1.3],"camp14_m0":["map14",224,1008,1.55],"camp14":["map14",448,1008,2.15],"camp15_e0":["map15",0,0,1.12],"camp15_e1":["map15",224,0,1.12],"camp15_e2":["map15",448,0,1.12],"camp15_e3":["map15",0,504,1.12],"camp15_e4":["map15",224,504,1.12],"camp15_x0":["map15",448,504,1.3],"camp15_x1":["map15",0,1008,1.3],"camp15_m0":["map15",224,1008,1.55],"camp15":["map15",448,1008,2.15],"dog":["prologo",0,0,1.0],"wasp":["prologo",224,0,0.9],"boar":["prologo",448,0,1.05],"slinger":["prologo",672,0,1.0],"carcara":["prologo",0,504,1.0],"brute":["prologo",224,504,1.35],"fire":["prologo",448,504,1.0],"horn":["prologo",672,504,1.05],"touro":["prologo",0,1008,1.9],"carcRei":["prologo",224,1008,1.85],"boitata":["prologo",448,1008,1.8],"alien_scout":["alien",0,0,0.95],"alien_soldier":["alien",224,0,1.0],"alien_warrior":["alien",448,0,1.05],"alien_plasma":["alien",0,504,1.0],"combat_robot":["alien",224,504,1.15],"alien_tank":["alien",448,504,1.5],"alien_commander":["alien",0,1008,1.4],"boss_imperador":["alien",224,1008,1.65],"zombie_basic":["zumbi",0,0,1.0],"zombie_crawler":["zumbi",224,0,0.9],"zombie_fast":["zumbi",448,0,0.95],"zombie_explosive":["zumbi",0,504,1.0],"zombie_armored":["zumbi",224,504,1.28],"zombie_colossus":["zumbi",448,504,1.68],"boss_tita":["zumbi",0,1008,1.95],"mut_bull":["touro",0,0,1.55],"mut_bull_fogo":["touro",224,0,1.55],"mut_bull_eletrico":["touro",448,0,1.55],"mut_bull_blindado":["touro",0,504,1.55],"mut_bull_gigante":["touro",224,504,1.75],"boss_touro_alfa":["touro",448,504,2.0]};
+/* Fichas p/ o redesenho detalhado das criaturas (forma, categoria,
+   seed, tracos, paleta) — geradas de tools/gen_sprites_inimigos.py
+   pela mesma ficha que gerou os atlases base. */
+var DET_ENEMY = {"camp1_e0":["biped","comum",564001995,"ears gun plain",["#96b770","#b8c791","#c7cea0","#8a8f6a","#ffb37a","#b9c4cc","#ff5a3c"]],"camp1_e1":["machine","comum",240625919,"antenna lantern none plain wings",["#8fb455","#b3c580","#c4cd94","#8a8f6a","#ffb37a","#b9c4cc","#ff5a3c"]],"camp1_e2":["quad","comum",1088480376,"claw ears none sleek stripes",["#abb87f","#c5c79a","#d0cfa7","#8a8f6a","#ffb37a","#b9c4cc","#ff5a3c"]],"camp1_e3":["biped","comum",2851313983,"antenna crest lantern plain shield",["#b39e65","#cab78a","#d4c39b","#8a8f6a","#ffb37a","#b9c4cc","#ff5a3c"]],"camp1_e4":["quad","comum",2015938556,"drill ears hood none pack stripes",["#a7bd7a","#c2cb97","#cfd1a4","#8a8f6a","#ffb37a","#b9c4cc","#ff5a3c"]],"camp1_x0":["biped","elite",1571770100,"antenna blade crest crown stripes trim",["#85a349","#adba79","#bfc58e","#ffb37a","#ffd166","#b9c4cc","#ff5a3c"]],"camp1_x1":["machine","elite",1778044933,"ears lantern longgun spots trim",["#60834a","#96a779","#afb78f","#ffb37a","#ffd166","#b9c4cc","#ff5a3c"]],"camp1_m0":["biped","miniboss",3696298052,"antenna crest crown ears shield stripes trim",["#bfa76b","#d1bd8e","#d9c79e","#ffb37a","#ff8a7a","#b9c4cc","#ff5a3c"]],"camp1":["biped","chefe",1008426313,"cape crown ears fists spots trim",["#a1ae5c","#bfc185","#ccca97","#8a8f6a","#ffb37a","#b9c4cc","#ff5a3c"]],"camp2_e0":["serpent","comum",2104905539,"claw none plain sleek",["#6b5318","#9d895a","#b4a178","#e8d44d","#7dd8ff","#b388ff","#ff5a3c"]],"camp2_e1":["flyer","comum",3330262276,"manyeyes none sleek stripes wings",["#705922","#a08d61","#b6a47d","#e8d44d","#7dd8ff","#b388ff","#ff5a3c"]],"camp2_e2":["machine","comum",3648388404,"drill horns stripes",["#7c6a25","#a89762","#bbac7e","#e8d44d","#7dd8ff","#b388ff","#ff5a3c"]],"camp2_e3":["serpent","comum",4006587154,"claw crown ears hood plates rings sleek",["#c44f40","#d48673","#dc9f8a","#e8d44d","#7dd8ff","#b388ff","#ff5a3c"]],"camp2_e4":["crab","comum",658850709,"antenna sleek spit spots",["#b55630","#cb8b69","#d5a383","#e8d44d","#7dd8ff","#b388ff","#ff5a3c"]],"camp2_x0":["ghost","elite",2228469807,"claw ghostly horns plain trim",["#886a2f","#af9769","#c1ac83","#7dd8ff","#ffd166","#b388ff","#ff5a3c"]],"camp2_x1":["serpent","elite",37574204,"horns scroll staff stripes trim",["#983f2e","#b97c68","#c89882","#7dd8ff","#ffd166","#b388ff","#ff5a3c"]],"camp2_m0":["ghost","miniboss",3482460993,"crest ears lantern spots staff trim",["#f7e14c","#f4e17b","#f3e190","#7dd8ff","#ff8a7a","#b388ff","#ff5a3c"]],"camp2":["serpent","chefe",2983351251,"antenna cape crown drill plain trim",["#9e5d37","#bd8f6e","#cba686","#e8d44d","#7dd8ff","#b388ff","#ff5a3c"]],"camp3_e0":["biped","comum",1907491339,"claw none plain plates",["#55559f","#8f8aae","#aaa2b5","#7dd87d","#a8ff7a","#a8ff7a","#ff5a3c"]],"camp3_e1":["biped","comum",3926156933,"blade ears horns spots",["#5a559f","#938aae","#aca2b5","#7dd87d","#a8ff7a","#a8ff7a","#ff5a3c"]],"camp3_e2":["blob","comum",3253398484,"core horns spores stripes",["#7a83b7","#a6a7bd","#bab7c0","#7dd87d","#a8ff7a","#a8ff7a","#ff5a3c"]],"camp3_e3":["biped","comum",301357895,"claw ears pack plain sleek",["#8484ad","#ada7b7","#bfb7bb","#7dd87d","#a8ff7a","#a8ff7a","#ff5a3c"]],"camp3_e4":["biped","comum",725867242,"crest cross rings",["#7765ad","#a494b7","#b9a9bb","#7dd87d","#a8ff7a","#a8ff7a","#ff5a3c"]],"camp3_x0":["biped","elite",2774327626,"blade ghostly horns rings trim",["#2f2d44","#787176","#99908c","#a8ff7a","#ffd166","#a8ff7a","#ff5a3c"]],"camp3_x1":["biped","elite",3771878101,"blade crest shield spots trim",["#2d2938","#776f6e","#988e87","#a8ff7a","#ffd166","#a8ff7a","#ff5a3c"]],"camp3_m0":["biped","miniboss",775927207,"crest crown horns plain trim",["#82ea79","#abe697","#bee5a4","#a8ff7a","#ff8a7a","#a8ff7a","#ff5a3c"]],"camp3":["biped","chefe",274854441,"cape crest crown spots staff trim",["#67759a","#9b9eab","#b2b0b3","#7dd87d","#a8ff7a","#a8ff7a","#ff5a3c"]],"camp4_e0":["blob","comum",1649149865,"core horns leaves sleek spores spots",["#3c9973","#80b493","#9fc1a1","#57ffd8","#b8ffe0","#a8ff7a","#ff5a3c"]],"camp4_e1":["crab","comum",594767158,"claw lantern manyeyes none rings",["#36b38a","#7cc4a1","#9cccac","#57ffd8","#b8ffe0","#a8ff7a","#ff5a3c"]],"camp4_e2":["plant","comum",2334575738,"gun leaves none rings",["#379e5a","#7db783","#9cc396","#57ffd8","#b8ffe0","#a8ff7a","#ff5a3c"]],"camp4_e3":["crab","comum",3052982952,"claw ears leaves sleek stripes",["#379e7c","#7db798","#9cc3a5","#57ffd8","#b8ffe0","#a8ff7a","#ff5a3c"]],"camp4_e4":["plant","comum",639837427,"halo horn horns leaves plain spores staff",["#36b39f","#7cc4ae","#9cccb5","#57ffd8","#b8ffe0","#a8ff7a","#ff5a3c"]],"camp4_x0":["crab","elite",3813449798,"claw leaves none rings trim",["#36b14a","#7cc379","#9ccb8f","#b8ffe0","#ffd166","#a8ff7a","#ff5a3c"]],"camp4_x1":["plant","elite",595203940,"crest cross crown leaves stripes trim",["#36b14a","#7cc379","#9ccb8f","#b8ffe0","#ffd166","#a8ff7a","#ff5a3c"]],"camp4_m0":["plant","miniboss",1685508540,"crest plates stripes trim",["#75fff6","#a3f3e4","#b8efdc","#b8ffe0","#ff8a7a","#a8ff7a","#ff5a3c"]],"camp4":["plant","chefe",2609653217,"cape crown leaves none spots staff trim",["#338362","#7aa788","#9ab79a","#57ffd8","#b8ffe0","#a8ff7a","#ff5a3c"]],"camp5_e0":["machine","comum",3639310388,"antenna drill stripes",["#887247","#af9c78","#c1af8d","#7dd8ff","#b388ff","#c98a5e","#ff5a3c"]],"camp5_e1":["crab","comum",709759162,"crest crystals horns manyeyes plates rings",["#b17840","#c8a073","#d3b28a","#7dd8ff","#b388ff","#c98a5e","#ff5a3c"]],"camp5_e2":["serpent","comum",245107262,"core crest fangs rings",["#b5654c","#cb947b","#d5a990","#7dd8ff","#b388ff","#c98a5e","#ff5a3c"]],"camp5_e3":["machine","comum",2836154138,"claw drill none rings sleek",["#83773d","#ac9f71","#beb189","#7dd8ff","#b388ff","#c98a5e","#ff5a3c"]],"camp5_e4":["biped","comum",781938195,"ears pack plain",["#988a47","#b9ab78","#c8ba8d","#7dd8ff","#b388ff","#c98a5e","#ff5a3c"]],"camp5_x0":["biped","elite",4216761028,"antenna blade crystals stripes trim",["#945343","#b68975","#c6a18c","#b388ff","#ffd166","#c98a5e","#ff5a3c"]],"camp5_x1":["machine","elite",3219527499,"lantern longgun none plain trim",["#a56741","#c19574","#ceaa8b","#b388ff","#ffd166","#c98a5e","#ff5a3c"]],"camp5_m0":["machine","miniboss",2206971764,"crest drill horns stripes trim",["#8ce6ff","#b2e4ea","#c3e3e0","#b388ff","#ff8a7a","#c98a5e","#ff5a3c"]],"camp5":["biped","chefe",4178653605,"cape crown fists horns spots trim",["#ab7846","#c5a077","#d0b28d","#7dd8ff","#b388ff","#c98a5e","#ff5a3c"]],"camp6_e0":["quad","comum",122650882,"claw crest crystals ears rings sleek",["#6584dc","#99a7d4","#b1b7d1","#57c7e8","#e8fbff","#a8e8ff","#ff5a3c"]],"camp6_e1":["biped","comum",1386736862,"crest crystals gun lantern rings",["#53d4df","#8ed9d6","#a9dbd2","#57c7e8","#e8fbff","#a8e8ff","#ff5a3c"]],"camp6_e2":["biped","comum",685693143,"crest crystals plain plates",["#46dcda","#86ded3","#a3dfd0","#57c7e8","#e8fbff","#a8e8ff","#ff5a3c"]],"camp6_e3":["biped","comum",1087260509,"antenna claw crystals sleek spots",["#75badb","#a3c9d3","#b8d0d0","#57c7e8","#e8fbff","#a8e8ff","#ff5a3c"]],"camp6_e4":["serpent","comum",3756248420,"crest crystals sleek spit stripes",["#96bbdf","#b8c9d6","#c7d0d2","#57c7e8","#e8fbff","#a8e8ff","#ff5a3c"]],"camp6_x0":["biped","elite",4222749759,"blade crystals none plain trim",["#56a8d0","#90becc","#aac7cb","#e8fbff","#ffd166","#a8e8ff","#ff5a3c"]],"camp6_x1":["biped","elite",3250250320,"crest crystals plates shield stripes trim",["#7ba6d0","#a7bccc","#bbc7cb","#e8fbff","#ffd166","#a8e8ff","#ff5a3c"]],"camp6_m0":["biped","miniboss",22864590,"antenna crest crystals rings staff trim",["#3faaf0","#82bfe0","#a0c8da","#e8fbff","#ff8a7a","#a8e8ff","#ff5a3c"]],"camp6":["serpent","chefe",895340247,"cape crown horns plain trim",["#6dbee3","#9ecbd8","#b5d1d4","#57c7e8","#e8fbff","#a8e8ff","#ff5a3c"]],"camp7_e0":["serpent","comum",1921683872,"claw ears fangs flames stripes trailfx",["#9d4741","#bc8174","#ca9c8b","#ff8a3d","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_e1":["flyer","comum",373916830,"antenna flames manyeyes rings wings",["#ab6746","#c59577","#d0aa8d","#ff8a3d","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_e2":["biped","comum",3642977896,"none plates stripes",["#92694c","#b5967b","#c5ab90","#ff8a3d","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_e3":["quad","comum",856695461,"claw crest flames sleek spots trailfx",["#7d7634","#a89f6c","#bcb185","#ff8a3d","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_e4":["biped","comum",3393937803,"crest flames plain spit",["#986147","#b99278","#c8a78d","#ff8a3d","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_x0":["biped","elite",3486946375,"ears flames plain staff trim",["#a14026","#bf7d63","#cc997f","#ffd166","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_x1":["crab","elite",1225543402,"claw crest flames rings sleek trim",["#8c312d","#b27467","#c39282","#ffd166","#ffd166","#ff8a3d","#ff5a3c"]],"camp7_m0":["biped","miniboss",4214390341,"crest flames plates spots trim",["#ffb75b","#f9c784","#f6ce96","#ffd166","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp7":["biped","chefe",456564518,"cape crown fists flames none rings trim",["#9d7641","#bc9f74","#cab18b","#ff8a3d","#ffd166","#ff8a3d","#ff5a3c"]],"camp8_e0":["serpent","comum",3754904049,"antenna fangs fins gun spots",["#5d83c3","#94a7c4","#adb7c5","#57c7b8","#7dd8ff","#57c7e8","#ff5a3c"]],"camp8_e1":["crab","comum",528304783,"crest manyeyes plain plates",["#3a56c8","#7f8bc8","#9ea3c8","#57c7b8","#7dd8ff","#57c7e8","#ff5a3c"]],"camp8_e2":["blob","comum",3117576064,"horns stripes wings",["#346e7d","#7b9a99","#9bada6","#57c7b8","#7dd8ff","#57c7e8","#ff5a3c"]],"camp8_e3":["crab","comum",2916648652,"claw ears fins hood pack stripes",["#3d9093","#81afa7","#9fbdb0","#57c7b8","#7dd8ff","#57c7e8","#ff5a3c"]],"camp8_e4":["blob","comum",689246073,"ears pack spores spots",["#3082b2","#78a6ba","#99b6be","#57c7b8","#7dd8ff","#57c7e8","#ff5a3c"]],"camp8_x0":["biped","elite",2600929768,"antenna fins lantern longgun stripes trim",["#3c80ba","#80a5bf","#9fb5c1","#7dd8ff","#ffd166","#57c7e8","#ff5a3c"]],"camp8_x1":["crab","elite",318885007,"horns plain plates shield trim",["#3c76ba","#809fbf","#9fb1c1","#7dd8ff","#ffd166","#57c7e8","#ff5a3c"]],"camp8_m0":["ghost","miniboss",2290188073,"crest ears fins lantern spots staff trim",["#3fa6cf","#82bccc","#a0c7cb","#7dd8ff","#ff8a7a","#57c7e8","#ff5a3c"]],"camp8":["crab","chefe",3071945630,"antenna cape crown fins fists rings trim",["#337a8d","#7aa1a3","#9ab3ad","#57c7b8","#7dd8ff","#57c7e8","#ff5a3c"]],"camp9_e0":["biped","comum",4105349702,"crest crown plates rings",["#918e2f","#b5ad69","#c5bc83","#e8a13a","#ffd166","#c98a5e","#ff5a3c"]],"camp9_e1":["crab","comum",3738664656,"claw manyeyes none sleek stripes",["#ad6f48","#c69a78","#d1ae8e","#e8a13a","#ffd166","#c98a5e","#ff5a3c"]],"camp9_e2":["biped","comum",2902851104,"gun halo horns plates stripes",["#8a7f27","#b0a464","#c2b57f","#e8a13a","#ffd166","#c98a5e","#ff5a3c"]],"camp9_e3":["biped","comum",2317537930,"antenna claw drill hood pack rings",["#6c5e28","#9e9064","#b4a680","#e8a13a","#ffd166","#c98a5e","#ff5a3c"]],"camp9_e4":["ghost","comum",513138310,"antenna crown ghostly plates rings staff",["#858a27","#adab64","#bfba7f","#e8a13a","#ffd166","#c98a5e","#ff5a3c"]],"camp9_x0":["biped","elite",3166673856,"ghostly horn none scroll staff stripes trim",["#7f4838","#a9826e","#bd9c87","#ffd166","#ffd166","#c98a5e","#ff5a3c"]],"camp9_x1":["biped","elite",1677787562,"blade crest plates rings shield trim",["#65631e","#99935e","#b1a87b","#ffd166","#ffd166","#c98a5e","#ff5a3c"]],"camp9_m0":["ghost","miniboss",3755642097,"blade crest ghostly key none spots trim",["#bf7100","#d19b4c","#d9af6e","#ffd166","#ff8a7a","#c98a5e","#ff5a3c"]],"camp9":["biped","chefe",1151538002,"cape crest crown rings staff trim",["#985438","#b9896e","#c8a287","#e8a13a","#ffd166","#c98a5e","#ff5a3c"]],"camp10_e0":["serpent","comum",1688137240,"claw crest fangs stripes trailfx",["#8d9038","#b2af6e","#c3bd87","#a8e83d","#d8ff7a","#a8ff7a","#ff5a3c"]],"camp10_e1":["blob","comum",1113337765,"core horns pack spots",["#82a348","#abba78","#bec58e","#a8e83d","#d8ff7a","#a8ff7a","#ff5a3c"]],"camp10_e2":["flyer","comum",822678501,"crest manyeyes sleek spots wings",["#579047","#91af78","#abbd8d","#a8e83d","#d8ff7a","#a8ff7a","#ff5a3c"]],"camp10_e3":["blob","comum",2162498041,"claw crest leaves sleek spots",["#599038","#92af6e","#acbd87","#a8e83d","#d8ff7a","#a8ff7a","#ff5a3c"]],"camp10_e4":["plant","comum",2822549788,"antenna cross leaves stripes",["#63ba40","#98c973","#b0d08a","#a8e83d","#d8ff7a","#a8ff7a","#ff5a3c"]],"camp10_x0":["serpent","elite",1420471228,"antenna claw stripes trim",["#76b63d","#a4c671","#b9ce89","#d8ff7a","#ffd166","#a8ff7a","#ff5a3c"]],"camp10_x1":["blob","elite",3551386681,"crest leaves pack spores spots trim",["#849540","#adb273","#bfbf8a","#d8ff7a","#ffd166","#a8ff7a","#ff5a3c"]],"camp10_m0":["biped","miniboss",547753318,"crest lantern leaves none rings spit staff trim",["#b6f123","#cceb61","#d5e87d","#d8ff7a","#ff8a7a","#a8ff7a","#ff5a3c"]],"camp10":["serpent","chefe",1853391535,"cape crown ears fangs gun leaves plain trim",["#72af3b","#a1c270","#b7cb88","#a8e83d","#d8ff7a","#a8ff7a","#ff5a3c"]],"camp11_e0":["flyer","comum",3008606665,"ears horns sleek spots wings",["#3e65c8","#8194c8","#9fa9c8","#ffffff","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_e1":["blob","comum",599992476,"none plates stripes wings",["#6174c4","#979dc5","#afb0c6","#ffffff","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_e2":["biped","comum",1751011098,"gun lantern none rings wings",["#5bc9c3","#93d2c4","#acd6c5","#ffffff","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_e3":["flyer","comum",2428290436,"claw none sleek stripes wings",["#39a0af","#7eb9b8","#9dc4bc","#ffffff","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_e4":["flyer","comum",1154909737,"none scroll spots staff wings",["#4ab7bc","#89c7c0","#a5cec2","#ffffff","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_x0":["biped","elite",2613809748,"antenna blade stripes trim",["#3d90b8","#81afbe","#9fbdc0","#ffd166","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_x1":["flyer","elite",471089242,"crest lantern longgun rings trim wings",["#7997bf","#a6b3c2","#bac0c3","#ffd166","#ffd166","#bfe8dd","#ff5a3c"]],"camp11_m0":["machine","miniboss",2839975137,"antenna crest none plates spots trim",["#eee9e6","#eee6da","#efe5d5","#ffd166","#ff8a7a","#bfe8dd","#ff5a3c"]],"camp11":["biped","chefe",656534255,"cape crown ears plain trim wings",["#3e95c8","#81b2c8","#9fbfc8","#ffffff","#ffd166","#bfe8dd","#ff5a3c"]],"camp12_e0":["machine","comum",2314077116,"gun none stripes trailfx",["#7a89b7","#a6aabd","#bab9c0","#ffb37a","#ff8a3d","#7dd8ff","#ff5a3c"]],"camp12_e1":["machine","comum",12581787,"claw horns manyeyes plain",["#8e7ab7","#b3a1bd","#c3b3c0","#ffb37a","#ff8a3d","#7dd8ff","#ff5a3c"]],"camp12_e2":["machine","comum",1521690652,"antenna bulk ears horns stripes",["#6d679a","#9e95ab","#b5aab3","#ffb37a","#ff8a3d","#7dd8ff","#ff5a3c"]],"camp12_e3":["machine","comum",3379727442,"antenna crest rings spit trailfx",["#67719a","#9b9bab","#b2afb3","#ffb37a","#ff8a3d","#7dd8ff","#ff5a3c"]],"camp12_e4":["machine","comum",1212701329,"antenna claw pack sleek spots",["#615b99","#978eaa","#afa5b2","#ffb37a","#ff8a3d","#7dd8ff","#ff5a3c"]],"camp12_x0":["machine","elite",1424114721,"antenna blade crest spots trim",["#353041","#7c7374","#9b918b","#ff8a3d","#ffd166","#7dd8ff","#ff5a3c"]],"camp12_x1":["machine","elite",75912596,"antenna claw none stripes trim",["#65539d","#9989ad","#b1a1b4","#ff8a3d","#ffd166","#7dd8ff","#ff5a3c"]],"camp12_m0":["machine","miniboss",1429581216,"antenna crest crown none staff stripes trim",["#ff785b","#f9a084","#f6b296","#ff8a3d","#ff8a7a","#7dd8ff","#ff5a3c"]],"camp12":["machine","chefe",324466255,"antenna cape crown ears plain staff trim",["#877eb2","#aea4ba","#c0b5be","#ffb37a","#ff8a3d","#7dd8ff","#ff5a3c"]],"camp13_e0":["ghost","comum",187890554,"ears ghostly rings staff",["#5e3da6","#957bb2","#ae97b8","#b388ff","#7dd8ff","#b388ff","#ff5a3c"]],"camp13_e1":["ghost","comum",2318165539,"horns none plain",["#635db2","#988fba","#b0a6be","#b388ff","#7dd8ff","#b388ff","#ff5a3c"]],"camp13_e2":["ghost","comum",2958331728,"antenna claw ghostly stripes",["#774cb5","#a485bc","#b99ebf","#b388ff","#7dd8ff","#b388ff","#ff5a3c"]],"camp13_e3":["ghost","comum",2012013000,"claw crest ghostly stripes",["#6d67b7","#9e95bd","#b5aac0","#b388ff","#7dd8ff","#b388ff","#ff5a3c"]],"camp13_e4":["ghost","comum",1574220361,"crest cross crown ghostly spots",["#544da4","#8f85b1","#a99eb7","#b388ff","#7dd8ff","#b388ff","#ff5a3c"]],"camp13_x0":["ghost","elite",3400806208,"antenna blade ghostly stripes trim",["#693393","#9c75a7","#b393b0","#7dd8ff","#ffd166","#b388ff","#ff5a3c"]],"camp13_x1":["ghost","elite",56211709,"antenna ghostly scroll spots staff trim",["#404aa4","#8283b1","#a09db7","#7dd8ff","#ffd166","#b388ff","#ff5a3c"]],"camp13_m0":["ghost","miniboss",3054922005,"blade claw crest ghostly horns spots trim",["#9997ff","#bab3ea","#c8c0e0","#7dd8ff","#ff8a7a","#b388ff","#ff5a3c"]],"camp13":["ghost","chefe",1233968403,"cape crest crown ghostly plain trim",["#484a9a","#8783ab","#a49db3","#b388ff","#7dd8ff","#b388ff","#ff5a3c"]],"camp14_e0":["dino","comum",1339739384,"claw ears horns sleek stripes",["#6cb14c","#9ec37b","#b4cb90","#e8c87a","#ffd166","#c98a5e","#ff5a3c"]],"camp14_e1":["dino","comum",1083948349,"antenna horns plates spots",["#73b656","#a2c681","#b7ce94","#e8c87a","#ffd166","#c98a5e","#ff5a3c"]],"camp14_e2":["dino","comum",157924218,"none rings wings",["#73b746","#a2c777","#b7ce8d","#e8c87a","#ffd166","#c98a5e","#ff5a3c"]],"camp14_e3":["dino","comum",3828375094,"drill ears hood pack rings",["#78c960","#a5d287","#bad699","#e8c87a","#ffd166","#c98a5e","#ff5a3c"]],"camp14_e4":["dino","comum",3239797642,"claw crest rings sleek",["#63b14c","#98c37b","#b0cb90","#e8c87a","#ffd166","#c98a5e","#ff5a3c"]],"camp14_x0":["dino","elite",2328345981,"crest crown horns spots trim",["#39501f","#7e875f","#9da07b","#ffd166","#ffd166","#c98a5e","#ff5a3c"]],"camp14_x1":["dino","elite",2773941204,"horns shield stripes trim",["#9dab42","#bcbf74","#cac98b","#ffd166","#ffd166","#c98a5e","#ff5a3c"]],"camp14_m0":["dino","miniboss",3431323252,"crest crown ears plates stripes trim",["#edf36e","#eeec90","#eee99f","#ffd166","#ff8a7a","#c98a5e","#ff5a3c"]],"camp14":["dino","chefe",1895903615,"cape crown ears horns plain trim",["#86bf6b","#aecc8e","#c0d29e","#e8c87a","#ffd166","#c98a5e","#ff5a3c"]],"camp15_e0":["biped","comum",2247881921,"blade crest horns spots",["#aa4479","#c48097","#d09aa4","#ff3b2f","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp15_e1":["biped","comum",3563414042,"crest halo horn rings staff",["#9f3f83","#bd7c9d","#cb98a8","#ff3b2f","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp15_e2":["machine","comum",1101239227,"horns lantern plain plates",["#9f4d3f","#bd8573","#cb9e8a","#ff3b2f","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp15_e3":["biped","comum",2852541318,"halo horn none rings staff",["#c04b77","#d28495","#da9ea3","#ff3b2f","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp15_e4":["quad","comum",1687369491,"antenna claw ears hood plain",["#994479","#ba8097","#c89aa4","#ff3b2f","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp15_x0":["biped","elite",1123297724,"blade crown horns stripes trim",["#a95143","#c38875","#d0a08c","#ff8a7a","#ffd166","#ff8a3d","#ff5a3c"]],"camp15_x1":["machine","elite",3581927706,"horns lantern plates rings shield trim",["#994353","#ba7f7f","#c89a93","#ff8a7a","#ffd166","#ff8a3d","#ff5a3c"]],"camp15_m0":["biped","miniboss",2999448228,"antenna crest crown staff stripes trim",["#ff3210","#f97455","#f69275","#ff8a7a","#ff8a7a","#ff8a3d","#ff5a3c"]],"camp15":["ghost","chefe",1508656257,"cape crown ghostly none spots trim",["#b04d3e","#c88572","#d39e89","#ff3b2f","#ff8a7a","#ff8a3d","#ff5a3c"]],"dog":["quad","comum",114822832,"claw ears sleek stripes",["#d99849","#e1b479","#e5c08e","#b93a2b","#ffd166","#e8dcc4","#ff5a3c"]],"wasp":["flyer","comum",2532508577,"manyeyes none sleek spots stripes wings",["#f1f411","#f0ed56","#f0ea75","#f5d76e","#fff3dd","#e8dcc4","#ff5a3c"]],"boar":["quad","comum",414120525,"ears horns plates spots",["#a4713e","#c09b72","#cdaf89","#f0e2c8","#ff8a7a","#e8dcc4","#ff5a3c"]],"slinger":["biped","comum",3510812515,"ears gun pack plain",["#c05a2f","#d28d69","#daa483","#57c7b8","#ffd166","#e8dcc4","#ff5a3c"]],"carcara":["flyer","comum",3342953650,"antenna rings wings",["#c0643c","#d29371","#daa989","#e8a13a","#f0e2c8","#e8dcc4","#ff5a3c"]],"brute":["biped","comum",2562562234,"bulk ears plates rings",["#f29536","#f1b26d","#f0bf86","#b93a2b","#ffd166","#e8dcc4","#ff5a3c"]],"fire":["biped","comum",23013561,"claw crest flames sleek spots trailfx",["#ff264e","#f96d7c","#f68d91","#ff8a3d","#ffd166","#e8dcc4","#ff5a3c"]],"horn":["biped","comum",1356106896,"halo horn none staff stripes",["#6db672","#9ec692","#b5cea1","#e8c87a","#57c7b8","#e8dcc4","#ff5a3c"]],"touro":["quad","miniboss",2311291763,"bulk crest ears horns plain trim",["#d43f2c","#de7c67","#e39881","#f0e2c8","#ffd166","#e8dcc4","#ff5a3c"]],"carcRei":["flyer","chefe",4292579524,"cape crown horns stripes trim wings",["#8c5632","#b28b6b","#c3a384","#ffd166","#f0e2c8","#e8dcc4","#ff5a3c"]],"boitata":["serpent","chefe",2380271128,"antenna cape crown fangs horns stripes trailfx trim",["#e73d01","#ea7b4c","#eb976e","#ff8a3d","#ffd166","#e8dcc4","#ff5a3c"]],"alien_scout":["biped","comum",1104701387,"claw horns plain sleek",["#32bfc6","#7accc6","#9ad2c7","#7dffcb","#b8ffe0","#e8dcc4","#ff5a3c"]],"alien_soldier":["biped","comum",2285830890,"antenna gun rings",["#6ec3d5","#9fced0","#b5d4cd","#7dffcb","#7dd8ff","#e8dcc4","#ff5a3c"]],"alien_warrior":["biped","comum",1204994658,"blade crown none rings",["#8244c1","#ab80c3","#be9ac4","#b388ff","#7dffcb","#e8dcc4","#ff5a3c"]],"alien_plasma":["biped","comum",1857829252,"ears longgun stripes",["#64b7d1","#99c7cd","#b1cecc","#b388ff","#7dd8ff","#e8dcc4","#ff5a3c"]],"combat_robot":["machine","comum",96803003,"antenna crest plain plates",["#91a4be","#b5bbc1","#c5c6c3","#ff3b2f","#7dd8ff","#e8dcc4","#ff5a3c"]],"alien_tank":["machine","elite",2764355510,"antenna bulk plates rings trim",["#63a7c1","#98bdc3","#b0c7c4","#7dffcb","#ffd166","#e8dcc4","#ff5a3c"]],"alien_commander":["biped","miniboss",3295539070,"antenna blade crest crown rings trim",["#9848cf","#b982cc","#c89ccb","#ffd166","#b388ff","#e8dcc4","#ff5a3c"]],"boss_imperador":["biped","chefe",536951948,"antenna cape crown staff stripes trim",["#d83c5b","#e17b84","#e59796","#ffd166","#b388ff","#e8dcc4","#ff5a3c"]],"zombie_basic":["biped","comum",213584560,"antenna claw crest stripes",["#63b361","#98c488","#b0cc99","#ff3b2f","#a8ff7a","#e8dcc4","#ff5a3c"]],"zombie_crawler":["crab","comum",3188250289,"antenna claw sleek spots",["#8bb57f","#b1c69a","#c2cda7","#ff3b2f","#a8ff7a","#e8dcc4","#ff5a3c"]],"zombie_fast":["biped","comum",1944943600,"claw crest sleek stripes",["#81c463","#abcf89","#bed49a","#ff8a3d","#d8ff7a","#e8dcc4","#ff5a3c"]],"zombie_explosive":["blob","comum",3219220375,"core ears pack plain",["#8dc341","#b2ce74","#c3d48b","#ff8a3d","#ffd166","#e8dcc4","#ff5a3c"]],"zombie_armored":["biped","elite",2116625851,"antenna plain plates trim",["#53b5bc","#8ec6c0","#a9cdc2","#ff3b2f","#b9c4cc","#e8dcc4","#ff5a3c"]],"zombie_colossus":["machine","miniboss",1548908283,"bulk crest crown plain plates trim",["#559f62","#8fb888","#aac39a","#ff3b2f","#a8ff7a","#e8dcc4","#ff5a3c"]],"boss_tita":["biped","chefe",2429317674,"bulk cape crown ears fists rings trim",["#7ac130","#a6cd69","#bad383","#a8ff7a","#ff3b2f","#e8dcc4","#ff5a3c"]],"mut_bull":["quad","miniboss",2456667307,"crest ears horns plain trim",["#d85d3c","#e18f71","#e5a689","#a8e83d","#d8ff7a","#e8dcc4","#ff5a3c"]],"mut_bull_fogo":["quad","miniboss",2679700026,"crest ears flames horns rings trailfx trim",["#c6610c","#d59253","#dda773","#ff8a3d","#ffd166","#e8dcc4","#ff5a3c"]],"mut_bull_eletrico":["quad","miniboss",1104920613,"crest ears horns spots trim",["#569cbe","#90b6c1","#aac2c3","#7dd8ff","#e8fbff","#e8dcc4","#ff5a3c"]],"mut_bull_blindado":["quad","miniboss",1754960263,"crest ears horns plain plates trim",["#73acab","#a2c0b6","#b7c9ba","#b9c4cc","#ffd166","#e8dcc4","#ff5a3c"]],"mut_bull_gigante":["quad","miniboss",3034068507,"bulk crest ears horns plain trim",["#d8613c","#e19271","#e5a789","#e2574c","#ffd166","#e8dcc4","#ff5a3c"]],"boss_touro_alfa":["quad","chefe",743351914,"cape crown ears horns rings trim",["#470d11","#875d56","#a38275","#ffd166","#ff3b2f","#e8dcc4","#ff5a3c"]]};
 /* Retratos (selecao de personagem + banca do Firmino): recorte do frame
    idle S da folha; sem sprite/toggle classico, volta o SVG antigo. */
 function spritePortraitHTML(id, fallbackSVG) {
@@ -29761,10 +31796,23 @@ function applySpritePortraits(root) {
     var s = spritesNewOn() ? spriteSheet(id) : null;
     if (s) {
       var w = el.clientWidth || 44, h = el.clientHeight || 52;
-      var S = Math.max(w, h) / 58;
-      el.style.backgroundImage = "url(" + SPRITE_SHEETS[id] + ")";
-      el.style.backgroundSize = (512 * S) + "px " + (768 * S) + "px";
-      el.style.backgroundPosition = (-(32 * S - w / 2)) + "px 0px";
+      if (spriteStyle() === "detalhado" && s.detImg) {
+        if (!s.portraitDet) {
+          var pc = document.createElement("canvas");
+          pc.width = 128; pc.height = 128;
+          pc.getContext("2d").drawImage(s.detImg, 0, 0, 128, 128, 0, 0, 128, 128);
+          s.portraitDet = pc.toDataURL();
+        }
+        var Sd = Math.max(w, h) / 116;
+        el.style.backgroundImage = "url(" + s.portraitDet + ")";
+        el.style.backgroundSize = (128 * Sd) + "px " + (128 * Sd) + "px";
+        el.style.backgroundPosition = (-(64 * Sd - w / 2)) + "px 0px";
+      } else {
+        var S = Math.max(w, h) / 58;
+        el.style.backgroundImage = "url(" + SPRITE_SHEETS[id] + ")";
+        el.style.backgroundSize = (512 * S) + "px " + (768 * S) + "px";
+        el.style.backgroundPosition = (-(32 * S - w / 2)) + "px 0px";
+      }
       el.classList.add("has-sprite");
     } else {
       el.style.backgroundImage = "";
@@ -29906,7 +31954,33 @@ function drawPlayer(p) {
     ctx.arc(p.x, p.y - 8, (p.curRange || 74) * 0.94,
       handA - 0.55, handA, false);
     ctx.stroke();
+    /* crescente dourada do slam: rastro largo da lamina (estilo 32-bit) */
+    if (!SETTINGS.reducedFx) {
+      ctx.lineCap = "round";
+      ctx.globalAlpha = 0.16 * animAmp();
+      ctx.strokeStyle = "#e8a13a"; ctx.lineWidth = 13;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 8, (p.curRange || 74) * 0.88, handA - 0.95, handA, false);
+      ctx.stroke();
+      ctx.globalAlpha = 0.34 * animAmp();
+      ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y - 8, (p.curRange || 74) * 0.90, handA - 0.80, handA, false);
+      ctx.stroke();
+    }
     ctx.restore(); ctx.globalAlpha = 1;
+    /* impacto do slam: poeira + faiscas na ponta do arco, 1x por golpe,
+       no fim da varredura (hit-stop/som ja disparam no acerto) */
+    if (!SETTINGS.reducedFx && QUALITY.tier < 2 && typeof burst === "function") {
+      if (atkProg < 0.30) p._slamFx = false;
+      else if (atkProg > 0.78 && !p._slamFx) {
+        p._slamFx = true;
+        var tipX = p.x + Math.cos(handA) * (p.curRange || 74) * 0.82;
+        var tipY = p.y + 12 + Math.sin(handA) * (p.curRange || 74) * 0.45;
+        burst(tipX, tipY, 9, ["#cfa878", "#ecd9b8", "#a9825a"], 85, 0.38, 3.2);
+        burst(tipX, tipY - 14, 5, ["#ffd166", "#fff3dd"], 130, 0.22, 2.2);
+      }
+    }
     if (QUALITY.tier < 2 && !SETTINGS.reducedFx) {
       [0.38, 0.72].forEach(function (back, gi) {
         var ga = handA - back;
@@ -29932,7 +32006,62 @@ function drawPlayer(p) {
     return;
   }
   ctx.save(); ctx.translate(hx2, hy2); ctx.rotate(handA);
-  if (p.weapon === "laco") {
+  if (spriteStyle() === "detalhado" && p.weapon !== "laco") {
+    /* arma detalhada 16/32-bit: lamina com sulco e fio, guarda,
+       cabo enrolado; enxada com veio da madeira; estilingue com
+       forquilha e couro. Mesma geometria/tempos de sempre. */
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (p.weapon === "estilingue") {
+      ctx.strokeStyle = "#5b3a22"; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(-2, 12); ctx.lineTo(1, 0); ctx.stroke();
+      ctx.strokeStyle = "#7a4e2a"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(11, -13); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(1, 0); ctx.lineTo(11, 13); ctx.stroke();
+      ctx.strokeStyle = "#a97e4c"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-1, 8); ctx.lineTo(1, 1); ctx.stroke();
+      ctx.strokeStyle = "#8d7a63"; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(11, -13); ctx.lineTo(4, 0);
+      ctx.lineTo(11, 13); ctx.stroke();
+      R(0, -4.5, 9, 9, "#7d7468"); R(1.5, -3, 3.4, 3.4, "#a8a094");
+      R(-4.5, 4, 7, 3, "#3a2415"); R(-4.5, 8.4, 7, 3, "#3a2415");
+    } else if (p.weapon === "enxada") {
+      R(-15, -3, 41, 6.4, "#8a5f34"); R(-15, -3, 41, 2.2, "#a97e4c");
+      ctx.strokeStyle = "rgba(70,45,22,.65)"; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-12, 1.6); ctx.lineTo(18, 0.6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-8, -1.4); ctx.lineTo(14, -0.6); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(19, -17); ctx.lineTo(30, -15); ctx.lineTo(31, 8);
+      ctx.lineTo(25, 13); ctx.lineTo(20, 6); ctx.closePath();
+      ctx.fillStyle = "#9aa4ac"; ctx.fill();
+      ctx.strokeStyle = "rgba(34,24,16,.85)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(20.5, -15.5); ctx.lineTo(28.6, -13.8); ctx.lineTo(29.4, 4);
+      ctx.lineTo(24.6, 8.6); ctx.lineTo(21, 3); ctx.closePath();
+      ctx.fillStyle = "#c4ccd2"; ctx.fill();
+      R(17.5, -5, 5, 10, "#5b3a22"); R(18.6, -3.6, 2.6, 2.6, "#c9973f");
+    } else { /* facao */
+      ctx.beginPath();
+      ctx.moveTo(3, -3.4); ctx.lineTo(25, -3.4); ctx.lineTo(33, 0.4);
+      ctx.lineTo(25, 3.8); ctx.lineTo(3, 3.8); ctx.closePath();
+      ctx.fillStyle = "#dfe6ea"; ctx.fill();
+      ctx.strokeStyle = "rgba(34,24,16,.85)"; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(4, 1.8); ctx.lineTo(25, 1.8); ctx.lineTo(31.4, 0.5);
+      ctx.lineTo(25, 3.4); ctx.lineTo(4, 3.4); ctx.closePath();
+      ctx.fillStyle = "#ffffff"; ctx.fill(); /* fio */
+      ctx.strokeStyle = "rgba(120,140,150,.85)"; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(6, -1.2); ctx.lineTo(24, -1.2); ctx.stroke();
+      R(0.5, -5.4, 4, 11, "#c9973f"); /* guarda */
+      R(-8, -3.6, 9, 7.4, "#5b3a22"); /* cabo */
+      ctx.strokeStyle = "rgba(30,18,10,.8)"; ctx.lineWidth = 1.8;
+      for (var wi = 0; wi < 3; wi++) {
+        ctx.beginPath();
+        ctx.moveTo(-6.4 + wi * 2.8, -3.4); ctx.lineTo(-4.6 + wi * 2.8, 3.6);
+        ctx.stroke();
+      }
+      R(-10.4, -3, 2.8, 6.4, "#c9973f"); /* pomo */
+    }
+  } else if (p.weapon === "laco") {
     ctx.strokeStyle = "#c9a06b"; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(16, 0, 13, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = "#a97e4c"; ctx.lineWidth = 3;
