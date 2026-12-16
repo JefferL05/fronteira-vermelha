@@ -883,3 +883,217 @@
       var(--bottom-padding, 0px))); }
     #holdCount .hold-num { font-size:26px; }
   }
+
+  /* ===== Loja do Firmino + telas de cards sem sobreposição (print real) =====
+     Causa do print: a banca tem 5 cards (3 relíquias + 2 consumíveis =
+     2 fileiras), mas a grade paisagem era dimensionada para 3 cards em
+     1 fileira; a fileira encolhia abaixo do conteúdo e o card centrado
+     vazava por cima do título, da fala e dos botões. Correção estrutural,
+     igual para loja, escolha de relíquia e escolha de nó:
+     - painel em coluna: cabeçalho compacto fixo, grade flexível que rola
+       por dentro, rodapé fixo com ações + moedas sempre visíveis;
+     - fileira da grade nunca menor que o conteúdo do card
+       (minmax(max-content, 1fr)): sobra espaço = card estica; falta
+       espaço = grade rola, nunca sobrepõe;
+     - em paisagem a banca usa card horizontal compacto (ícone no eixo do
+       nome, preço ao lado do nome) para caber as 2 fileiras sem rolar
+       no celular virado comum; em retrato o ícone fica na fileira do
+       nome, centrado com ele. */
+  .merchant-panel, .relic-panel, #choiceScreen .choice-panel {
+    display:flex; flex-direction:column; overflow:hidden; position:relative;
+    --hint-bottom:84px; }
+  .merchant-panel > .kicker, .merchant-panel > h2,
+  .merchant-panel > .merchant-portrait, .merchant-panel > .merchant-say,
+  .relic-panel > .kicker, .relic-panel > h2,
+  #choiceScreen .choice-panel > .kicker,
+  #choiceScreen .choice-panel > h2,
+  #choiceScreen .choice-panel > .sub { flex:none; }
+  .merchant-panel > .relic-grid, .relic-panel > .relic-grid,
+  #choiceScreen .choice-panel > .choice-grid {
+    flex:1 1 auto; min-height:0; min-width:0;
+    overflow-y:auto; overflow-x:hidden;
+    grid-auto-rows:minmax(max-content, 1fr);
+    padding:2px 6px 7px 2px; margin-top:14px;
+    touch-action:pan-y; overscroll-behavior:contain;
+    scrollbar-width:thin; scrollbar-color:var(--gold, #c9a86a) rgba(0,0,0,.4); }
+  .merchant-panel > .relic-grid::-webkit-scrollbar,
+  .relic-panel > .relic-grid::-webkit-scrollbar,
+  #choiceScreen .choice-grid::-webkit-scrollbar { width:8px; }
+  .merchant-panel > .relic-grid::-webkit-scrollbar-thumb,
+  .relic-panel > .relic-grid::-webkit-scrollbar-thumb,
+  #choiceScreen .choice-grid::-webkit-scrollbar-thumb {
+    background:var(--gold, #c9a86a); border-radius:4px; }
+  .merchant-panel .relic-card, .relic-panel .relic-card,
+  #choiceScreen .choice-card { min-width:0; overflow-wrap:break-word; }
+  .merchant-panel .relic-card:hover, .relic-panel .relic-card:hover,
+  .merchant-panel .relic-card:active, .relic-panel .relic-card:active {
+    transform:none; }
+  /* relíquia: card + botão banir ocupam a fileira inteira */
+  #relicGrid > div { display:flex; flex-direction:column;
+    min-height:0; min-width:0; }
+  #relicGrid .relic-card { flex:1 1 auto; width:100%; }
+  #relicGrid .ban-btn { flex:none; }
+  /* rodapé fixo: ações e moedas na mesma faixa, sempre visíveis */
+  .choice-footer { flex:none; display:flex; align-items:center; gap:14px;
+    margin-top:10px; }
+  .choice-footer .choice-actions { flex:1 1 auto; min-width:0;
+    position:static; margin:0; padding:0; background:none;
+    flex-wrap:nowrap; }
+  .choice-footer .choice-actions button { flex:1 1 0; min-width:0; }
+  .choice-footer .choice-coins { flex:none; margin:0; white-space:nowrap; }
+  /* banca: card horizontal (ícone no eixo do nome, preço ao lado dele)
+     em desktop e paisagem; retrato tem o próprio arranjo abaixo */
+  #merchantGrid .relic-card { display:grid; text-align:left;
+    grid-template-columns:36px minmax(0, 1fr) auto;
+    grid-template-areas:"ico nome preco" "desc desc desc"
+      "meta meta meta" "set set set";
+    column-gap:9px; row-gap:4px; align-content:center; align-items:center;
+    padding:10px 12px; min-height:0; }
+  #merchantGrid .relic-card > .ui-ico { grid-area:ico;
+    width:36px; height:36px; margin:0; }
+  #merchantGrid .relic-card h3 { grid-area:nome; margin:0;
+    font-size:14.5px; line-height:1.15; }
+  #merchantGrid .relic-card p { grid-area:desc;
+    font-size:12.5px; line-height:1.4; }
+  #merchantGrid .relic-meta { grid-area:meta; margin:0; gap:5px;
+    justify-content:flex-start; }
+  #merchantGrid .relic-meta span { font-size:9.5px; padding:2px 7px; }
+  #merchantGrid .set-line { grid-area:set; margin:0;
+    font-size:11.5px; line-height:1.35; }
+  #merchantGrid .price-tag { grid-area:preco; margin:0;
+    padding:6px 8px; font-size:10.5px; }
+  .merchant-panel { max-width:920px; }
+  @media (min-width:641px) and (min-height:541px) {
+    /* desktop: preço ao lado das tags, nome com largura de verdade */
+    #merchantGrid .relic-card {
+      grid-template-areas:"ico nome nome" "desc desc desc"
+        "meta meta preco" "set set set"; }
+    #merchantGrid .price-tag { justify-self:end; align-self:center; }
+  }
+  /* dica de rolagem: pílula no canto da grade, fora do fluxo */
+  .merchant-panel .scroll-hint, .relic-panel .scroll-hint {
+    display:block !important;
+    position:absolute; right:14px; bottom:var(--hint-bottom); z-index:5;
+    margin:0; padding:4px 10px; border-radius:999px;
+    background:rgba(10,6,4,.92); border:1px solid var(--gold-dim, #8a6d3f); }
+  /* cabeçalho compacto da loja (desktop incluso) */
+  .merchant-panel .merchant-portrait { width:54px; height:60px; }
+  .merchant-panel h2 { font-size:clamp(17px, 3.4vw, 23px); line-height:1.25; }
+  .merchant-say { font-size:14px; line-height:1.45; margin-top:8px; }
+  #choiceScreen .choice-panel .big-btn { position:static; flex:none; }
+  #choiceOutcome { flex:none; }
+
+  @media (orientation:landscape) and (max-height:540px) {
+    .merchant-panel, .relic-panel, #choiceScreen .choice-panel {
+      --hint-bottom:60px; }
+    .merchant-panel > .relic-grid, .relic-panel > .relic-grid,
+    #choiceScreen .choice-panel > .choice-grid { margin-top:8px; }
+    .choice-footer { margin-top:6px; }
+    .choice-footer .choice-actions button { font-size:12px;
+      padding:7px 6px; min-height:38px; }
+    .choice-footer .choice-actions .ui-ico { width:19px; height:19px; }
+    .merchant-panel { padding:6px 14px 8px; }
+    #merchantGrid { gap:7px; }
+    /* cabeçalho: kicker + título menor + fala em 1-2 linhas */
+    #merchantKicker { font-size:9px; margin-bottom:0; }
+    .merchant-panel h2 { font-size:clamp(14px, 4vh, 17px);
+      min-height:0; line-height:1.2; }
+    .merchant-say { font-size:11.5px; line-height:1.32; margin-top:2px;
+      max-width:1020px; }
+    .choice-footer .choice-coins { font-size:10px; }
+    .choice-footer .choice-coins .ui-ico { width:17px; height:17px; }
+    .relic-panel h2, #choiceScreen .choice-panel h2 {
+      font-size:clamp(16px, 4.8vh, 21px); min-height:0; line-height:1.2; }
+    #choiceScreen .choice-panel > .sub { font-size:12px; margin-top:4px; }
+    /* banca: card horizontal compacto, 3x2 cabe sem rolar */
+    #merchantGrid .relic-card { grid-template-columns:30px minmax(0, 1fr) auto;
+      column-gap:8px; row-gap:2px; padding:5px 9px; }
+    #merchantGrid .relic-card > .ui-ico { width:30px; height:30px; }
+    #merchantGrid .relic-card h3 { font-size:12.5px; }
+    #merchantGrid .relic-card p { font-size:10.8px; line-height:1.25; }
+    #merchantGrid .relic-meta { gap:4px; }
+    #merchantGrid .relic-meta span { font-size:8.5px; padding:1px 5px; }
+    #merchantGrid .set-line { font-size:10.2px; line-height:1.2; }
+    #merchantGrid .price-tag { padding:4px 6px; font-size:9.5px; }
+    /* relíquia/escolha: card vertical centrado, fileira >= conteúdo */
+    .relic-panel .relic-card, #choiceScreen .choice-card {
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:center; text-align:center; }
+  }
+  @media (orientation:landscape) and (max-height:400px) {
+    #merchantKicker { font-size:8.5px; }
+    .merchant-panel h2 { font-size:15px; }
+    .merchant-say { font-size:11px; line-height:1.3; }
+    .choice-footer .choice-actions button { font-size:12px;
+      padding:7px 6px; min-height:38px; }
+    .choice-footer .choice-actions .ui-ico { width:19px; height:19px; }
+    #merchantGrid .relic-card { padding:5px 8px; row-gap:2px;
+      grid-template-columns:27px minmax(0, 1fr) auto; }
+    #merchantGrid .relic-card > .ui-ico { width:27px; height:27px; }
+    #merchantGrid .relic-card h3 { font-size:12px; }
+    #merchantGrid .relic-card p { font-size:10.3px; line-height:1.24; }
+    #merchantGrid .relic-meta span { font-size:8px; padding:0 5px; }
+    #merchantGrid .set-line { font-size:9.8px; line-height:1.2; }
+    #merchantGrid .price-tag { padding:3px 5px; font-size:9px; }
+  }
+
+  @media (max-width:640px) and (orientation:portrait) {
+    .merchant-panel, .relic-panel, #choiceScreen .choice-panel {
+      --hint-bottom:148px; }
+    /* cabeçalho compacto em retrato: título numa linha, retrato pequeno */
+    #merchantKicker, #relicKicker, #choiceKicker {
+      font-size:8.5px; letter-spacing:.5px; line-height:1.6;
+      margin-bottom:4px; }
+    .merchant-panel .merchant-portrait { width:42px; height:47px;
+      margin:0 auto; }
+    .merchant-panel h2 { font-size:clamp(12px, 3.7vw, 15px);
+      letter-spacing:-.5px; line-height:1.3; }
+    .merchant-say { font-size:12.5px; line-height:1.45; margin-top:6px; }
+    .relic-panel h2, #choiceScreen .choice-panel h2 {
+      font-size:clamp(14px, 4.2vw, 17px); line-height:1.3; }
+    #choiceScreen .choice-panel > .sub { font-size:13px; margin-top:7px; }
+    .merchant-panel > .relic-grid, .relic-panel > .relic-grid,
+    #choiceScreen .choice-panel > .choice-grid { margin-top:10px; }
+    /* rodapé em retrato: ações empilhadas + moedas centradas abaixo */
+    .choice-footer { flex-direction:column; align-items:stretch;
+      gap:7px; margin-top:8px; }
+    .choice-footer .choice-actions { flex-wrap:wrap; }
+    .choice-footer .choice-actions button { flex:1 1 42%; }
+    .choice-footer .choice-coins { justify-content:center;
+      text-align:center; }
+    /* banca em retrato: desfaz o card horizontal, preço embaixo */
+    #merchantGrid .relic-card { grid-template-columns:40px minmax(0, 1fr);
+      grid-template-areas:none; column-gap:11px; row-gap:0;
+      padding:11px 12px; }
+    #merchantGrid .relic-card > .ui-ico { grid-area:auto;
+      grid-row:1; grid-column:1; width:40px; height:40px; }
+    #merchantGrid .relic-card h3 { grid-area:auto;
+      grid-row:1; grid-column:2; font-size:15px; }
+    #merchantGrid .relic-card p { grid-area:auto;
+      grid-row:2; grid-column:2; font-size:12.5px; line-height:1.45; }
+    #merchantGrid .relic-meta { grid-area:auto; grid-column:1 / -1;
+      margin-top:8px; justify-content:flex-start; }
+    #merchantGrid .relic-meta span { font-size:10.5px; padding:3px 8px; }
+    #merchantGrid .set-line { grid-area:auto; grid-column:1 / -1;
+      margin-top:6px; font-size:11.5px; line-height:1.4; }
+    #merchantGrid .price-tag { grid-area:auto; grid-column:1 / -1;
+      margin-top:9px; padding:9px 10px; font-size:12px; }
+    /* ícone na fileira do nome, centrado com ele (não com o bloco todo) */
+    .relic-card { grid-template-columns:40px minmax(0, 1fr);
+      align-items:center; }
+    .relic-card > .ui-ico { grid-row:1; grid-column:1;
+      width:40px; height:40px; margin:0; align-self:center; }
+    .relic-card h3 { grid-row:1; grid-column:2;
+      align-self:center; margin:0; }
+    .relic-card p { grid-row:2; grid-column:2; }
+    #choiceScreen .choice-card { grid-template-columns:40px minmax(0, 1fr);
+      align-items:center; text-align:left; }
+    #choiceScreen .choice-card .ico { grid-row:1; grid-column:1;
+      align-self:center; }
+    #choiceScreen .choice-card .ico .ui-ico { width:36px; height:36px; }
+    #choiceScreen .choice-card h3 { grid-row:1; grid-column:2;
+      align-self:center; margin:0; }
+    #choiceScreen .choice-card p { grid-row:2; grid-column:2; }
+    #choiceScreen .choice-card .risk { grid-row:3; grid-column:2;
+      margin-top:5px; }
+  }

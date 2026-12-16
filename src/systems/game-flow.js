@@ -650,16 +650,15 @@ function openMerchant(nextWave) {
   ui.merchantSay.innerHTML = (typeof exploreActive !== "undefined" && exploreActive)
     ? greet + "A caravana cruza " +
       (typeof exploreCurrentMapName === "function" ? exploreCurrentMapName() : "o mapa") +
-      " o dia todo. Compra com calma, " +
-      "descansa a vista — <b>sem fiado, mas com conversa</b>.”"
+      " o dia todo — <b>sem fiado, mas com conversa</b>.”"
     : G.node
-    ? greet + "Chegou pelo mapa? Então merece ver a banca. Relíquia boa, cura " +
-      "caprichada e preço de fronteira: <b>sem fiado, mas com conversa</b>.”"
+    ? greet + "Chegou pelo mapa? Relíquia boa, cura caprichada e preço de " +
+      "fronteira: <b>sem fiado, mas com conversa</b>.”"
     : nextWave >= 6
     ? greet + "O Touro Bravo já está bufando ali adiante. <b>Leva o que falta</b> — " +
-      "depois dele eu não vendo fiado nem para compadre.”"
-    : greet + "Sobreviveu à terceira onda? Então merece ver a banca. Relíquia boa, cura " +
-      "caprichada e preço de fronteira: <b>sem fiado, mas com conversa</b>.”";
+      "depois dele, sem fiado nem para compadre.”"
+    : greet + "Sobreviveu à terceira onda? Relíquia boa, cura caprichada e " +
+      "preço de fronteira: <b>sem fiado, mas com conversa</b>.”";
   G.merchantOffers = drawRelicOptions(3).map(function (o) { return { opt: o, sold: false }; });
   G.merchantItems = drawMerchantItems();
   renderMerchant();
@@ -742,9 +741,9 @@ function renderMerchant() {
     ui.merchantGrid.appendChild(b);
   });
   var healBtn = $("merchantHealBtn"), rerollBtn = $("merchantRerollBtn");
-  healBtn.innerHTML = uiIco("coracao", "", "♥") + "Cura caprichada +" + SHOP.healAmount + " (" + merchantPrice(SHOP.healPrice) + " moedas)";
+  healBtn.innerHTML = uiIco("coracao", "", "♥") + "Cura +" + SHOP.healAmount + " · " + merchantPrice(SHOP.healPrice) + " moedas";
   healBtn.disabled = G.coins < merchantPrice(SHOP.healPrice) || G.player.hp >= G.player.maxHp;
-  rerollBtn.innerHTML = uiIco("fusao", "", "↻") + "Trocar a banca (" + merchantPrice(SHOP.rerollPrice) + " moedas)";
+  rerollBtn.innerHTML = uiIco("fusao", "", "↻") + "Trocar a banca · " + merchantPrice(SHOP.rerollPrice) + " moedas";
   rerollBtn.disabled = G.coins < merchantPrice(SHOP.rerollPrice);
   ui.merchantCoins.innerHTML = uiIco("moeda", "", "●") + "SUAS MOEDAS: " + G.coins;
 }
