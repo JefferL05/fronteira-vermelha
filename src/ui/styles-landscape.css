@@ -623,3 +623,263 @@
       padding:8px 10px; font-size:12.5px; }
     #exploreMapHint { display:none; }
   }
+
+  /* ===== Ícones no eixo do nome + centro livre (prints do aparelho) =====
+     1) Ícone+texto: onde há nome/botão, o par vira flex com
+        align-items:center (mesmo eixo vertical, paisagem e retrato);
+        ícone solto no meio de frase usa vertical-align em em, que
+        acompanha o tamanho da fonte em vez de px fixo.
+     2) Chefe/defesa: faixa superior fina logo abaixo do HUD compacto
+        (nome ao lado da barra), nunca no meio da tela. Evento/missão
+        no canto não empurram mais a barra do chefe.
+     3) Avisos do momento (banner, toast, arma temporária, flash da
+        arena, contagem de segurar, tutorial, câmera): pílulas pequenas
+        nas bordas/cantos, empilhadas sem cobrir HUD, mochila nem
+        minimapa. Centro livre em combate/arena/exploração; só a
+        contagem 3-2-1/VAI e vitória/derrota seguem centrais. */
+
+  /* --- 1. alinhamento ícone + texto --- */
+  .ui-ico { vertical-align:-.22em; }
+  #coinRow .ui-ico, #abilityRow .ui-ico, .icon-btn .ui-ico,
+  #tempWeaponHud .ui-ico, .back-btn .ui-ico, .big-btn .ui-ico,
+  .ghost-btn .ui-ico, .journey-opt .ui-ico, .guide-actions .ui-ico,
+  .choice-actions .ui-ico, .choice-coins .ui-ico, .dust-line .ui-ico,
+  .lock-line .ui-ico, .camp-state .ui-ico, .camp-boss .ui-ico,
+  .camp-explore-btn .ui-ico, .buy-btn .ui-ico, .hist-item .ui-ico,
+  .when .ui-ico, #campaignIntro .ui-ico, .guide-body .ui-ico {
+    vertical-align:-.22em; }
+  .guide-card h4, .guide-body h3, .unlock-card h3, .camp-boss,
+  .camp-state, .lock-line, .dust-line, .choice-coins {
+    display:flex; align-items:center; gap:8px; line-height:1.25; }
+  .guide-card h4 .ui-ico, .guide-body h3 .ui-ico, .unlock-card h3 .ui-ico,
+  .camp-boss .ui-ico, .camp-state .ui-ico, .lock-line .ui-ico,
+  .dust-line .ui-ico, .choice-coins .ui-ico { margin-right:0; }
+  .dust-line, .choice-coins { justify-content:center; }
+  .lock-line { text-align:left; }
+  .back-btn, .guide-actions button, .choice-actions button, .buy-btn,
+  .ban-btn, .daily-btn, .camp-explore-btn, .set-row button,
+  .vol-row button, .explore-map-actions button, .guide-tab {
+    display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+  .big-btn, .ghost-btn {
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    line-height:1.25; }
+  .back-btn .ui-ico, .big-btn .ui-ico, .ghost-btn .ui-ico,
+  .guide-actions .ui-ico, .choice-actions .ui-ico, .buy-btn .ui-ico,
+  .camp-explore-btn .ui-ico { margin-right:0; }
+  .journey-opt { display:flex; flex-direction:row; flex-wrap:wrap;
+    align-items:center; justify-content:center; column-gap:9px;
+    row-gap:2px; text-indent:0; font-size:15.5px; letter-spacing:.12em; }
+  .journey-opt .ui-ico { margin-right:0; }
+  .journey-opt .menu-sub { flex:1 1 100%; min-width:0; text-align:center; }
+  /* menu principal: icone no eixo do nome (o sub fica embaixo);
+     alinhado ao topo p/ nao depender da altura do subtitulo */
+  .menu-item:has(.menu-sub) { align-items:start; }
+  .menu-item:has(.menu-sub) .menu-ico { margin-top:-4px; }
+  .icon-btn { display:inline-flex; align-items:center; justify-content:center;
+    gap:6px; }
+  .icon-btn .ui-ico, #muteBtn .ui-ico { margin-right:0; }
+  #muteTxt { line-height:1; }
+  #coinRow, #dustRow, #abilityRow { display:inline-flex; align-items:center;
+    gap:5px; }
+  #coinRow .ui-ico, #dustRow .ui-ico, #abilityRow .ui-ico { margin-right:0; }
+  .coin-word { margin-left:0; }
+  #shieldRow .shield-ico { display:flex; align-items:center; }
+  .item-slot { display:flex; flex-direction:column; align-items:center;
+    justify-content:center; gap:1px; }
+  .item-slot .item-ico { display:flex; justify-content:center; line-height:1; }
+  .ach-item .ico { display:flex; align-items:center; justify-content:center; }
+  .choice-card .ico { display:flex; justify-content:center; }
+  .when { display:inline-flex; align-items:center; gap:4px; }
+  .when .ui-ico { margin-right:0; }
+  .chapter-tabs span { display:inline-flex; align-items:center; gap:5px; }
+  #tempWeaponHud .temp-top { align-items:center; justify-content:flex-start;
+    flex-wrap:nowrap; gap:8px; }
+  #tempWeaponHud .ui-ico { margin-right:0; }
+
+  /* --- 2. chefe/defesa na faixa superior, finos, nome junto --- */
+  #bossWrap, #defenseWrap { position:fixed; left:50%;
+    transform:translateX(-50%); bottom:auto !important;
+    display:flex; align-items:center; gap:8px; pointer-events:none;
+    text-align:left; }
+  #bossWrap { top:calc(186px + env(safe-area-inset-top, 0px)) !important;
+    width:min(540px, 48vw); z-index:24; }
+  #bossWrap.miniboss { width:min(450px, 44vw); }
+  #defenseWrap { top:calc(222px + env(safe-area-inset-top, 0px)) !important;
+    width:min(460px, 44vw); z-index:23; }
+  #bossName, #defenseName { flex:0 1 auto; min-width:0; margin:0;
+    padding:2px 9px;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    line-height:1.5; }
+  #bossTitle { display:none; } /* subtítulo já vai no banner de entrada */
+  #bossWrap .bar, #defenseWrap .bar { flex:1 1 auto; min-width:80px; }
+  #bossWrap .bar { height:12px; }
+  #bossWrap.miniboss .bar { height:10px; }
+  #defenseWrap .bar { height:10px; }
+  #bossPhase { flex:none; margin:0; white-space:nowrap; }
+  body.event-active #bossWrap, body.event-expanded #bossWrap {
+    top:calc(186px + env(safe-area-inset-top, 0px)) !important; }
+  body.event-active #defenseWrap, body.event-expanded #defenseWrap {
+    top:calc(222px + env(safe-area-inset-top, 0px)) !important; }
+
+  /* --- 3. avisos do momento nas bordas --- */
+  #banner { --banner-tx:-50%; left:calc(50% - 60px); right:auto;
+    top:calc(258px + env(safe-area-inset-top, 0px));
+    width:min(420px, 46vw); padding:7px 12px; text-align:left;
+    font-size:15px; line-height:1.35; letter-spacing:.02em;
+    background:rgba(24,13,7,.93); border:2px solid rgba(255,209,102,.8);
+    border-radius:12px; box-shadow:4px 4px 0 rgba(0,0,0,.45);
+    text-shadow:1px 1px 0 #000; z-index:33;
+    transform:translate(var(--banner-tx), -6px); }
+  #banner.show { transform:translate(var(--banner-tx), 0); }
+  #banner small { display:block; margin-top:2px; padding:0;
+    font-family:"Sora", sans-serif; font-weight:700; font-size:12px;
+    line-height:1.4; color:#ffd166; text-shadow:1px 1px 0 #000; }
+  #toast { left:auto; right:calc(12px + env(safe-area-inset-right, 0px));
+    top:auto; bottom:calc(150px + max(env(safe-area-inset-bottom, 0px),
+      var(--bottom-padding, 0px)));
+    width:min(320px, 86vw); padding:9px 13px; text-align:left;
+    font-size:12.5px; line-height:1.45; border-width:2px; border-radius:12px;
+    transform:translateY(8px); }
+  #toast.show { transform:translateY(0); }
+  #tempWeaponHud { left:calc(64px + env(safe-area-inset-left, 0px));
+    right:auto; top:calc(272px + env(safe-area-inset-top, 0px)) !important;
+    bottom:auto !important; width:min(260px, 34vw); transform:none;
+    padding:6px 10px 7px; text-align:left; }
+  #tempWeaponMeta { white-space:nowrap; overflow:hidden;
+    text-overflow:ellipsis; }
+  #tutorialPill { left:calc(24px + env(safe-area-inset-left, 0px));
+    transform:none; max-width:min(440px, 52vw); text-align:left;
+    font-size:13px; padding:7px 7px 7px 15px; }
+  #rotateHint { left:calc(12px + env(safe-area-inset-left, 0px));
+    transform:none; top:auto;
+    bottom:calc(236px + max(env(safe-area-inset-bottom, 0px),
+      var(--bottom-padding, 0px)));
+    width:min(86vw, 380px); }
+  #camBadge { left:auto; right:calc(12px + env(safe-area-inset-right, 0px));
+    bottom:calc(172px + max(env(safe-area-inset-bottom, 0px),
+      var(--bottom-padding, 0px)));
+    transform:translateY(6px); }
+  #camBadge.show { transform:translateY(0); }
+  /* arena: segurar/flash em pílula sob o placar; contagem segue central */
+  #holdCount { top:calc(62px + env(safe-area-inset-top, 0px));
+    transform:translateX(-50%); display:flex; align-items:center; gap:10px;
+    background:rgba(24,13,7,.88); border:2px solid rgba(255,209,102,.8);
+    border-radius:999px; padding:5px 16px 5px 12px;
+    box-shadow:4px 4px 0 rgba(0,0,0,.45); }
+  #holdCount.hidden { display:none; }
+  #holdCount .hold-num { font-size:30px; }
+  #holdCount .hold-sub { margin-top:0; font-size:11px; text-align:left;
+    line-height:1.4; }
+  #arenaFlash { top:calc(116px + env(safe-area-inset-top, 0px));
+    transform:translate(-50%, -6px); max-width:min(440px, 78vw);
+    padding:8px 16px; font-size:clamp(15px, 3.4vh, 21px); line-height:1.3;
+    background:rgba(24,13,7,.9); border:2px solid rgba(255,209,102,.8);
+    border-radius:12px; box-shadow:4px 4px 0 rgba(0,0,0,.45);
+    text-shadow:2px 2px 0 rgba(13,7,4,.9); }
+  #arenaFlash.show { transform:translate(-50%, 0); }
+  #arenaFlash small { margin-top:3px; font-size:11.5px; }
+  #arenaFlash.flash-count { top:38%; padding:0; background:none; border:0;
+    border-radius:0; box-shadow:none; max-width:94vw;
+    font-size:clamp(46px, 13vh, 88px); line-height:1.15;
+    transform:translate(-50%, -50%) scale(.85);
+    text-shadow:4px 4px 0 rgba(13,7,4,.92), 0 0 36px rgba(255,180,60,.6); }
+  #arenaFlash.flash-count.show { transform:translate(-50%, -50%) scale(1); }
+  #arenaFlash.flash-count small { margin-top:10px;
+    font-size:clamp(11px, 2.6vh, 15px); }
+
+  /* desktop: pilha do canto abaixo do minimapa da exploracao */
+  @media (min-width:861px) {
+    #cornerStack { top:calc(186px + env(safe-area-inset-top, 0px)); }
+    body.hud-completo #cornerStack {
+      top:calc(216px + env(safe-area-inset-top, 0px)); }
+  }
+
+  /* paisagem baixa (celular virado): faixa superior compacta */
+  @media (orientation:landscape) and (max-height:540px) {
+    .menu-item:has(.menu-sub) .menu-ico { margin-top:-3px; }
+    #bossWrap, body.event-active #bossWrap, body.event-expanded #bossWrap {
+      top:calc(48px + env(safe-area-inset-top, 0px)) !important;
+      width:min(400px, 42vw); }
+    #bossWrap.miniboss { width:min(360px, 40vw); }
+    #defenseWrap, body.event-active #defenseWrap,
+    body.event-expanded #defenseWrap {
+      top:calc(84px + env(safe-area-inset-top, 0px)) !important;
+      width:min(380px, 40vw); }
+    #banner { left:calc(50% - 62px);
+      top:calc(116px + env(safe-area-inset-top, 0px));
+      width:min(340px, 44vw); font-size:13.5px; padding:6px 11px; }
+    body.hud-completo #banner { left:calc(50% - 44px);
+      width:min(300px, 40vw); }
+    #banner small { font-size:11.5px; }
+    #toast { top:calc(56px + env(safe-area-inset-top, 0px)); bottom:auto;
+      right:calc(10px + env(safe-area-inset-right, 0px));
+      width:min(230px, 32vw); padding:8px 11px; font-size:12px;
+      transform:translateY(-8px); }
+    #toast.show { transform:translateY(0); }
+    /* com minimapa visível o toast desvia p/ esquerda dele */
+    #toast.toast-mini-shift {
+      right:calc(98px + env(safe-area-inset-right, 0px));
+      width:min(252px, 34vw); }
+    #tempWeaponHud { left:calc(58px + env(safe-area-inset-left, 0px));
+      top:calc(170px + env(safe-area-inset-top, 0px)) !important;
+      width:min(240px, 32vw); }
+    body.hud-completo #tempWeaponHud {
+      left:calc(232px + env(safe-area-inset-left, 0px)); }
+    #cornerStack { top:calc(130px + env(safe-area-inset-top, 0px)); }
+    body.hud-completo #cornerStack {
+      top:calc(146px + env(safe-area-inset-top, 0px)); }
+    #tempWeaponMeta { display:none; }
+    #tutorialPill { left:calc(148px + env(safe-area-inset-left, 0px));
+      bottom:calc(12px + max(env(safe-area-inset-bottom, 0px),
+        var(--bottom-padding, 0px)));
+      max-width:min(430px, 46vw); font-size:12.5px; }
+  }
+
+  /* retrato: chefe abaixo do objetivo; avisos empilham nas laterais */
+  @media (max-width:640px) {
+    #bossWrap, body.event-active #bossWrap, body.event-expanded #bossWrap {
+      top:calc(174px + env(safe-area-inset-top, 0px)) !important;
+      width:min(430px, calc(100vw - 124px)); }
+    #bossWrap.miniboss { width:min(400px, calc(100vw - 124px)); }
+    #defenseWrap, body.event-active #defenseWrap,
+    body.event-expanded #defenseWrap {
+      top:calc(210px + env(safe-area-inset-top, 0px)) !important;
+      width:min(430px, calc(100vw - 124px)); }
+    body.hud-completo #bossWrap, body.hud-completo.event-active #bossWrap,
+    body.hud-completo.event-expanded #bossWrap {
+      top:calc(268px + env(safe-area-inset-top, 0px)) !important; }
+    body.hud-completo #defenseWrap,
+    body.hud-completo.event-active #defenseWrap,
+    body.hud-completo.event-expanded #defenseWrap {
+      top:calc(304px + env(safe-area-inset-top, 0px)) !important; }
+    #banner { --banner-tx:0px;
+      left:calc(62px + env(safe-area-inset-left, 0px));
+      top:calc(244px + env(safe-area-inset-top, 0px));
+      width:min(318px, calc(100vw - 72px)); font-size:13px;
+      padding:6px 11px; }
+    .journey-opt { font-size:14px; letter-spacing:.05em; }
+    .menu-item:has(.menu-sub) .menu-ico { margin-top:-3px; }
+    body.hud-completo #banner {
+      top:calc(338px + env(safe-area-inset-top, 0px)); }
+    #toast { top:calc(56px + env(safe-area-inset-top, 0px)); bottom:auto;
+      right:calc(10px + env(safe-area-inset-right, 0px));
+      width:min(250px, 66vw); transform:translateY(-8px); }
+    #toast.show { transform:translateY(0); }
+    #toast.toast-mini-shift {
+      right:calc(92px + env(safe-area-inset-right, 0px));
+      width:min(230px, 62vw); }
+    /* pilha inferior esquerda: arma temporária, tutorial, virar a tela */
+    #tempWeaponHud { left:calc(10px + env(safe-area-inset-left, 0px));
+      top:auto !important;
+      bottom:calc(152px + max(env(safe-area-inset-bottom, 0px),
+        var(--bottom-padding, 0px))) !important;
+      width:min(240px, 64vw); }
+    #tempWeaponMeta { display:none; }
+    #tutorialPill { left:calc(12px + env(safe-area-inset-left, 0px));
+      bottom:calc(212px + max(env(safe-area-inset-bottom, 0px),
+        var(--bottom-padding, 0px)));
+      max-width:min(300px, 78vw); font-size:12.5px; }
+    #rotateHint { bottom:calc(276px + max(env(safe-area-inset-bottom, 0px),
+      var(--bottom-padding, 0px))); }
+    #holdCount .hold-num { font-size:26px; }
+  }

@@ -113,10 +113,12 @@ function arenaSuperReadySound() {
   });
 }
 
-/* ---------- aviso central curto ---------- */
+/* ---------- aviso curto: pilula sob o placar; so a contagem
+   3-2-1/VAI (fora do combate ativo) fica central e grande ---------- */
 function arenaFlash(main, sub, ms) {
   var el = $("arenaFlash");
   if (!el) return;
+  el.classList.toggle("flash-count", /^[0-9]$/.test(main) || main === "VAI!");
   el.innerHTML = main + (sub ? "<small>" + sub + "</small>" : "");
   el.classList.add("show");
   if (arenaFlashTimer) clearTimeout(arenaFlashTimer);
