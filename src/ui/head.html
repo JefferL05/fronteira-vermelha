@@ -9,6 +9,14 @@
 <meta name="theme-color" content="#7a1d14" />
 <meta name="description" content="Fronteira Vermelha — roguelike de ação na fronteira: hordas, redemoinhos, relíquias e chefes. Jogue no celular, em português." />
 <title>Fronteira Vermelha</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.webmanifest" />
+<style>
+@font-face{font-family:'Press Start 2P';font-weight:400;font-display:swap;src:url(assets/fonts/press-start-2p-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:400;font-display:swap;src:url(assets/fonts/sora-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:600;font-display:swap;src:url(assets/fonts/sora-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Sora';font-weight:800;font-display:swap;src:url(assets/fonts/sora-latin-800-normal.woff2) format('woff2')}
+</style>
+<script>
+if ("serviceWorker" in navigator && /^https?:/.test(location.protocol))
+  addEventListener("load", function () { navigator.serviceWorker.register("sw.js"); });
+</script>
