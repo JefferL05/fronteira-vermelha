@@ -54,6 +54,25 @@ function exploreCanonHazards(mech) {
     ["portalB", 2850, 900, 52, 0]];
   return [];
 }
+function exploreFrontierHazards(mech, lay) {
+  var kind = { lava: ["lava", 9], gas: ["acid", 7], avalanche: ["ice", 0],
+    current: ["current", 0], conveyor: ["conveyor", 0],
+    portal: ["portalA", 0] }[mech];
+  if (!kind) return [];
+  /* posicoes autorais por mapa (layout da fronteira) */
+  var pts = lay.hazardPts && lay.hazardPts.length === 2 ? lay.hazardPts
+    : [{ x: lay.coreW + 1250, y: Math.round(lay.coreH * 0.68) },
+       { x: Math.round(lay.coreW * 0.55), y: lay.coreH + 1350 }];
+  return [
+    { kind: kind[0], x: pts[0].x, y: pts[0].y,
+      r: 120, dps: kind[1], push: kind[0] === "current" || kind[0] === "conveyor"
+        ? { x: 1, y: 0 } : null },
+    { kind: kind[0] === "portalA" ? "portalB" : kind[0],
+      x: pts[1].x, y: pts[1].y,
+      r: 110, dps: kind[1], push: kind[0] === "current" || kind[0] === "conveyor"
+        ? { x: -1, y: 0 } : null }
+  ];
+}
 function exploreMapDef(idx) {
   if (exploreDefCache[idx]) return exploreDefCache[idx];
   var c = EXPLORE_MAP_CONTENT[idx], m = campaignMap(idx);
@@ -73,31 +92,40 @@ function exploreMapDef(idx) {
       rect: exploreXformRect(c, rect), labelAt: lp, color: palette[i] };
   });
   function pt(x, y) { var p = exploreXformPoint(c, x, y); return { x: p[0], y: p[1] }; }
+  /* Expansão Mundial: território físico novo a leste/sul do núcleo
+     (núcleo nas mesmas coordenadas — save antigo continua válido) */
+  var coreW = portrait ? EXPLORE_CANON_H : EXPLORE_CANON_W;
+  var coreH = portrait ? EXPLORE_CANON_W : EXPLORE_CANON_H;
+  var frontier = exploreFrontierLayout(idx, coreW, coreH);
+  var frontierColors = [m.accent, m.glow, m.prop2];
+  frontier.regions.forEach(function (r, i) { r.color = frontierColors[i]; });
+  regions = regions.concat(frontier.regions);
   var def = {
     idx: idx, content: c, map: m,
-    w: portrait ? EXPLORE_CANON_H : EXPLORE_CANON_W,
-    h: portrait ? EXPLORE_CANON_W : EXPLORE_CANON_H,
+    w: frontier.w, h: frontier.h, coreW: coreW, coreH: coreH,
+    frontier: frontier,
     regions: regions,
     chests: EXPLORE_CHEST_CANON.map(function (ch, i) {
       var p = pt(ch.x, ch.y);
       return { id: ch.id, x: p.x, y: p.y, kind: ch.kind, coins: ch.coins,
         dust: ch.dust, heal: ch.heal, item: ch.item, label: c.chests[i] };
-    }),
+    }).concat(frontier.chests),
     rests: EXPLORE_REST_CANON.map(function (r, i) {
       var p = pt(r.x, r.y);
       return { id: r.id, x: p.x, y: p.y, name: c.rests[i] };
-    }),
+    }).concat(frontier.rests),
     lore: EXPLORE_LORE_CANON.map(function (l, i) {
       var p = pt(l.x, l.y);
       return { id: l.id, x: p.x, y: p.y, title: c.lore[i][0],
         lines: [exploreFillNames(idx, c.lore[i][1]),
           exploreFillNames(idx, c.lore[i][2])] };
-    }),
+    }).concat(frontier.lore),
     roads: EXPLORE_ROAD_CANON.map(function (r) {
       var a = pt(r[0], r[1]), b = pt(r[2], r[3]);
       return [a.x, a.y, b.x, b.y, r[4]];
-    }).concat(idx === 1 && typeof FASE3_ROADS !== "undefined"
-      ? FASE3_ROADS : []),
+    }).concat(frontier.roads)
+      .concat(idx === 1 && typeof FASE3_ROADS !== "undefined"
+        ? FASE3_ROADS : []),
     hazards: exploreCanonHazards(m.mech).map(function (hz) {
       var p = pt(hz[1], hz[2]);
       var push = null;
@@ -106,7 +134,7 @@ function exploreMapDef(idx) {
         push = { x: (q[0] - p.x) / 100, y: (q[1] - p.y) / 100 };
       }
       return { kind: hz[0], x: p.x, y: p.y, r: hz[3], dps: hz[4], push: push };
-    }),
+    }).concat(exploreFrontierHazards(m.mech, frontier)),
     gatePoint: pt(3160, 2450), gateLever: pt(3152, 2422),
     secretRoom: pt(470, 1400), entry: pt(2400, 3230),
     portalAnchor: pt(1350, 1720), bossCenter: pt(2400, 620),
@@ -152,6 +180,14 @@ function exploreDensityAudit() {
 }
 function exploreRegionAt(x, y) {
   var def = EXPLORE.def;
+  if (x >= def.coreW || y >= def.coreH) {
+    for (var fi = 0; fi < def.regions.length; fi++) {
+      var fr = def.regions[fi];
+      if (fr.role.indexOf("frontier") === 0 &&
+          x >= fr.rect[0] && x < fr.rect[0] + fr.rect[2] &&
+          y >= fr.rect[1] && y < fr.rect[1] + fr.rect[3]) return fr;
+    }
+  }
   var cp = exploreXformInverse(def.content, x, y);
   var role = exploreCanonRegionRole(def.content, cp[0], cp[1]);
   for (var i = 0; i < def.regions.length; i++)
@@ -213,7 +249,7 @@ function startExplore(buildChoice, mapIdx) {
   }
   if (!exploreSavedDecor) exploreSavedDecor = decor;
   decor = [];
-  for (var di = 0; di < 900; di++) {
+  for (var di = 0; di < 2000; di++) {
     decor.push({ x: 60 + seeded(di * 3.1 + idx * 17) * (EXPLORE_W - 120),
       y: 60 + seeded(di * 3.7 + idx * 23) * (EXPLORE_H - 120),
       kind: Math.floor(seeded(di * 4.3 + 3) * 4), s: 0.7 + seeded(di * 7.1) * 0.8 });
@@ -283,6 +319,16 @@ function startExplore(buildChoice, mapIdx) {
     if (rec.mode === "boss" && sv.boss) rec.alive = false;
     return rec;
   });
+  /* patrulhas do território expandido (mesmos tetos de respiro) */
+  def.frontier.records.forEach(function (fr, fi) {
+    var type = fr.mode === "elite" ? m.eliteIds[fr.slot % m.eliteIds.length]
+      : m.commonIds[fr.slot % m.commonIds.length];
+    EXPLORE.records.push({ idx: EXPLORE.records.length, type: type,
+      x: fr.x, y: fr.y, homeX: fr.x, homeY: fr.y, mode: fr.mode,
+      route: fr.route, routeIdx: 0, routePhase: fi * 0.17, bossKind: null,
+      hpMult: fr.mode === "elite" ? 1.1 : 0, hp: null, maxHp: null,
+      alive: true, awake: false, aggro: false, entity: null, lastSeenT: 0 });
+  });
   ui.start.classList.add("hidden");
   ui.end.classList.add("hidden");
   ui.pause.classList.add("hidden");
@@ -309,7 +355,8 @@ function startExplore(buildChoice, mapIdx) {
   /* Fase 3 (Mapa 1): posicao exata/camada salvas voltam */
   if (typeof fase3OnExploreStart === "function") fase3OnExploreStart();
   showBanner(m.name.toUpperCase(),
-    "Exploração livre · " + def.regions.length + " regiões · mapa 🗺/M/View · descanse no ☾");
+    "Exploração livre · " + def.regions.length + " regiões · território " +
+    def.w + "×" + def.h + " · mapa 🗺/M/View · descanse no ☾");
   if (AudioSys.setMood) AudioSys.setMood("explore");
   updateHUD();
   if (typeof runMeta === "function" && runMeta("reliquia_inicial")) {
@@ -372,10 +419,14 @@ function explorePauseSync() {
       ? "<br>Escala da região: <b>" + exploreScale(EXPLORE.mapIdx).label +
         "</b> · você está em <b>" +
         exploreCoordText(EXPLORE.mapIdx, G.player.x, G.player.y) + "</b>" +
-        (EXPLORE.mapIdx === 1 && typeof fase3State === "function"
-          ? " · torre " + (fase3State().tower ? "ativada ✓" : "não ativada") +
-            " · túnel " + (fase3State().caveFound ? "descoberto ✓" : "não descoberto") +
-            (EXPLORE.layer === "cave" ? " · <b>subterrâneo</b>" : "")
+        (typeof fase3State === "function"
+          ? " · ▲ torre " + (fase3State().tower ? "ativada ✓" : "não ativada") +
+            " · ▼ " + def.frontier.caveName.toLowerCase() + " " +
+            (fase3State().caveFound ? "descoberto ✓" : "não descoberto") +
+            (EXPLORE.layer === "cave" ? " · <b>subterrâneo</b>" : "") +
+            "<br>Território: <b>" + def.w + "×" + def.h +
+            "</b> (núcleo " + def.coreW + "×" + def.coreH +
+            " + fronteira leste/sul) · portais de passagem ligam os mapas vizinhos desbloqueados"
           : "")
       : "");
   info.classList.remove("hidden");
@@ -441,15 +492,19 @@ function exploreBuildWorld() {
     var pois = def.chests.concat(def.rests).concat(def.lore)
       .concat([{ x: def.gatePoint.x, y: def.gatePoint.y },
         { x: def.secretRoom.x, y: def.secretRoom.y },
-        { x: def.entry.x, y: def.entry.y }]);
+        { x: def.entry.x, y: def.entry.y },
+        def.frontier.tower, def.frontier.caveEntry,
+        def.frontier.portalNext || def.entry,
+        def.frontier.portalPrev || def.entry]);
     EXPLORE_RECORD_CANON.forEach(function (r) {
       var p = exploreXformPoint(c, r[1], r[2]);
       pois.push({ x: p[0], y: p[1] });
     });
+    def.frontier.records.forEach(function (r) { pois.push({ x: r.x, y: r.y }); });
     var scatterTypes = ["crate", "barrel", explorePropType(m, "pillar"),
       explorePropType(m, "boom")];
     var placed = 0;
-    for (var si = 0; si < 220 && placed < 26; si++) {
+    for (var si = 0; si < 420 && placed < 44; si++) {
       var sx = 180 + seeded(def.idx * 977 + si * 13.7) * (EXPLORE_W - 360);
       var sy = 180 + seeded(def.idx * 613 + si * 17.3) * (EXPLORE_H - 360);
       if (collides(sx, sy, 64)) continue;
@@ -464,4 +519,6 @@ function exploreBuildWorld() {
     }
     buildObstacleGrid();
   }
+  /* destrutíveis espalhados também ganham id estável + persistência */
+  if (typeof fase3ApplyDestroyed === "function") fase3ApplyDestroyed();
 }

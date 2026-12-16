@@ -293,21 +293,26 @@ function draw25Minimap() {
     if (sv.rests.indexOf(r.id) < 0) return;
     g.beginPath(); g.arc(r.x * sx, r.y * sy, 5, 0, Math.PI * 2); g.fill();
   });
-  if (EXPLORE.mapIdx === 1 && sv.fase3 && sv.fase3.revealedPois) {
+  if (sv.fase3 && sv.fase3.revealedPois) {
     g.fillStyle = "#7dd8ff";
     var poiPts = {};
     EXPLORE_CHESTS.forEach(function (ch) { poiPts["chest:" + ch.id] = ch; });
     EXPLORE_RESTS.forEach(function (r) { poiPts["rest:" + r.id] = r; });
     EXPLORE_LORE.forEach(function (l) { poiPts["lore:" + l.id] = l; });
-    if (typeof FASE3_CAVE_ENTRY !== "undefined")
-      poiPts["cave:tunel"] = FASE3_CAVE_ENTRY;
+    if (typeof fase3CaveEntry === "function")
+      poiPts["cave:tunel"] = fase3CaveEntry();
+    if (EXPLORE.def.frontier.portalNext)
+      poiPts["portal:next"] = EXPLORE.def.frontier.portalNext;
+    if (EXPLORE.def.frontier.portalPrev)
+      poiPts["portal:prev"] = EXPLORE.def.frontier.portalPrev;
     sv.fase3.revealedPois.forEach(function (id) {
       var pt = poiPts[id]; if (!pt) return;
       g.beginPath(); g.arc(pt.x * sx, pt.y * sy, 4, 0, Math.PI * 2); g.fill();
     });
-    if (sv.fase3.tower && typeof FASE3_TOWER !== "undefined") {
+    if (sv.fase3.tower && typeof fase3Tower === "function") {
+      var tw25 = fase3Tower();
       g.fillStyle = "#ffd166"; g.font = "800 15px Sora, sans-serif";
-      g.fillText("▲", FASE3_TOWER.x * sx - 6, FASE3_TOWER.y * sy + 5);
+      g.fillText("▲", tw25.x * sx - 6, tw25.y * sy + 5);
     }
   }
   if (sv.marker) {
@@ -347,7 +352,7 @@ function proj25PostUpdate(dt) {
         height25ZoneAt(p.x, p.y) && height25ZoneAt(p.x, p.y).kind === "vale" &&
         height25ZoneAt(p.x, p.y).rect[2] > height25ZoneAt(p.x, p.y).rect[3]) {
       sv.regions |= cav.bit; explorePersist();
-      showBanner("✦ CAVERNA DAS RAÍZES", cav.sub + " · região 6/6 descoberta");
+      showBanner("✦ CAVERNA DAS RAÍZES", cav.sub + " · região descoberta");
       AudioSys.objective();
     }
   }
@@ -405,8 +410,8 @@ function startExplore25(buildChoice, mapIdx) {
       if (sv.defeated.indexOf(rec.idx) >= 0) rec.alive = false;
     });
   if (sv.events && sv.events.secret) EXPLORE.secretOpen = true;
-  /* posição salva volta (se ainda for válida); Mapa 1 ja restaurou
-     posicao/camada na Fase 3 (inclusive dentro do tunel) */
+  /* posição salva volta (se ainda for válida); a Expansão Mundial já
+     restaurou posição/camada em startExplore (inclusive subterrâneo) */
   if (!(typeof fase3On === "function" && fase3On()) &&
       sv.pos && !collides(sv.pos.x, sv.pos.y, G.player.r)) {
     G.player.x = sv.pos.x; G.player.y = sv.pos.y;

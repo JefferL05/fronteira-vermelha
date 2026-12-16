@@ -568,11 +568,13 @@ function exploreHudText(narrow) {
   var it = EXPLORE.interact;
   var objective;
   if (typeof fase3InCave === "function" && fase3InCave() && !it)
-    objective = "Túnel de Suprimentos · cristais ✦ e baú ao norte · saída ao sul";
-  else if (it) objective = it.kind === "caveEntry" ? "E / botão: entrar no túnel subterrâneo"
+    objective = def.frontier.caveName + " · cristais ✦ e baú ao norte · saída ao sul";
+  else if (it) objective = it.kind === "caveEntry" ? "E / botão: entrar em " + def.frontier.caveName.toLowerCase()
     : it.kind === "caveExit" ? "E / botão: sair para a superfície"
     : it.kind === "tower" ? "E / botão: observar da torre (revela névoa e POIs)"
-    : it.kind === "caveChest" ? "E / botão: abrir o baú do túnel"
+    : it.kind === "mapNext" ? "E / botão: atravessar para " + campaignMap(EXPLORE.mapIdx + 1).name
+    : it.kind === "mapPrev" ? "E / botão: voltar para " + campaignMap(EXPLORE.mapIdx - 1).name
+    : it.kind === "caveChest" ? "E / botão: abrir o baú do subterrâneo"
     : it.kind === "chest" ? "E / botão: abrir o baú"
     : it.kind === "rest" ? "E / botão: descansar (cura e vira retorno)"
     : it.kind === "lore" ? "E / botão: ler o registro"
@@ -583,10 +585,12 @@ function exploreHudText(narrow) {
   else if (EXPLORE.tod === "noite")
     objective = "Noite em " + m.short + " — patrulhas extras e a rara " + c.rarePlace;
   else objective = narrow ? "Explore · 🗺 mapa"
-    : "Explore livre · mapa no 🗺 / M / View · descanse no ☾";
+    : "Explore livre · " + reg.name + " · " +
+      exploreCoordText(EXPLORE.mapIdx, G.player.x, G.player.y) +
+      " · mapa 🗺/M/View · descanse no ☾";
   if (typeof fase3InCave === "function" && fase3InCave())
-    return { pill: narrow ? "▼ TÚNEL DE SUPRIMENTOS"
-        : "▼ EXPLORAÇÃO · TÚNEL DE SUPRIMENTOS (SUBTERRÂNEO)",
+    return { pill: narrow ? "▼ " + def.frontier.caveName
+        : "▼ EXPLORAÇÃO · " + def.frontier.caveName + " (SUBTERRÂNEO)",
       objective: objective };
   return {
     pill: narrow

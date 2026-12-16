@@ -90,8 +90,8 @@ let surf = await evalJs(`(async()=>{ __game.explore.enter(1);
     towerWall:__fase3.collidesAt(3780,3080,16),
     caveMouthOpen:!__fase3.collidesAt(1320,3180,16),
     trenchWall:__fase3.collidesAt(1600,2898,16)}; })()`);
-check('escala configuravel Mapa 1', surf.st.scale.w === 4800 &&
-  surf.st.scale.unitsPerKm === 800 && Math.abs(surf.st.scale.kmW - 6) < 0.01,
+check('escala configuravel Mapa 1', surf.st.scale.w === 7200 &&
+  surf.st.scale.unitsPerKm === 800 && Math.abs(surf.st.scale.kmW - 9) < 0.01,
   JSON.stringify(surf.st.scale));
 check('geometria exclusiva colide (torre/trincheira, boca livre)',
   surf.towerWall && surf.trenchWall && surf.caveMouthOpen, JSON.stringify(surf.st));
@@ -206,7 +206,7 @@ let exit = await evalJs(`(async()=>{ __fase3.teleport(960,1200);
   return {kind, st, coverGone:!__fase3.collidesAt(1665,3047,10),
     towerStill:__fase3.collidesAt(3780,3080,16)}; })()`);
 check('transicao caverna->superficie restaura mundo', exit.kind === 'caveExit' &&
-  exit.st.layer === 'surface' && exit.st.world[0] === 4800 &&
+  exit.st.layer === 'surface' && exit.st.world[0] === 7200 &&
   exit.coverGone && exit.towerStill, JSON.stringify(exit.st));
 
 /* posicao exata da superficie apos reabrir */

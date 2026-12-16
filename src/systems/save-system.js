@@ -59,12 +59,12 @@ function sanitizeExploreSave(raw) {
     if (!(idx >= 1 && idx <= 15) || !isObj(raw[k])) continue;
     var e = raw[k], marker = null;
     if (isObj(e.marker) && isFinite(+e.marker.x) && isFinite(+e.marker.y))
-      marker = { x: Math.max(0, Math.min(6400, +e.marker.x)),
-                 y: Math.max(0, Math.min(4800, +e.marker.y)) };
+      marker = { x: Math.max(0, Math.min(7600, +e.marker.x)),
+                 y: Math.max(0, Math.min(7000, +e.marker.y)) };
     out[idx] = {
-      regions: Math.max(0, Math.min(63, Math.floor(+e.regions || 0))),
-      chests: idList(e.chests), shortcuts: idList(e.shortcuts, 16),
-      rests: idList(e.rests, 16), lore: idList(e.lore),
+      regions: Math.max(0, Math.min(511, Math.floor(+e.regions || 0))),
+      chests: idList(e.chests, 32), shortcuts: idList(e.shortcuts, 16),
+      rests: idList(e.rests, 24), lore: idList(e.lore, 32),
       miniboss: !!e.miniboss, boss: !!e.boss, marker: marker,
       lastRest: typeof e.lastRest === "string" && e.lastRest.length <= 40
         ? e.lastRest : null,
@@ -77,8 +77,8 @@ function sanitizeExploreSave(raw) {
       /* Fase 3 (aditivo v1): posicao exata, camada, celulas de nevoa
          reveladas e estado do prototipo do Mapa 1; save antigo = vazio */
       pos: (isObj(e.pos) && isFinite(+e.pos.x) && isFinite(+e.pos.y))
-        ? { x: Math.max(0, Math.min(6400, +e.pos.x)),
-            y: Math.max(0, Math.min(4800, +e.pos.y)) } : null,
+        ? { x: Math.max(0, Math.min(7600, +e.pos.x)),
+            y: Math.max(0, Math.min(7000, +e.pos.y)) } : null,
       layer: e.layer === "cave" ? "cave" : "surface",
       cells: Array.isArray(e.cells)
         ? e.cells.filter(function (v) { return typeof v === "number" && v >= 0 && v < 100000; })
@@ -104,15 +104,15 @@ function sanitizeFase3Save(raw) {
   };
   var pt = function (v) {
     return (isObj(v) && isFinite(+v.x) && isFinite(+v.y))
-      ? { x: Math.max(0, Math.min(6400, +v.x)),
-          y: Math.max(0, Math.min(4800, +v.y)) } : null;
+      ? { x: Math.max(0, Math.min(7600, +v.x)),
+          y: Math.max(0, Math.min(7000, +v.y)) } : null;
   };
   out.tower = !!raw.tower; out.caveFound = !!raw.caveFound;
   out.caveChest = !!raw.caveChest;
   out.layer = raw.layer === "cave" ? "cave" : "surface";
-  out.destroyed = ids(raw.destroyed, 512);
+  out.destroyed = ids(raw.destroyed, 1024);
   out.caveDefeated = ids(raw.caveDefeated, 64);
-  out.revealedPois = ids(raw.revealedPois, 128);
+  out.revealedPois = ids(raw.revealedPois, 256);
   out.surfacePos = pt(raw.surfacePos); out.cavePos = pt(raw.cavePos);
   return out;
 }
@@ -125,8 +125,8 @@ function sanitizeExplore25Save(raw) {
   for (var k in out) {
     var e = isObj(raw[k]) ? raw[k] : {};
     out[k].pos = (isObj(e.pos) && isFinite(+e.pos.x) && isFinite(+e.pos.y))
-      ? { x: Math.max(0, Math.min(6400, +e.pos.x)),
-          y: Math.max(0, Math.min(4800, +e.pos.y)) } : null;
+      ? { x: Math.max(0, Math.min(7600, +e.pos.x)),
+          y: Math.max(0, Math.min(7000, +e.pos.y)) } : null;
     out[k].cells = Array.isArray(e.cells)
       ? e.cells.filter(function (v) { return typeof v === "number" && v >= 0 && v < 100000; })
           .map(function (v) { return Math.floor(v); }).slice(0, 4000) : [];

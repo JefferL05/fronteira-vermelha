@@ -343,6 +343,18 @@ function exploreDrawScreenFx() {
   var cv = EXPLORE.caravan;
   if (Math.hypot(cv.x - G.player.x, cv.y - G.player.y) < 1600)
     arrowTo(cv.x, cv.y, "#57c7b8", "🛒 CARAVANA");
+  /* alerta de evento dinâmico na borda + passagem para o vizinho */
+  var dynEv = G.eventDirector && G.eventDirector.active;
+  if (dynEv && dynEv.x !== undefined)
+    arrowTo(dynEv.x, dynEv.y, "#d9c2ff", "◉ EVENTO");
+  var lay = EXPLORE.def.frontier;
+  if (lay.portalNext && SAVE.campaign.unlocked >= EXPLORE.mapIdx + 1 &&
+      (sv.regions & exploreRegionAt(lay.portalNext.x, lay.portalNext.y).bit))
+    arrowTo(lay.portalNext.x, lay.portalNext.y, "#7dd8ff",
+      "◉ MAPA " + (EXPLORE.mapIdx + 1));
+  if (!fase3State().tower &&
+      (sv.regions & exploreRegionAt(lay.tower.x, lay.tower.y).bit))
+    arrowTo(lay.tower.x, lay.tower.y, "#ffd166", "▲ TORRE");
 }
 function exploreAddLights(add) {
   if (!exploreActive || !EXPLORE) return;
@@ -369,6 +381,13 @@ function exploreProps() {
     return { kind: "bioma_glow", mapIdx: def.idx, x: p[0], y: p[1],
       s: 0.8 + seeded(i * 7 + def.idx) * 0.7 };
   });
+  /* brilho do bioma também no território expandido */
+  for (var fi = 0; fi < 10; fi++) {
+    list.push({ kind: "bioma_glow", mapIdx: def.idx,
+      x: 200 + seeded(fi * 11.3 + def.idx * 7) * (def.w - 400),
+      y: 200 + seeded(fi * 5.9 + def.idx * 13) * (def.h - 400),
+      s: 0.8 + seeded(fi * 3 + def.idx) * 0.7 });
+  }
   explorePropsCache = list;
   return list;
 }
