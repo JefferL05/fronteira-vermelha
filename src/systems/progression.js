@@ -58,6 +58,11 @@ function nextToast() {
   if (!toastQueue.length) { toastBusy = false; el.classList.remove("show"); return; }
   toastBusy = true;
   el.innerHTML = toastQueue.shift();
+  /* toast mora no canto superior direito; com minimapa visivel
+     (exploracao 2.5D) ele desvia para nao cobrir o mapa */
+  var mm = $("minimap25");
+  el.classList.toggle("toast-mini-shift",
+    !!(mm && !mm.classList.contains("hidden")));
   el.classList.add("show");
   setTimeout(nextToast, 3400);
 }
