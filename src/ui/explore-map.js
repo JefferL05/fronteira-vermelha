@@ -132,17 +132,28 @@ function exploreRenderMap() {
     g.fillText(opened ? "▣" : "▣?", ch.x * sx, ch.y * sy + 5);
     g.font = "800 19px Sora, sans-serif";
   });
-  if (EXPLORE.mapIdx === 1 && typeof FASE3_TOWER !== "undefined") {
-    var f3 = sv.fase3 || {};
-    if (f3.tower ||
-        (sv.regions & exploreRegionAt(FASE3_TOWER.x, FASE3_TOWER.y).bit)) {
+  if (typeof fase3Tower === "function") {
+    var f3 = sv.fase3 || {}, tw = fase3Tower(), ce = fase3CaveEntry();
+    var lay = def.frontier;
+    if (f3.tower || poiKnown("tower", "torre") ||
+        (sv.regions & exploreRegionAt(tw.x, tw.y).bit)) {
       g.fillStyle = f3.tower ? "#ffd166" : "#7dd8ff";
-      g.fillText("▲", FASE3_TOWER.x * sx, FASE3_TOWER.y * sy + 7);
+      g.fillText("▲", tw.x * sx, tw.y * sy + 7);
     }
     if (f3.caveFound || poiKnown("cave", "tunel")) {
       g.fillStyle = f3.caveFound ? "#b8c8ff" : "#7dd8ff";
-      g.fillText("▼", FASE3_CAVE_ENTRY.x * sx, FASE3_CAVE_ENTRY.y * sy + 7);
+      g.fillText("▼", ce.x * sx, ce.y * sy + 7);
     }
+    [[lay.portalNext, "next", EXPLORE.mapIdx + 1],
+     [lay.portalPrev, "prev", EXPLORE.mapIdx - 1]].forEach(function (pp) {
+      if (!pp[0]) return;
+      if (!(sv.regions & exploreRegionAt(pp[0].x, pp[0].y).bit) &&
+          !poiKnown("portal", pp[1])) return;
+      g.fillStyle = SAVE.campaign.unlocked >= pp[2] ? "#7dd8ff" : "#8d8478";
+      g.font = "800 15px Sora, sans-serif";
+      g.fillText("◉→" + pp[2], pp[0].x * sx, pp[0].y * sy + 5);
+      g.font = "800 19px Sora, sans-serif";
+    });
   }
   if (sv.shortcuts.indexOf(def.shortcutId) >= 0) {
     g.fillStyle = "#7dd87d";
@@ -191,9 +202,11 @@ function exploreRenderMap() {
         "</b> · você: <b>" +
         exploreCoordText(EXPLORE.mapIdx, G.player.x, G.player.y) + "</b>"
       : "") +
-    (EXPLORE.mapIdx === 1 && sv.fase3
+    (sv.fase3
       ? " · ▲ torre " + (sv.fase3.tower ? "✓" : "—") +
-        " · ▼ túnel " + (sv.fase3.caveFound ? "✓" : "—")
+        " · ▼ " + def.frontier.caveName.toLowerCase() + " " +
+        (sv.fase3.caveFound ? "✓" : "—") +
+        "<br>Território <b>" + def.w + "×" + def.h + "</b> · ◉ portais ligam mapas vizinhos desbloqueados"
       : "");
 }
 function exploreMapTap(clientX, clientY) {

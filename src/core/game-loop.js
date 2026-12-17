@@ -100,7 +100,29 @@ function frame(ts) {
     var t0 = performance.now();
     if (typeof padPoll === "function") padPoll(dt); /* controle: 1 leitura/quadro */
     if (typeof menuBgFrame === "function") menuBgFrame(dt);
-    update(dt); draw();
+    /* falha num quadro não pode matar a sessão (tela preta/HUD vivo):
+       update e draw isolados; erro de desenho recupera o render */
+    try { update(dt); } catch (e) { RENDER_ERR.lastReason = "update:" + e.message; }
+    try {
+      draw();
+      if (++RENDER_ERR.goodFrames > 600) RENDER_ERR.count = 0;
+    } catch (e) { recoverRender("draw:" + e.message); }
+    /* vigia de canvas em branco (contexto perdido sem aviso, ctx preso
+       fora da tela): chão/fundo sempre cobrem a tela com alpha total;
+       3 pontos transparentes = render quebrado -> recupera. Leitura de
+       1px a cada ~3s, só com a aba visível. */
+    if ((PERF.frames % 180) === 0 && !document.hidden &&
+        canvas.width > 4 && canvas.height > 4) {
+      try {
+        var pts = [[canvas.width >> 1, canvas.height >> 1],
+                   [8, 8], [canvas.width - 9, canvas.height - 9]];
+        var blank = true;
+        for (var pi = 0; pi < pts.length; pi++)
+          if (mainCtx.getImageData(pts[pi][0], pts[pi][1], 1, 1).data[3] > 0)
+            blank = false;
+        if (blank) recoverRender("canvas-em-branco");
+      } catch (e) { recoverRender("vigia:" + e.message); }
+    }
     var work = performance.now() - t0;
     PERF.workMs += (work - PERF.workMs) * 0.06;
     if (work > PERF.workMax) PERF.workMax = work;

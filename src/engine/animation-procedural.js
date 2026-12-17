@@ -1233,15 +1233,17 @@ function drawAtmosphere() {
   if (!atmoCache || atmoCache.key !== key) {
     var c = document.createElement("canvas");
     c.width = Math.max(2, view.w); c.height = Math.max(2, view.h);
-    var mainCtx = ctx;
     ctx = c.getContext("2d");
-    ctx.fillStyle = sceneTime().screenTint;
-    ctx.fillRect(0, 0, view.w, view.h);
-    drawPaletteBands();
-    ditherPattern = null; /* pattern nasce no ctx do cache */
-    drawDither();
-    ctx = mainCtx;
-    ditherPattern = null;
+    try {
+      ctx.fillStyle = sceneTime().screenTint;
+      ctx.fillRect(0, 0, view.w, view.h);
+      drawPaletteBands();
+      ditherPattern = null; /* pattern nasce no ctx do cache */
+      drawDither();
+    } finally { /* mesmo com falha, ctx volta para a tela */
+      ctx = mainCtx;
+      ditherPattern = null;
+    }
     atmoCache = { key: key, canvas: c };
   }
   ctx.drawImage(atmoCache.canvas, 0, 0, view.w, view.h);
