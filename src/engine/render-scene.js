@@ -653,13 +653,15 @@ var groundCache = null, groundCacheKey = "";
 function buildGroundCache() {
   var c = document.createElement("canvas");
   c.width = WORLD.w; c.height = WORLD.h;
-  var mainCtx = ctx, mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
+  var mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
   ctx = c.getContext("2d");
   RC.x = 0; RC.y = 0; view.w = WORLD.w; view.h = WORLD.h;
   GROUND_BUILD = true;
-  drawGround();
-  GROUND_BUILD = false;
-  ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  try { drawGround(); }
+  finally { /* mesmo com falha, ctx/view voltam para a tela */
+    GROUND_BUILD = false;
+    ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  }
   groundCache = c;
 }
 function drawGroundCached() {

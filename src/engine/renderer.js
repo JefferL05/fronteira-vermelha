@@ -26,7 +26,12 @@ function draw() {
     ctx.scale(CAMERA.zoom, CAMERA.zoom);
     ctx.translate(-Math.round(RC.x), -Math.round(RC.y));
   }
-  drawGroundCached();
+  try { drawGroundCached(); }
+  catch (e) { /* chão de reserva: nunca tela preta por falha do cache */
+    groundCache = null; groundCacheKey = "";
+    ctx.fillStyle = "#8a5f34";
+    ctx.fillRect(RC.x - 80, RC.y - 80, camViewW() + 160, camViewH() + 160);
+  }
   drawLightPools(lightSources);
   drawProjectedShadows(lightSources); /* direção/comprimento pela luz */
   drawRiverReflections(lightSources);
@@ -183,12 +188,14 @@ function draw() {
 
   /* atmosfera do horário: véu de cor + halos de luz + partículas
      luminosas + primeiro plano nas bordas (indicadores vêm depois) */
-  drawAtmosphere(); /* tint + paleta quantizada + dithering (cache) */
-  drawLightHalos(lightSources);
-  drawGodRays();      /* raios falsos entre árvores no entardecer */
-  drawSceneParticles(lightSources);
-  drawLightning();    /* flash contido da tempestade */
-  drawForegroundFrame();
+  try {
+    drawAtmosphere(); /* tint + paleta quantizada + dithering (cache) */
+    drawLightHalos(lightSources);
+    drawGodRays();      /* raios falsos entre árvores no entardecer */
+    drawSceneParticles(lightSources);
+    drawLightning();    /* flash contido da tempestade */
+    drawForegroundFrame();
+  } catch (e) { atmoCache = null; /* atmosfera é enfeite: jogo segue sem ela */ }
 
   /* céu escurece no aviso do tornado e no apagão — sem esconder o jogo */
   var dark = 0;

@@ -1097,3 +1097,86 @@
     #choiceScreen .choice-card .risk { grid-row:3; grid-column:2;
       margin-top:5px; }
   }
+
+  /* ===== Paisagem BAIXA (barra do navegador + banner do shell comem a
+     altura: ~915x260 úteis no print real) =====
+     Coluna esquerda compacta para nunca entrar na zona do joystick,
+     botões menores, SOM inteiro e centro sem cobrir o personagem. */
+  @media (orientation:landscape) and (max-height:380px) {
+    #hud { padding:calc(6px + env(safe-area-inset-top, 0px))
+      calc(10px + env(safe-area-inset-right, 0px)) 0
+      calc(10px + env(safe-area-inset-left, 0px)); gap:8px; }
+    .hud-left { min-width:150px; max-width:190px; flex-basis:170px; }
+    .hp-label { font-size:9px; margin-bottom:3px; }
+    #hpBar { height:12px; }
+    #shieldRow { margin-top:3px; }
+    #shieldBar { height:7px; }
+    .bar.small { height:6px; margin-top:3px; }
+    .dodge-label { display:none; }
+    #comboRow { display:none; }
+    #coinRow, #dustRow, #abilityRow { display:inline-flex; align-items:center;
+      margin-top:4px; margin-right:4px; padding:2px 7px; font-size:9.5px; }
+    #itemLabel { display:none; }
+    #itemBar { margin-top:4px; }
+    /* mochila compacta vira fileira logo acima do joystick: a coluna
+       lateral (4x40px) estourava a altura e caía sobre o joystick */
+    body:not(.hud-completo) #itemBar { flex-direction:row; gap:4px;
+      left:calc(12px + env(safe-area-inset-left, 0px));
+      top:auto; bottom:calc(118px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    body:not(.hud-completo) .item-slot { width:36px; height:36px;
+      min-height:36px; font-size:9.5px; }
+    .item-slot { min-height:34px; font-size:10px; }
+    #btnTalk { width:auto; min-width:60px; padding:0 10px;
+      border-radius:999px; }
+    #btnTalk .tbtn-label { font-size:8.5px; letter-spacing:0; }
+    .item-slot .item-ico { font-size:12px; }
+    .hud-center { gap:4px; }
+    body:not(.hud-completo) .hud-center {
+      top:calc(6px + env(safe-area-inset-top, 0px)); max-width:44vw; }
+    #wavePill { font-size:8.5px; padding:5px 8px; white-space:normal;
+      text-align:center; line-height:1.5; max-width:44vw; }
+    #objective { font-size:11px; padding:3px 10px; max-width:44vw; }
+    .hud-right { flex:none; gap:6px; }
+    .icon-btn { width:40px; height:40px; min-height:40px; flex:none; }
+    #muteBtn { width:auto; min-width:0; padding:0 9px; white-space:nowrap;
+      flex:none; font-size:10px; }
+    #joyBase { width:98px; height:98px;
+      left:calc(16px + env(safe-area-inset-left, 0px));
+      bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #joyKnob { width:46px; height:46px; margin:-23px 0 0 -23px; }
+    .touch-btns { gap:9px;
+      right:calc(14px + env(safe-area-inset-right, 0px));
+      bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #btnAttack { width:70px; height:70px; font-size:10px; }
+    #btnDodge, #btnAbility { width:58px; height:58px; font-size:8px; }
+    #btnTalk { width:60px; height:60px; font-size:9px;
+      right:calc(20px + env(safe-area-inset-right, 0px));
+      bottom:calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #banner { top:16%; font-size:clamp(15px, 6vh, 24px); }
+    #banner small { font-size:11px; line-height:1.45; margin-top:6px; }
+    #tutorialPill { bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      max-width:min(38vw,520px); font-size:12px; padding:6px 6px 6px 13px; }
+    #bossWrap { bottom:calc(78px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #tempWeaponHud { top:calc(64px + env(safe-area-inset-top, 0px)); }
+    #camBadge { bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  }
+  @media (orientation:landscape) and (max-height:300px) {
+    .hud-left { min-width:138px; max-width:172px; flex-basis:156px; }
+    #coinRow .coin-word, #dustRow .coin-word { display:none; }
+    #abilityRow { display:none; }
+    body:not(.hud-completo) #itemBar {
+      bottom:calc(108px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    body:not(.hud-completo) .item-slot { width:33px; height:33px;
+      min-height:33px; }
+    .item-slot { min-height:30px; }
+    #wavePill { font-size:8px; padding:4px 7px; }
+    #objective { font-size:10.5px; }
+    .icon-btn { width:36px; height:36px; min-height:36px; }
+    #joyBase { width:88px; height:88px; }
+    #btnAttack { width:62px; height:62px; }
+    #btnDodge, #btnAbility { width:52px; height:52px; }
+    #btnTalk { width:54px; height:54px;
+      bottom:calc(82px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #banner { top:13%; }
+    #tutorialPill { font-size:11.5px; }
+  }

@@ -11,17 +11,20 @@ function exploreChunkCanvas(cx, cy) {
   }
   var c = document.createElement("canvas");
   c.width = EXPLORE_CHUNK_W; c.height = EXPLORE_CHUNK_H;
-  var mainCtx = ctx, mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
+  var mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
   ctx = c.getContext("2d");
   RC.x = cx; RC.y = cy; view.w = EXPLORE_CHUNK_W; view.h = EXPLORE_CHUNK_H;
   GROUND_BUILD = true;
-  ctx.save();
-  ctx.translate(-cx, -cy);
-  drawGround();
-  exploreDrawChunkOverlay(cx, cy);
-  ctx.restore();
-  GROUND_BUILD = false;
-  ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  try {
+    ctx.save();
+    ctx.translate(-cx, -cy);
+    drawGround();
+    exploreDrawChunkOverlay(cx, cy);
+    ctx.restore();
+  } finally { /* mesmo com falha, ctx/view voltam para a tela */
+    GROUND_BUILD = false;
+    ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  }
   exploreChunks[key] = c;
   exploreChunkOrder.push(key);
   /* teto do LRU pela área visível: câmera alta no desktop enxerga mais

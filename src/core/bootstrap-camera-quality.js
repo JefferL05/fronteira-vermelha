@@ -2,6 +2,9 @@
 /* ================= Fronteira Vermelha — protótipo roguelike ================= */
 var canvas = document.getElementById("cv");
 var ctx = canvas.getContext("2d");
+var mainCtx = ctx; /* ctx da tela: caches de chão/chunk/atmosfera trocam o
+   global ctx temporariamente; se algo falhar no meio, recoverRender()
+   volta para cá em vez de desenhar para sempre fora da tela */
 var $ = function (id) { return document.getElementById(id); };
 var ui = {
   hud: $("hud"), hpFill: $("hpFill"), hpNum: $("hpNum"), dodgeFill: $("dodgeFill"), dodgeLabel: $("dodgeLabel"),
@@ -283,11 +286,42 @@ function resize() {
   var rawDpr = Math.min(window.devicePixelRatio || 1, QUALITY.dprCap);
   var intDpr = Math.max(1, Math.round(rawDpr));
   var dpr = (Math.abs(rawDpr - intDpr) < 0.14 || rawDpr >= 2) ? intDpr : rawDpr;
-  view.w = window.innerWidth; view.h = window.innerHeight;
-  canvas.width = Math.round(view.w * dpr);
-  canvas.height = Math.round(view.h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.imageSmoothingEnabled = false;
+  view.w = Math.max(1, window.innerWidth);
+  view.h = Math.max(1, window.innerHeight);
+  var bw = Math.round(view.w * dpr), bh = Math.round(view.h * dpr);
+  /* realocar o canvas apaga o quadro: só quando o tamanho muda de
+     verdade (a barra do navegador dispara resize repetido sem mudar) */
+  if (canvas.width !== bw) canvas.width = bw;
+  if (canvas.height !== bh) canvas.height = bh;
+  mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mainCtx.imageSmoothingEnabled = false;
+  mainCtx.globalAlpha = 1;
+}
+/* Recuperação de render (tela preta com HUD vivo): uma falha no meio do
+   desenho — erro ao montar cache de chão/chunk, contexto de GPU perdido,
+   transformação vazada — não pode condenar a sessão. Volta o ctx para a
+   tela, restaura view/transformação, invalida os caches de desenho e,
+   se a falha insistir, desce a qualidade nesta sessão (sem salvar). */
+var RENDER_ERR = { count: 0, goodFrames: 0, lastReason: "" };
+function recoverRender(reason) {
+  RENDER_ERR.count++;
+  RENDER_ERR.goodFrames = 0;
+  RENDER_ERR.lastReason = String(reason || "");
+  ctx = mainCtx;
+  GROUND_BUILD = false;
+  if (mainCtx.reset) { try { mainCtx.reset(); } catch (e) { /* segue */ } }
+  if (typeof groundCache !== "undefined") { groundCache = null; groundCacheKey = ""; }
+  if (typeof exploreChunks !== "undefined") { exploreChunks = {}; exploreChunkOrder = []; }
+  if (typeof atmoCache !== "undefined") atmoCache = null;
+  if (typeof vignetteCache !== "undefined") vignetteCache = null;
+  if (typeof skyGradCache !== "undefined") skyGradCache = null;
+  if (typeof blackoutHaloCache !== "undefined") blackoutHaloCache = null;
+  if (typeof lowHpGradCache !== "undefined") lowHpGradCache = null;
+  if (typeof ditherPattern !== "undefined") ditherPattern = null;
+  if (typeof grainPattern !== "undefined") grainPattern = null;
+  resize();
+  if (RENDER_ERR.count >= 3 && QUALITY.tier < 2) applyQualityTier(2);
+  if (RENDER_ERR.count >= 6) SETTINGS.reducedFx = true;
 }
 /* resize coalescido: a barra do navegador mobile dispara vários eventos
    seguidos; realocar o canvas (e invalidar caches) uma vez só no fim */
@@ -297,6 +331,24 @@ function scheduleResize() {
   resizeTimer = setTimeout(function () { resizeTimer = 0; resize(); }, 90);
 }
 window.addEventListener("resize", scheduleResize);
-window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
+window.addEventListener("orientationchange", function () {
+  resize(); setTimeout(resize, 60); setTimeout(resize, 300);
+});
+/* barra do navegador mobile / banner do shell: a altura útil muda sem
+   resize da janela em alguns aparelhos — visualViewport avisa */
+if (window.visualViewport)
+  window.visualViewport.addEventListener("resize", scheduleResize);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) scheduleResize();
+});
+/* GPU/contexto perdido (memória, troca de app): sem isto o canvas fica
+   em branco para sempre com o HUD vivo; ao restaurar, redesenha tudo */
+canvas.addEventListener("contextlost", function (ev) {
+  ev.preventDefault();
+  RENDER_ERR.lastReason = "contextlost";
+});
+canvas.addEventListener("contextrestored", function () {
+  recoverRender("contextrestored");
+});
 resize();
 

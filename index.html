@@ -2806,6 +2806,89 @@ if ("serviceWorker" in navigator && /^https?:/.test(location.protocol))
     #choiceScreen .choice-card .risk { grid-row:3; grid-column:2;
       margin-top:5px; }
   }
+
+  /* ===== Paisagem BAIXA (barra do navegador + banner do shell comem a
+     altura: ~915x260 úteis no print real) =====
+     Coluna esquerda compacta para nunca entrar na zona do joystick,
+     botões menores, SOM inteiro e centro sem cobrir o personagem. */
+  @media (orientation:landscape) and (max-height:380px) {
+    #hud { padding:calc(6px + env(safe-area-inset-top, 0px))
+      calc(10px + env(safe-area-inset-right, 0px)) 0
+      calc(10px + env(safe-area-inset-left, 0px)); gap:8px; }
+    .hud-left { min-width:150px; max-width:190px; flex-basis:170px; }
+    .hp-label { font-size:9px; margin-bottom:3px; }
+    #hpBar { height:12px; }
+    #shieldRow { margin-top:3px; }
+    #shieldBar { height:7px; }
+    .bar.small { height:6px; margin-top:3px; }
+    .dodge-label { display:none; }
+    #comboRow { display:none; }
+    #coinRow, #dustRow, #abilityRow { display:inline-flex; align-items:center;
+      margin-top:4px; margin-right:4px; padding:2px 7px; font-size:9.5px; }
+    #itemLabel { display:none; }
+    #itemBar { margin-top:4px; }
+    /* mochila compacta vira fileira logo acima do joystick: a coluna
+       lateral (4x40px) estourava a altura e caía sobre o joystick */
+    body:not(.hud-completo) #itemBar { flex-direction:row; gap:4px;
+      left:calc(12px + env(safe-area-inset-left, 0px));
+      top:auto; bottom:calc(118px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    body:not(.hud-completo) .item-slot { width:36px; height:36px;
+      min-height:36px; font-size:9.5px; }
+    .item-slot { min-height:34px; font-size:10px; }
+    #btnTalk { width:auto; min-width:60px; padding:0 10px;
+      border-radius:999px; }
+    #btnTalk .tbtn-label { font-size:8.5px; letter-spacing:0; }
+    .item-slot .item-ico { font-size:12px; }
+    .hud-center { gap:4px; }
+    body:not(.hud-completo) .hud-center {
+      top:calc(6px + env(safe-area-inset-top, 0px)); max-width:44vw; }
+    #wavePill { font-size:8.5px; padding:5px 8px; white-space:normal;
+      text-align:center; line-height:1.5; max-width:44vw; }
+    #objective { font-size:11px; padding:3px 10px; max-width:44vw; }
+    .hud-right { flex:none; gap:6px; }
+    .icon-btn { width:40px; height:40px; min-height:40px; flex:none; }
+    #muteBtn { width:auto; min-width:0; padding:0 9px; white-space:nowrap;
+      flex:none; font-size:10px; }
+    #joyBase { width:98px; height:98px;
+      left:calc(16px + env(safe-area-inset-left, 0px));
+      bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #joyKnob { width:46px; height:46px; margin:-23px 0 0 -23px; }
+    .touch-btns { gap:9px;
+      right:calc(14px + env(safe-area-inset-right, 0px));
+      bottom:calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #btnAttack { width:70px; height:70px; font-size:10px; }
+    #btnDodge, #btnAbility { width:58px; height:58px; font-size:8px; }
+    #btnTalk { width:60px; height:60px; font-size:9px;
+      right:calc(20px + env(safe-area-inset-right, 0px));
+      bottom:calc(92px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #banner { top:16%; font-size:clamp(15px, 6vh, 24px); }
+    #banner small { font-size:11px; line-height:1.45; margin-top:6px; }
+    #tutorialPill { bottom:calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      max-width:min(38vw,520px); font-size:12px; padding:6px 6px 6px 13px; }
+    #bossWrap { bottom:calc(78px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #tempWeaponHud { top:calc(64px + env(safe-area-inset-top, 0px)); }
+    #camBadge { bottom:calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  }
+  @media (orientation:landscape) and (max-height:300px) {
+    .hud-left { min-width:138px; max-width:172px; flex-basis:156px; }
+    #coinRow .coin-word, #dustRow .coin-word { display:none; }
+    #abilityRow { display:none; }
+    body:not(.hud-completo) #itemBar {
+      bottom:calc(108px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    body:not(.hud-completo) .item-slot { width:33px; height:33px;
+      min-height:33px; }
+    .item-slot { min-height:30px; }
+    #wavePill { font-size:8px; padding:4px 7px; }
+    #objective { font-size:10.5px; }
+    .icon-btn { width:36px; height:36px; min-height:36px; }
+    #joyBase { width:88px; height:88px; }
+    #btnAttack { width:62px; height:62px; }
+    #btnDodge, #btnAbility { width:52px; height:52px; }
+    #btnTalk { width:54px; height:54px;
+      bottom:calc(82px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #banner { top:13%; }
+    #tutorialPill { font-size:11.5px; }
+  }
 </style>
 </head>
 <body>
@@ -3469,6 +3552,9 @@ if ("serviceWorker" in navigator && /^https?:/.test(location.protocol))
 /* ================= Fronteira Vermelha — protótipo roguelike ================= */
 var canvas = document.getElementById("cv");
 var ctx = canvas.getContext("2d");
+var mainCtx = ctx; /* ctx da tela: caches de chão/chunk/atmosfera trocam o
+   global ctx temporariamente; se algo falhar no meio, recoverRender()
+   volta para cá em vez de desenhar para sempre fora da tela */
 var $ = function (id) { return document.getElementById(id); };
 var ui = {
   hud: $("hud"), hpFill: $("hpFill"), hpNum: $("hpNum"), dodgeFill: $("dodgeFill"), dodgeLabel: $("dodgeLabel"),
@@ -3750,11 +3836,42 @@ function resize() {
   var rawDpr = Math.min(window.devicePixelRatio || 1, QUALITY.dprCap);
   var intDpr = Math.max(1, Math.round(rawDpr));
   var dpr = (Math.abs(rawDpr - intDpr) < 0.14 || rawDpr >= 2) ? intDpr : rawDpr;
-  view.w = window.innerWidth; view.h = window.innerHeight;
-  canvas.width = Math.round(view.w * dpr);
-  canvas.height = Math.round(view.h * dpr);
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.imageSmoothingEnabled = false;
+  view.w = Math.max(1, window.innerWidth);
+  view.h = Math.max(1, window.innerHeight);
+  var bw = Math.round(view.w * dpr), bh = Math.round(view.h * dpr);
+  /* realocar o canvas apaga o quadro: só quando o tamanho muda de
+     verdade (a barra do navegador dispara resize repetido sem mudar) */
+  if (canvas.width !== bw) canvas.width = bw;
+  if (canvas.height !== bh) canvas.height = bh;
+  mainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  mainCtx.imageSmoothingEnabled = false;
+  mainCtx.globalAlpha = 1;
+}
+/* Recuperação de render (tela preta com HUD vivo): uma falha no meio do
+   desenho — erro ao montar cache de chão/chunk, contexto de GPU perdido,
+   transformação vazada — não pode condenar a sessão. Volta o ctx para a
+   tela, restaura view/transformação, invalida os caches de desenho e,
+   se a falha insistir, desce a qualidade nesta sessão (sem salvar). */
+var RENDER_ERR = { count: 0, goodFrames: 0, lastReason: "" };
+function recoverRender(reason) {
+  RENDER_ERR.count++;
+  RENDER_ERR.goodFrames = 0;
+  RENDER_ERR.lastReason = String(reason || "");
+  ctx = mainCtx;
+  GROUND_BUILD = false;
+  if (mainCtx.reset) { try { mainCtx.reset(); } catch (e) { /* segue */ } }
+  if (typeof groundCache !== "undefined") { groundCache = null; groundCacheKey = ""; }
+  if (typeof exploreChunks !== "undefined") { exploreChunks = {}; exploreChunkOrder = []; }
+  if (typeof atmoCache !== "undefined") atmoCache = null;
+  if (typeof vignetteCache !== "undefined") vignetteCache = null;
+  if (typeof skyGradCache !== "undefined") skyGradCache = null;
+  if (typeof blackoutHaloCache !== "undefined") blackoutHaloCache = null;
+  if (typeof lowHpGradCache !== "undefined") lowHpGradCache = null;
+  if (typeof ditherPattern !== "undefined") ditherPattern = null;
+  if (typeof grainPattern !== "undefined") grainPattern = null;
+  resize();
+  if (RENDER_ERR.count >= 3 && QUALITY.tier < 2) applyQualityTier(2);
+  if (RENDER_ERR.count >= 6) SETTINGS.reducedFx = true;
 }
 /* resize coalescido: a barra do navegador mobile dispara vários eventos
    seguidos; realocar o canvas (e invalidar caches) uma vez só no fim */
@@ -3764,7 +3881,25 @@ function scheduleResize() {
   resizeTimer = setTimeout(function () { resizeTimer = 0; resize(); }, 90);
 }
 window.addEventListener("resize", scheduleResize);
-window.addEventListener("orientationchange", function () { setTimeout(resize, 60); });
+window.addEventListener("orientationchange", function () {
+  resize(); setTimeout(resize, 60); setTimeout(resize, 300);
+});
+/* barra do navegador mobile / banner do shell: a altura útil muda sem
+   resize da janela em alguns aparelhos — visualViewport avisa */
+if (window.visualViewport)
+  window.visualViewport.addEventListener("resize", scheduleResize);
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden) scheduleResize();
+});
+/* GPU/contexto perdido (memória, troca de app): sem isto o canvas fica
+   em branco para sempre com o HUD vivo; ao restaurar, redesenha tudo */
+canvas.addEventListener("contextlost", function (ev) {
+  ev.preventDefault();
+  RENDER_ERR.lastReason = "contextlost";
+});
+canvas.addEventListener("contextrestored", function () {
+  recoverRender("contextrestored");
+});
 resize();
 
 /* [modulo: src/engine/animation-procedural.js] */
@@ -5003,15 +5138,17 @@ function drawAtmosphere() {
   if (!atmoCache || atmoCache.key !== key) {
     var c = document.createElement("canvas");
     c.width = Math.max(2, view.w); c.height = Math.max(2, view.h);
-    var mainCtx = ctx;
     ctx = c.getContext("2d");
-    ctx.fillStyle = sceneTime().screenTint;
-    ctx.fillRect(0, 0, view.w, view.h);
-    drawPaletteBands();
-    ditherPattern = null; /* pattern nasce no ctx do cache */
-    drawDither();
-    ctx = mainCtx;
-    ditherPattern = null;
+    try {
+      ctx.fillStyle = sceneTime().screenTint;
+      ctx.fillRect(0, 0, view.w, view.h);
+      drawPaletteBands();
+      ditherPattern = null; /* pattern nasce no ctx do cache */
+      drawDither();
+    } finally { /* mesmo com falha, ctx volta para a tela */
+      ctx = mainCtx;
+      ditherPattern = null;
+    }
     atmoCache = { key: key, canvas: c };
   }
   ctx.drawImage(atmoCache.canvas, 0, 0, view.w, view.h);
@@ -21800,13 +21937,15 @@ var groundCache = null, groundCacheKey = "";
 function buildGroundCache() {
   var c = document.createElement("canvas");
   c.width = WORLD.w; c.height = WORLD.h;
-  var mainCtx = ctx, mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
+  var mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
   ctx = c.getContext("2d");
   RC.x = 0; RC.y = 0; view.w = WORLD.w; view.h = WORLD.h;
   GROUND_BUILD = true;
-  drawGround();
-  GROUND_BUILD = false;
-  ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  try { drawGround(); }
+  finally { /* mesmo com falha, ctx/view voltam para a tela */
+    GROUND_BUILD = false;
+    ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  }
   groundCache = c;
 }
 function drawGroundCached() {
@@ -34511,7 +34650,12 @@ function draw() {
     ctx.scale(CAMERA.zoom, CAMERA.zoom);
     ctx.translate(-Math.round(RC.x), -Math.round(RC.y));
   }
-  drawGroundCached();
+  try { drawGroundCached(); }
+  catch (e) { /* chão de reserva: nunca tela preta por falha do cache */
+    groundCache = null; groundCacheKey = "";
+    ctx.fillStyle = "#8a5f34";
+    ctx.fillRect(RC.x - 80, RC.y - 80, camViewW() + 160, camViewH() + 160);
+  }
   drawLightPools(lightSources);
   drawProjectedShadows(lightSources); /* direção/comprimento pela luz */
   drawRiverReflections(lightSources);
@@ -34668,12 +34812,14 @@ function draw() {
 
   /* atmosfera do horário: véu de cor + halos de luz + partículas
      luminosas + primeiro plano nas bordas (indicadores vêm depois) */
-  drawAtmosphere(); /* tint + paleta quantizada + dithering (cache) */
-  drawLightHalos(lightSources);
-  drawGodRays();      /* raios falsos entre árvores no entardecer */
-  drawSceneParticles(lightSources);
-  drawLightning();    /* flash contido da tempestade */
-  drawForegroundFrame();
+  try {
+    drawAtmosphere(); /* tint + paleta quantizada + dithering (cache) */
+    drawLightHalos(lightSources);
+    drawGodRays();      /* raios falsos entre árvores no entardecer */
+    drawSceneParticles(lightSources);
+    drawLightning();    /* flash contido da tempestade */
+    drawForegroundFrame();
+  } catch (e) { atmoCache = null; /* atmosfera é enfeite: jogo segue sem ela */ }
 
   /* céu escurece no aviso do tornado e no apagão — sem esconder o jogo */
   var dark = 0;
@@ -34847,7 +34993,29 @@ function frame(ts) {
     var t0 = performance.now();
     if (typeof padPoll === "function") padPoll(dt); /* controle: 1 leitura/quadro */
     if (typeof menuBgFrame === "function") menuBgFrame(dt);
-    update(dt); draw();
+    /* falha num quadro não pode matar a sessão (tela preta/HUD vivo):
+       update e draw isolados; erro de desenho recupera o render */
+    try { update(dt); } catch (e) { RENDER_ERR.lastReason = "update:" + e.message; }
+    try {
+      draw();
+      if (++RENDER_ERR.goodFrames > 600) RENDER_ERR.count = 0;
+    } catch (e) { recoverRender("draw:" + e.message); }
+    /* vigia de canvas em branco (contexto perdido sem aviso, ctx preso
+       fora da tela): chão/fundo sempre cobrem a tela com alpha total;
+       3 pontos transparentes = render quebrado -> recupera. Leitura de
+       1px a cada ~3s, só com a aba visível. */
+    if ((PERF.frames % 180) === 0 && !document.hidden &&
+        canvas.width > 4 && canvas.height > 4) {
+      try {
+        var pts = [[canvas.width >> 1, canvas.height >> 1],
+                   [8, 8], [canvas.width - 9, canvas.height - 9]];
+        var blank = true;
+        for (var pi = 0; pi < pts.length; pi++)
+          if (mainCtx.getImageData(pts[pi][0], pts[pi][1], 1, 1).data[3] > 0)
+            blank = false;
+        if (blank) recoverRender("canvas-em-branco");
+      } catch (e) { recoverRender("vigia:" + e.message); }
+    }
     var work = performance.now() - t0;
     PERF.workMs += (work - PERF.workMs) * 0.06;
     if (work > PERF.workMax) PERF.workMax = work;
@@ -39231,17 +39399,20 @@ function exploreChunkCanvas(cx, cy) {
   }
   var c = document.createElement("canvas");
   c.width = EXPLORE_CHUNK_W; c.height = EXPLORE_CHUNK_H;
-  var mainCtx = ctx, mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
+  var mainRCx = RC.x, mainRCy = RC.y, mainVw = view.w, mainVh = view.h;
   ctx = c.getContext("2d");
   RC.x = cx; RC.y = cy; view.w = EXPLORE_CHUNK_W; view.h = EXPLORE_CHUNK_H;
   GROUND_BUILD = true;
-  ctx.save();
-  ctx.translate(-cx, -cy);
-  drawGround();
-  exploreDrawChunkOverlay(cx, cy);
-  ctx.restore();
-  GROUND_BUILD = false;
-  ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  try {
+    ctx.save();
+    ctx.translate(-cx, -cy);
+    drawGround();
+    exploreDrawChunkOverlay(cx, cy);
+    ctx.restore();
+  } finally { /* mesmo com falha, ctx/view voltam para a tela */
+    GROUND_BUILD = false;
+    ctx = mainCtx; RC.x = mainRCx; RC.y = mainRCy; view.w = mainVw; view.h = mainVh;
+  }
   exploreChunks[key] = c;
   exploreChunkOrder.push(key);
   /* teto do LRU pela área visível: câmera alta no desktop enxerga mais
